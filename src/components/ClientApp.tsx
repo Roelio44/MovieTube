@@ -34,6 +34,7 @@ import {
 import { db, moviesRef, serialsRef, categoriesRef, subscriptionsRef, paymentRequestsRef } from '../firebase';
 import { ref, onValue, push, set, get, update, onDisconnect, remove } from 'firebase/database';
 import { Movie, Serial, Category, User, SubscriptionPlan, UPIPaymentDetails, AdSettings, PaymentRequest, Coupon, CouponClaim } from '../types';
+import { SubtitleTabs } from './SubtitleTabs';
 
 interface ClientAppProps {
   onSwitchToAdmin: () => void;
@@ -80,6 +81,17 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin }
   // Streaming state
   const [activeStreamUrl, setActiveStreamUrl] = useState<string | null>(null);
   const [activeStreamTitle, setActiveStreamTitle] = useState('');
+
+  // Subtitle states
+  interface SubtitleTrack {
+    id: string;
+    label: string;
+    srclang: string;
+    src: string;
+  }
+  const [subtitleTracks, setSubtitleTracks] = useState<SubtitleTrack[]>([]);
+  const [activeTrackId, setActiveTrackId] = useState<string | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
 
   // Local Sync Database States
   const [moviesList, setMoviesList] = useState<Movie[]>([]);
@@ -131,6 +143,7 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin }
   const initialMoviesLoadedRef = useRef<boolean>(false);
   const knownSerialIdsRef = useRef<Set<string>>(new Set());
   const initialSerialsLoadedRef = useRef<boolean>(false);
+  const incrementedViewsSessionRef = useRef<Set<string>>(new Set());
 
   // Comments state
   const [comments, setComments] = useState<{ user: string; text: string; timestamp: number }[]>([]);
@@ -171,11 +184,11 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin }
     const presenceDisconnect = onDisconnect(presenceRef);
     presenceDisconnect.remove().catch((e) => console.warn('presence onDisconnect remove registration issue:', e));
 
-    // Pulse every 40 seconds to keep alive
+    // Pulse every 20 seconds to keep alive
     const interval = setInterval(() => {
       update(presenceRef, { lastActive: Date.now() })
         .catch(() => {});
-    }, 4000);
+    }, 20000);
 
     return () => {
       clearInterval(interval);
@@ -184,7 +197,38 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin }
         presenceDisconnect.cancel();
       } catch (e) {}
     };
-  }, [currentUser]);
+  }, [currentUser?.id]);
+
+  // Dynamic presence metadata sync
+  useEffect(() => {
+    const guestSessionKey = sessionStorage.getItem('ephemeral_session_key');
+    if (!guestSessionKey) return;
+    const presenceRef = ref(db, `onlineUsers/${guestSessionKey}`);
+    update(presenceRef, {
+      name: currentUser?.name || 'Guest User',
+      email: currentUser?.email || 'Guest Visitor',
+      isVip: !!(currentUser?.isVip && currentUser.vipExpiry && currentUser.vipExpiry > Date.now())
+    }).catch(() => {});
+  }, [currentUser?.name, currentUser?.email, currentUser?.isVip, currentUser?.vipExpiry]);
+
+  // Cleanup subtitle blob object URLs on stream change or unmount
+  useEffect(() => {
+    // Clear subtitles and active track on stream change
+    setSubtitleTracks([]);
+    setActiveTrackId(null);
+
+    return () => {
+      subtitleTracks.forEach(track => {
+        if (track.src.startsWith('blob:')) {
+          try {
+            URL.revokeObjectURL(track.src);
+          } catch (err) {
+            console.warn('Failed to revoke object URL:', err);
+          }
+        }
+      });
+    };
+  }, [activeStreamUrl]);
 
   // Service worker registration and Notification permission query on mount
   useEffect(() => {
@@ -745,6 +789,19 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin }
     localStorage.setItem('nhbox_theme', nextDark ? 'dark' : 'light');
   };
 
+  // Views tracker to prevent multiple increments in same session
+  const incrementItemView = (itemId: string) => {
+    if (!itemId) return;
+    if (incrementedViewsSessionRef.current.has(itemId)) return;
+    
+    incrementedViewsSessionRef.current.add(itemId);
+    const vRef = ref(db, `views/${itemId}`);
+    get(vRef).then((snap) => {
+      const currentViews = snap.val() || 0;
+      set(vRef, currentViews + 1).catch(() => {});
+    }).catch(() => {});
+  };
+
   // Detail View Triggers
   const triggerMediaDetails = (item: Movie | Serial) => {
     if ('seasons' in item) {
@@ -757,6 +814,11 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin }
     }
     // Cancel nested play states
     setActiveStreamUrl(null);
+
+    // Increment views safely on details opening
+    if (item.id) {
+      incrementItemView(item.id);
+    }
   };
 
   const handleTrailerLaunch = (title: string, url: string) => {
@@ -798,11 +860,7 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin }
     // Increment active media item views safely in Realtime DB
     const activeId = selectedMovie?.id || selectedSerial?.id;
     if (activeId) {
-      const vRef = ref(db, `views/${activeId}`);
-      get(vRef).then((snap) => {
-        const currentViews = snap.val() || 0;
-        set(vRef, currentViews + 1).catch(() => {});
-      }).catch(() => {});
+      incrementItemView(activeId);
     }
 
     // If Adsterra is active and user is eligible for ads, trigger redirection in background
@@ -2010,9 +2068,115 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin }
                       allowFullScreen
                     />
                   ) : (
-                    <video key={activeStreamUrl} controls src={activeStreamUrl} className="w-full h-full" autoPlay />
+                    <video 
+                      ref={videoRef}
+                      controls 
+                      src={activeStreamUrl} 
+                      className="w-full h-full" 
+                      autoPlay 
+                      crossOrigin="anonymous"
+                    >
+                      {subtitleTracks.map((track) => (
+                        <track
+                          key={track.id}
+                          label={track.label}
+                          kind="subtitles"
+                          srcLang={track.srclang}
+                          src={track.src}
+                          default={track.id === activeTrackId}
+                        />
+                      ))}
+                    </video>
                   )}
                 </div>
+
+                {/* Subtitles & Captions Controls (Only for native video player) */}
+                {!activeStreamUrl.includes('youtube.com') && !activeStreamUrl.includes('youtu.be') && (
+                  <div className="p-4 bg-neutral-900/60 border-t border-neutral-850/80 space-y-3">
+                    {/* Header */}
+                    <div className="flex items-center justify-between border-b border-neutral-850/80 pb-2.5">
+                      <div className="flex items-center gap-2">
+                        <span className="w-2 h-2 rounded-full bg-red-500" />
+                        <span className="text-[11px] font-black uppercase tracking-widest text-neutral-300">
+                          Subtitles & Captions (OpenSubtitles)
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        {subtitleTracks.length > 0 && (
+                          <span className="text-[10px] font-bold bg-neutral-800 px-2 py-0.5 rounded-full text-red-400">
+                            {subtitleTracks.length} tracks loaded
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Active Tracks Selection list */}
+                    {subtitleTracks.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5 bg-black/40 p-2 rounded-xl border border-neutral-850">
+                        <button
+                          onClick={() => {
+                            setActiveTrackId(null);
+                            if (videoRef.current) {
+                              const textTracks = videoRef.current.textTracks;
+                              for (let i = 0; i < textTracks.length; i++) {
+                                textTracks[i].mode = 'hidden';
+                              }
+                            }
+                          }}
+                          className={`px-2.5 py-1 rounded-lg text-[10px] font-bold transition cursor-pointer ${
+                            activeTrackId === null
+                              ? 'bg-red-650 text-white'
+                              : 'bg-neutral-800 text-neutral-400 hover:text-white'
+                          }`}
+                        >
+                          Off
+                        </button>
+                        {subtitleTracks.map((track) => (
+                          <button
+                            key={track.id}
+                            onClick={() => {
+                              setActiveTrackId(track.id);
+                              if (videoRef.current) {
+                                const textTracks = videoRef.current.textTracks;
+                                for (let i = 0; i < textTracks.length; i++) {
+                                  if (textTracks[i].label === track.label) {
+                                    textTracks[i].mode = 'showing';
+                                  } else {
+                                    textTracks[i].mode = 'hidden';
+                                  }
+                                }
+                              }
+                            }}
+                            className={`px-2.5 py-1 rounded-lg text-[10px] font-bold transition cursor-pointer flex items-center gap-1 ${
+                              activeTrackId === track.id
+                                ? 'bg-red-650 text-white font-extrabold'
+                                : 'bg-neutral-800 text-neutral-400 hover:text-white'
+                            }`}
+                          >
+                            <span className="uppercase">{track.srclang}</span> - {track.label}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
+                    {/* Subtitle source selection tabs */}
+                    <SubtitleTabs 
+                      activeStreamTitle={activeStreamTitle}
+                      onAddTrack={(label, srclang, src) => {
+                        const newTrack = {
+                          id: `${srclang}-${Date.now()}`,
+                          label,
+                          srclang,
+                          src,
+                        };
+                        setSubtitleTracks(prev => [...prev, newTrack]);
+                        setActiveTrackId(newTrack.id);
+                        showToast(`Successfully loaded ${label} subtitle track!`, 'success');
+                      }}
+                      showToast={showToast}
+                    />
+                  </div>
+                )}
               </div>
             )}
 

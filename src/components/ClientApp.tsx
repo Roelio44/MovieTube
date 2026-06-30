@@ -183,6 +183,7 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin }
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const playerContainerRef = useRef<HTMLDivElement | null>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [subtitleSize, setSubtitleSize] = useState<'sm' | 'md' | 'lg' | 'xl'>('md');
   const [showSubtitleMenu, setShowSubtitleMenu] = useState(false);
 
   const formatTime = useCallback((secs: number): string => {
@@ -2390,8 +2391,16 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin }
                   {currentCueText && (
                     <div className={`absolute left-1/2 -translate-x-1/2 bg-black/90 backdrop-blur-sm rounded-2xl text-white font-sans text-center max-w-[85%] pointer-events-none z-30 shadow-2xl border border-neutral-800/60 leading-relaxed transition-all duration-200 ${
                       isFullscreen 
-                        ? 'bottom-20 px-6 py-3 text-xl md:text-2xl lg:text-3xl font-bold' 
-                        : 'bottom-12 px-4.5 py-2.5 text-sm md:text-base font-semibold'
+                        ? 'bottom-20 px-6 py-3' 
+                        : 'bottom-12 px-4.5 py-2.5'
+                    } ${
+                      subtitleSize === 'sm'
+                        ? (isFullscreen ? 'text-lg font-semibold' : 'text-xs font-semibold')
+                        : subtitleSize === 'md'
+                        ? (isFullscreen ? 'text-2xl font-bold' : 'text-sm md:text-base font-semibold')
+                        : subtitleSize === 'lg'
+                        ? (isFullscreen ? 'text-3xl md:text-4xl font-extrabold' : 'text-lg md:text-xl font-bold')
+                        : (isFullscreen ? 'text-4xl md:text-5xl lg:text-6xl font-black' : 'text-xl md:text-2xl lg:text-3xl font-black')
                     }`}>
                       {currentCueText.split('\n').map((line, idx) => (
                         <p key={idx} className="drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)] tracking-wide">{line}</p>
@@ -2417,6 +2426,35 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin }
                             {subtitleTracks.length} tracks loaded
                           </span>
                         )}
+                      </div>
+                    </div>
+
+                    {/* Subtitle Font Sizing Options */}
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-neutral-950/40 p-3 rounded-2xl border border-neutral-850/80">
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-[11px] font-bold text-neutral-400 uppercase tracking-wider">
+                          Subtitle Font Size:
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap gap-1">
+                        {(['sm', 'md', 'lg', 'xl'] as const).map((sz) => (
+                          <button
+                            key={sz}
+                            onClick={() => setSubtitleSize(sz)}
+                            className={`px-3 py-1.5 rounded-xl text-[10px] font-black uppercase transition cursor-pointer flex items-center gap-1 border ${
+                              subtitleSize === sz
+                                ? 'bg-red-650 text-white border-red-500 font-extrabold shadow-lg'
+                                : 'bg-neutral-900 text-neutral-400 border-neutral-800 hover:text-white hover:border-neutral-600'
+                            }`}
+                          >
+                            <span>
+                              {sz === 'sm' && '🔍 Small'}
+                              {sz === 'md' && '📱 Medium'}
+                              {sz === 'lg' && '📺 Large'}
+                              {sz === 'xl' && '🌟 Extra Large'}
+                            </span>
+                          </button>
+                        ))}
                       </div>
                     </div>
 

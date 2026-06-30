@@ -1116,6 +1116,33 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin }
     return videoId ? `https://www.youtube.com/embed/${videoId}?autoplay=1&rel=0` : url;
   };
 
+  // Helper determining if standard HTTP stream URL should render as an Iframe
+  const isIframeStreamUrl = (url: string): boolean => {
+    if (!url) return false;
+    
+    // Youtube is always treated as iframe
+    if (url.includes('youtube.com') || url.includes('youtu.be')) {
+      return true;
+    }
+    
+    const cleanUrl = url.split('?')[0].split('#')[0].toLowerCase();
+    
+    // Standard direct video format extensions
+    const directExtensions = ['.mp4', '.m3u8', '.webm', '.mkv', '.mpd', '.ogg', '.mov', '.3gp'];
+    const hasDirectExtension = directExtensions.some(ext => cleanUrl.endsWith(ext));
+    
+    if (hasDirectExtension) {
+      return false;
+    }
+    
+    // Keep local paths, blob URLs, and data URIs in direct <video> element
+    if (url.startsWith('blob:') || url.startsWith('data:') || url.startsWith('/') || url.startsWith('./')) {
+      return false;
+    }
+    
+    return true;
+  };
+
   // Render Account Suspended block screen if current user is banned
   if (currentUser?.isBanned) {
     return (
@@ -2088,7 +2115,7 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin }
                   <span className="text-xs font-bold truncate pr-3">{activeStreamTitle}</span>
                   <div className="flex items-center gap-2">
                     {/* Subtitle toggle button with icon */}
-                    {!(activeStreamUrl.includes('youtube.com') || activeStreamUrl.includes('youtu.be')) && (
+                    {!isIframeStreamUrl(activeStreamUrl) && (
                       <button
                         onClick={() => setShowSubtitleMenu(!showSubtitleMenu)}
                         className={`px-3 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1.5 transition cursor-pointer ${
@@ -2114,11 +2141,11 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin }
                   </div>
                 </div>
                 <div className="aspect-video bg-black">
-                  {activeStreamUrl.includes('youtube.com') || activeStreamUrl.includes('youtu.be') ? (
+                  {isIframeStreamUrl(activeStreamUrl) ? (
                     <iframe
-                      src={convertTrailerEmbeddedUrl(activeStreamUrl)}
+                      src={activeStreamUrl.includes('youtube.com') || activeStreamUrl.includes('youtu.be') ? convertTrailerEmbeddedUrl(activeStreamUrl) : activeStreamUrl}
                       className="w-full h-full border-none"
-                      allow="autoplay; fullscreen; picture-in-picture"
+                      allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
                       allowFullScreen
                     />
                   ) : (
@@ -2145,7 +2172,7 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin }
                 </div>
 
                 {/* Subtitles & Captions Controls (Only for native video player when toggled) */}
-                {showSubtitleMenu && !(activeStreamUrl.includes('youtube.com') || activeStreamUrl.includes('youtu.be')) && (
+                {showSubtitleMenu && !isIframeStreamUrl(activeStreamUrl) && (
                   <div className="p-4 bg-neutral-900/60 border-t border-neutral-850/80 space-y-3">
                     {/* Header */}
                     <div className="flex items-center justify-between border-b border-neutral-850/80 pb-2.5">

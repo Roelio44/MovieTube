@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import {
   Film,
   Tv,
@@ -30,12 +30,16 @@ import {
   Eye,
   Bell,
   BellRing,
-  Subtitles
+  Subtitles,
+  Pause,
+  Clock,
+  Maximize2,
+  Minimize2
 } from 'lucide-react';
 import { db, moviesRef, serialsRef, categoriesRef, subscriptionsRef, paymentRequestsRef } from '../firebase';
 import { ref, onValue, push, set, get, update, onDisconnect, remove } from 'firebase/database';
 import { Movie, Serial, Category, User, SubscriptionPlan, UPIPaymentDetails, AdSettings, PaymentRequest, Coupon, CouponClaim } from '../types';
-import { SubtitleTabs } from './SubtitleTabs';
+import { SubtitleTabs, generateSimulatedSubtitles } from './SubtitleTabs';
 
 export const isEmbedUrl = (url: string): boolean => {
   if (!url) return false;
@@ -93,6 +97,54 @@ export const AdsterraRenderer: React.FC<{ html: string }> = ({ html }) => {
   return <div ref={containerRef} className="w-full flex justify-center py-2 overflow-hidden max-w-full" />;
 };
 
+interface SubtitleCue {
+  start: number;
+  end: number;
+  text: string;
+}
+
+interface MediaPlayerProps {
+  streamUrl: string;
+  isIframe: boolean;
+  videoRef: React.RefObject<HTMLVideoElement | null>;
+  onTimeUpdate: (time: number) => void;
+  convertTrailerEmbeddedUrl: (url: string) => string;
+}
+
+const MediaPlayer: React.FC<MediaPlayerProps> = React.memo(({ 
+  streamUrl, 
+  isIframe, 
+  videoRef, 
+  onTimeUpdate,
+  convertTrailerEmbeddedUrl 
+}) => {
+  return (
+    <div className="w-full h-full">
+      {isIframe ? (
+        <iframe
+          src={streamUrl.includes('youtube.com') || streamUrl.includes('youtu.be') ? convertTrailerEmbeddedUrl(streamUrl) : streamUrl}
+          className="w-full h-full border-none"
+          allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
+          allowFullScreen
+        />
+      ) : (
+        <video 
+          ref={videoRef}
+          controls 
+          src={streamUrl} 
+          className="w-full h-full" 
+          autoPlay 
+          crossOrigin="anonymous"
+          onTimeUpdate={(e) => onTimeUpdate((e.target as HTMLVideoElement).currentTime)}
+        />
+      )}
+    </div>
+  );
+}, (prevProps, nextProps) => {
+  // Only re-render if the stream URL changes!
+  return prevProps.streamUrl === nextProps.streamUrl;
+});
+
 export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin }) => {
   // Navigation & Page State
   const [activeTab, setActiveTab] = useState<'home' | 'settings' | 'profile'>('home');
@@ -124,8 +176,27 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin }
   }
   const [subtitleTracks, setSubtitleTracks] = useState<SubtitleTrack[]>([]);
   const [activeTrackId, setActiveTrackId] = useState<string | null>(null);
+  const [currentTime, setCurrentTime] = useState<number>(0);
+  const [isSubtitlePlaying, setIsSubtitlePlaying] = useState<boolean>(true);
+  const [activeCues, setActiveCues] = useState<SubtitleCue[]>([]);
+  const [currentCueText, setCurrentCueText] = useState<string>('');
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const playerContainerRef = useRef<HTMLDivElement | null>(null);
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const [showSubtitleMenu, setShowSubtitleMenu] = useState(false);
+
+  const formatTime = useCallback((secs: number): string => {
+    const hours = Math.floor(secs / 3600);
+    const minutes = Math.floor((secs % 3600) / 60);
+    const seconds = Math.floor(secs % 60);
+    
+    const pad = (num: number) => num.toString().padStart(2, '0');
+    
+    if (hours > 0) {
+      return `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
+    }
+    return `${pad(minutes)}:${pad(seconds)}`;
+  }, []);
 
   // Local Sync Database States
   const [moviesList, setMoviesList] = useState<Movie[]>([]);
@@ -250,6 +321,8 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin }
     // Clear subtitles and active track on stream change
     setSubtitleTracks([]);
     setActiveTrackId(null);
+    setCurrentTime(0);
+    setIsSubtitlePlaying(true);
 
     return () => {
       subtitleTracks.forEach(track => {
@@ -263,6 +336,142 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin }
       });
     };
   }, [activeStreamUrl]);
+
+  // Automated timer for iframe player subtitles
+  useEffect(() => {
+    if (!activeStreamUrl || !activeTrackId || !isSubtitlePlaying) return;
+    
+    // We only need the timer if it's an iframe
+    if (!isIframeStreamUrl(activeStreamUrl)) return;
+
+    const interval = setInterval(() => {
+      setCurrentTime(prev => prev + 1);
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, [activeStreamUrl, activeTrackId, isSubtitlePlaying]);
+
+  // Listen to browser-level fullscreen changes to keep isFullscreen state in perfect sync
+  useEffect(() => {
+    const handleFullscreenChange = () => {
+      setIsFullscreen(!!document.fullscreenElement);
+    };
+    document.addEventListener('fullscreenchange', handleFullscreenChange);
+    document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
+    document.addEventListener('mozfullscreenchange', handleFullscreenChange);
+    document.addEventListener('MSFullscreenChange', handleFullscreenChange);
+    return () => {
+      document.removeEventListener('fullscreenchange', handleFullscreenChange);
+      document.removeEventListener('webkitfullscreenchange', handleFullscreenChange);
+      document.removeEventListener('mozfullscreenchange', handleFullscreenChange);
+      document.removeEventListener('MSFullscreenChange', handleFullscreenChange);
+    };
+  }, []);
+
+  const toggleFullscreen = useCallback(() => {
+    if (!playerContainerRef.current) return;
+    
+    const container = playerContainerRef.current as any;
+    if (!document.fullscreenElement) {
+      if (container.requestFullscreen) {
+        container.requestFullscreen();
+      } else if (container.webkitRequestFullscreen) {
+        container.webkitRequestFullscreen();
+      } else if (container.mozRequestFullScreen) {
+        container.mozRequestFullScreen();
+      } else if (container.msRequestFullscreen) {
+        container.msRequestFullscreen();
+      }
+    } else {
+      const doc = document as any;
+      if (doc.exitFullscreen) {
+        doc.exitFullscreen();
+      } else if (doc.webkitExitFullscreen) {
+        doc.webkitExitFullscreen();
+      } else if (doc.mozCancelFullScreen) {
+        doc.mozCancelFullScreen();
+      } else if (doc.msExitFullscreen) {
+        doc.msExitFullscreen();
+      }
+    }
+  }, []);
+
+  // Fetch and parse current subtitle track into cues
+  useEffect(() => {
+    if (!activeTrackId) {
+      setActiveCues([]);
+      setCurrentCueText('');
+      return;
+    }
+
+    const track = subtitleTracks.find(t => t.id === activeTrackId);
+    if (!track) return;
+
+    const parseSubtitles = (text: string): SubtitleCue[] => {
+      const cues: SubtitleCue[] = [];
+      const cleanText = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+      const blocks = cleanText.split(/\n\s*\n/);
+      const timeRegex = /(\d{2}):(\d{2}):(\d{2})[.,](\d{3})\s*-->\s*(\d{2}):(\d{2}):(\d{2})[.,](\d{3})/;
+
+      blocks.forEach(block => {
+        const lines = block.trim().split('\n');
+        let timeLine = '';
+        const textLines: string[] = [];
+
+        for (const line of lines) {
+          if (timeRegex.test(line)) {
+            timeLine = line;
+          } else if (timeLine) {
+            textLines.push(line);
+          }
+        }
+
+        if (timeLine) {
+          const match = timeLine.match(timeRegex);
+          if (match) {
+            const startSecs = parseInt(match[1]) * 3600 + parseInt(match[2]) * 60 + parseInt(match[3]) + parseInt(match[4]) / 1000;
+            const endSecs = parseInt(match[5]) * 3600 + parseInt(match[6]) * 60 + parseInt(match[7]) + parseInt(match[8]) / 1000;
+            const text = textLines.join('\n').replace(/<[^>]*>/g, '');
+            cues.push({ start: startSecs, end: endSecs, text });
+          }
+        }
+      });
+
+      return cues;
+    };
+
+    if (track.src.startsWith('blob:') || track.src.startsWith('data:')) {
+      fetch(track.src)
+        .then(res => res.text())
+        .then(text => {
+          const parsed = parseSubtitles(text);
+          setActiveCues(parsed);
+        })
+        .catch(err => console.error('Error loading subtitle blob:', err));
+    } else {
+      fetch(track.src)
+        .then(res => res.text())
+        .then(text => {
+          const parsed = parseSubtitles(text);
+          setActiveCues(parsed);
+        })
+        .catch(err => {
+          console.warn('CORS or fetch error loading remote subtitle, using simulation:', err);
+          const fallbackText = generateSimulatedSubtitles(activeStreamTitle, track.label);
+          setActiveCues(parseSubtitles(fallbackText));
+        });
+    }
+  }, [activeTrackId, subtitleTracks, activeStreamTitle]);
+
+  // Find active subtitle cue text on currentTime update
+  useEffect(() => {
+    if (activeCues.length === 0) {
+      setCurrentCueText('');
+      return;
+    }
+    const matchingCue = activeCues.find(cue => currentTime >= cue.start && currentTime <= cue.end);
+    setCurrentCueText(matchingCue ? matchingCue.text : '');
+  }, [currentTime, activeCues]);
 
   // Service worker registration and Notification permission query on mount
   useEffect(() => {
@@ -2110,29 +2319,57 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin }
 
             {/* Embedded Active Video Player Presentation stream */}
             {activeStreamUrl && (
-              <div className="border border-neutral-800 rounded-3xl bg-neutral-950 overflow-hidden shadow-2xl relative z-20">
-                <div className="p-3 bg-neutral-900 border-b border-neutral-850 flex items-center justify-between">
+              <div 
+                ref={playerContainerRef} 
+                className={`border border-neutral-800 bg-neutral-950 overflow-y-auto shadow-2xl relative z-20 flex flex-col transition-all duration-300 ${
+                  isFullscreen 
+                    ? 'fixed inset-0 w-screen h-screen z-50 rounded-none border-none bg-black' 
+                    : 'rounded-3xl'
+                }`}
+              >
+                <div className="p-3 bg-neutral-900 border-b border-neutral-850 flex items-center justify-between shrink-0">
                   <span className="text-xs font-bold truncate pr-3">{activeStreamTitle}</span>
                   <div className="flex items-center gap-2">
-                    {/* Subtitle toggle button with icon */}
-                    {!isIframeStreamUrl(activeStreamUrl) && (
-                      <button
-                        onClick={() => setShowSubtitleMenu(!showSubtitleMenu)}
-                        className={`px-3 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1.5 transition cursor-pointer ${
-                          showSubtitleMenu 
-                            ? 'bg-red-650 text-white font-black' 
-                            : 'bg-neutral-800 text-neutral-300 hover:bg-neutral-700 hover:text-white'
-                        }`}
-                        title="Subtitles & Closed Captions"
-                      >
-                        <Subtitles className="w-3.5 h-3.5 text-red-500" />
-                        <span>Subtitles</span>
-                      </button>
-                    )}
+                    {/* Subtitle toggle button with icon - always visible to allow choices */}
+                    <button
+                      onClick={() => setShowSubtitleMenu(!showSubtitleMenu)}
+                      className={`px-3 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1.5 transition cursor-pointer ${
+                        showSubtitleMenu 
+                          ? 'bg-red-650 text-white font-black' 
+                          : 'bg-neutral-800 text-neutral-300 hover:bg-neutral-700 hover:text-white'
+                      }`}
+                      title="Subtitles & Closed Captions"
+                    >
+                      <Subtitles className="w-3.5 h-3.5 text-red-500" />
+                      <span>Subtitles</span>
+                    </button>
+
+                    {/* Fullscreen Button */}
+                    <button
+                      onClick={toggleFullscreen}
+                      className="px-3 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1.5 transition cursor-pointer bg-neutral-800 text-neutral-300 hover:bg-neutral-700 hover:text-white"
+                      title={isFullscreen ? "Exit Fullscreen" : "Fullscreen"}
+                    >
+                      {isFullscreen ? (
+                        <>
+                          <Minimize2 className="w-3.5 h-3.5 text-red-500" />
+                          <span>Exit Fullscreen</span>
+                        </>
+                      ) : (
+                        <>
+                          <Maximize2 className="w-3.5 h-3.5 text-red-500" />
+                          <span>Fullscreen</span>
+                        </>
+                      )}
+                    </button>
+
                     <button
                       onClick={() => {
                         setActiveStreamUrl(null);
                         setShowSubtitleMenu(false);
+                        if (document.fullscreenElement) {
+                          document.exitFullscreen().catch(() => {});
+                        }
                       }}
                       className="w-7 h-7 bg-red-650 hover:bg-red-750 text-white rounded-full flex items-center justify-center text-xs transition cursor-pointer"
                     >
@@ -2140,44 +2377,36 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin }
                     </button>
                   </div>
                 </div>
-                <div className="aspect-video bg-black">
-                  {isIframeStreamUrl(activeStreamUrl) ? (
-                    <iframe
-                      src={activeStreamUrl.includes('youtube.com') || activeStreamUrl.includes('youtu.be') ? convertTrailerEmbeddedUrl(activeStreamUrl) : activeStreamUrl}
-                      className="w-full h-full border-none"
-                      allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
-                      allowFullScreen
-                    />
-                  ) : (
-                    <video 
-                      ref={videoRef}
-                      controls 
-                      src={activeStreamUrl} 
-                      className="w-full h-full" 
-                      autoPlay 
-                      crossOrigin="anonymous"
-                    >
-                      {subtitleTracks.map((track) => (
-                        <track
-                          key={track.id}
-                          label={track.label}
-                          kind="subtitles"
-                          srcLang={track.srclang}
-                          src={track.src}
-                          default={track.id === activeTrackId}
-                        />
+                <div className={`bg-black relative ${isFullscreen ? 'flex-1 w-full min-h-[60vh]' : 'aspect-video'}`}>
+                  <MediaPlayer 
+                    streamUrl={activeStreamUrl}
+                    isIframe={isIframeStreamUrl(activeStreamUrl)}
+                    videoRef={videoRef}
+                    onTimeUpdate={(time) => setCurrentTime(time)}
+                    convertTrailerEmbeddedUrl={convertTrailerEmbeddedUrl}
+                  />
+
+                  {/* Custom HTML5 Subtitles Overlay positioned over the native or iframe player */}
+                  {currentCueText && (
+                    <div className={`absolute left-1/2 -translate-x-1/2 bg-black/90 backdrop-blur-sm rounded-2xl text-white font-sans text-center max-w-[85%] pointer-events-none z-30 shadow-2xl border border-neutral-800/60 leading-relaxed transition-all duration-200 ${
+                      isFullscreen 
+                        ? 'bottom-20 px-6 py-3 text-xl md:text-2xl lg:text-3xl font-bold' 
+                        : 'bottom-12 px-4.5 py-2.5 text-sm md:text-base font-semibold'
+                    }`}>
+                      {currentCueText.split('\n').map((line, idx) => (
+                        <p key={idx} className="drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)] tracking-wide">{line}</p>
                       ))}
-                    </video>
+                    </div>
                   )}
                 </div>
 
-                {/* Subtitles & Captions Controls (Only for native video player when toggled) */}
-                {showSubtitleMenu && !isIframeStreamUrl(activeStreamUrl) && (
+                {/* Subtitles & Captions Controls */}
+                {showSubtitleMenu && (
                   <div className="p-4 bg-neutral-900/60 border-t border-neutral-850/80 space-y-3">
                     {/* Header */}
                     <div className="flex items-center justify-between border-b border-neutral-850/80 pb-2.5">
                       <div className="flex items-center gap-2">
-                        <span className="w-2 h-2 rounded-full bg-red-500" />
+                        <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
                         <span className="text-[11px] font-black uppercase tracking-widest text-neutral-300">
                           Subtitles & Captions (OpenSubtitles)
                         </span>
@@ -2191,22 +2420,16 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin }
                       </div>
                     </div>
 
-                    {/* Active Tracks Selection list */}
+                    {/* Active Tracks Selection list - available for both native and iframe */}
                     {subtitleTracks.length > 0 && (
                       <div className="flex flex-wrap gap-1.5 bg-black/40 p-2 rounded-xl border border-neutral-850">
                         <button
                           onClick={() => {
                             setActiveTrackId(null);
-                            if (videoRef.current) {
-                              const textTracks = videoRef.current.textTracks;
-                              for (let i = 0; i < textTracks.length; i++) {
-                                textTracks[i].mode = 'hidden';
-                              }
-                            }
                           }}
                           className={`px-2.5 py-1 rounded-lg text-[10px] font-bold transition cursor-pointer ${
                             activeTrackId === null
-                              ? 'bg-red-650 text-white'
+                              ? 'bg-red-650 text-white font-extrabold'
                               : 'bg-neutral-800 text-neutral-400 hover:text-white'
                           }`}
                         >
@@ -2217,16 +2440,6 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin }
                             key={track.id}
                             onClick={() => {
                               setActiveTrackId(track.id);
-                              if (videoRef.current) {
-                                const textTracks = videoRef.current.textTracks;
-                                for (let i = 0; i < textTracks.length; i++) {
-                                  if (textTracks[i].label === track.label) {
-                                    textTracks[i].mode = 'showing';
-                                  } else {
-                                    textTracks[i].mode = 'hidden';
-                                  }
-                                }
-                              }
                             }}
                             className={`px-2.5 py-1 rounded-lg text-[10px] font-bold transition cursor-pointer flex items-center gap-1 ${
                               activeTrackId === track.id
@@ -2240,7 +2453,92 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin }
                       </div>
                     )}
 
-                    {/* Subtitle source selection tabs */}
+                    {/* Subtitle Manual Time Syncer for Iframe Players */}
+                    {isIframeStreamUrl(activeStreamUrl) && activeTrackId && (
+                      <div className="bg-neutral-950/60 p-3 rounded-2xl border border-neutral-800 space-y-3">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-neutral-900 pb-2">
+                          <div className="flex items-center gap-1.5 text-[11px] font-bold text-neutral-300">
+                            <Clock className="w-3.5 h-3.5 text-red-500 shrink-0" />
+                            <span>Subtitle Playback Position:</span>
+                            <span className="font-mono bg-neutral-900 text-white px-2 py-0.5 rounded text-xs border border-neutral-800">
+                              {formatTime(currentTime)}
+                            </span>
+                          </div>
+                          <button
+                            onClick={() => setIsSubtitlePlaying(!isSubtitlePlaying)}
+                            className={`px-3 py-1 rounded-lg text-[10px] font-bold transition cursor-pointer flex items-center justify-center gap-1.5 self-start sm:self-auto ${
+                              isSubtitlePlaying 
+                                ? 'bg-amber-600/30 text-amber-300 border border-amber-500/30 hover:bg-amber-600/50' 
+                                : 'bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-600/50'
+                            }`}
+                          >
+                            {isSubtitlePlaying ? (
+                              <>
+                                <Pause className="w-3 h-3 text-amber-500" />
+                                <span>Pause Subtitles</span>
+                              </>
+                            ) : (
+                              <>
+                                <Play className="w-3 h-3 text-emerald-500" />
+                                <span>Start Subtitles</span>
+                              </>
+                            )}
+                          </button>
+                        </div>
+
+                        {/* Quick Seek adjustments */}
+                        <div className="grid grid-cols-4 gap-1.5">
+                          <button
+                            onClick={() => setCurrentTime(prev => Math.max(0, prev - 30))}
+                            className="bg-neutral-900 border border-neutral-850 hover:border-neutral-700 hover:text-white py-1.5 rounded-lg text-[10px] font-bold transition cursor-pointer"
+                          >
+                            -30s
+                          </button>
+                          <button
+                            onClick={() => setCurrentTime(prev => Math.max(0, prev - 5))}
+                            className="bg-neutral-900 border border-neutral-850 hover:border-neutral-700 hover:text-white py-1.5 rounded-lg text-[10px] font-bold transition cursor-pointer"
+                          >
+                            -5s
+                          </button>
+                          <button
+                            onClick={() => setCurrentTime(prev => prev + 5)}
+                            className="bg-neutral-900 border border-neutral-850 hover:border-neutral-700 hover:text-white py-1.5 rounded-lg text-[10px] font-bold transition cursor-pointer"
+                          >
+                            +5s
+                          </button>
+                          <button
+                            onClick={() => setCurrentTime(prev => prev + 30)}
+                            className="bg-neutral-900 border border-neutral-850 hover:border-neutral-700 hover:text-white py-1.5 rounded-lg text-[10px] font-bold transition cursor-pointer"
+                          >
+                            +30s
+                          </button>
+                        </div>
+
+                        {/* Duration Time Slider */}
+                        <div className="space-y-1">
+                          <div className="flex justify-between text-[9px] font-bold text-neutral-500 uppercase tracking-wide">
+                            <span>Start (00:00)</span>
+                            <span>Slide to synchronize subtitle track</span>
+                          </div>
+                          <input
+                            type="range"
+                            min={0}
+                            max={activeCues.length > 0 ? Math.ceil(activeCues[activeCues.length - 1].end) : 7200}
+                            value={currentTime}
+                            onChange={(e) => {
+                              setCurrentTime(parseInt(e.target.value));
+                            }}
+                            className="w-full h-1 bg-neutral-800 rounded-lg appearance-none cursor-pointer accent-red-650"
+                          />
+                        </div>
+
+                        <p className="text-[10px] text-neutral-400 leading-normal bg-amber-950/10 p-2.5 rounded-xl border border-amber-900/30">
+                          ⚠️ <span className="text-amber-300 font-bold">Iframe Synchronization Tip:</span> This stream is playing from an external host. Pause the subtitles if the video buffers, and use the slider or <span className="font-extrabold text-white">-30s / +5s</span> buttons to align lines perfectly with the dialog!
+                        </p>
+                      </div>
+                    )}
+
+                    {/* Subtitle source selection tabs - ALWAYS ACTIVE */}
                     <SubtitleTabs 
                       activeStreamTitle={activeStreamTitle}
                       onAddTrack={(label, srclang, src) => {

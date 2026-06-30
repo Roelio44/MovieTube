@@ -268,17 +268,6 @@ export const SubtitleTabs: React.FC<SubtitleTabsProps> = ({ activeStreamTitle, o
           <Upload className="w-3.5 h-3.5 text-red-500" />
           Upload Subtitle File
         </button>
-        <button
-          onClick={() => setActiveTab('url')}
-          className={`px-3 py-1.5 rounded-lg text-[11px] font-bold shrink-0 transition flex items-center gap-1.5 cursor-pointer ${
-            activeTab === 'url'
-              ? 'bg-neutral-800 text-white'
-              : 'text-neutral-500 hover:text-neutral-300'
-          }`}
-        >
-          <Link className="w-3.5 h-3.5 text-red-500" />
-          Load from Link
-        </button>
       </div>
 
       {/* Tabs Content */}
@@ -403,54 +392,6 @@ export const SubtitleTabs: React.FC<SubtitleTabsProps> = ({ activeStreamTitle, o
               <p className="text-[10px] text-neutral-500 mt-1">or click to browse local computer</p>
             </div>
           </div>
-        )}
-
-        {/* LOAD SUBTITLES VIA LINK */}
-        {activeTab === 'url' && (
-          <form onSubmit={handleUrlSubmit} className="space-y-3">
-            <div className="grid grid-cols-2 gap-2">
-              <div className="space-y-1">
-                <label className="text-[10px] font-bold text-neutral-400 uppercase tracking-wider block">Label</label>
-                <input
-                  type="text"
-                  value={urlLabel}
-                  onChange={(e) => setUrlLabel(e.target.value)}
-                  placeholder="e.g. Spanish Official"
-                  className="w-full bg-black border border-neutral-800 rounded-xl px-2.5 py-1.5 text-white text-xs focus:outline-none focus:border-red-500"
-                />
-              </div>
-              <div className="space-y-1">
-                <label className="text-[10px] font-bold text-neutral-400 uppercase tracking-wider block">Language</label>
-                <select
-                  value={urlLang}
-                  onChange={(e) => setUrlLang(e.target.value)}
-                  className="w-full bg-black border border-neutral-800 rounded-xl px-2.5 py-1.5 text-white text-xs focus:outline-none focus:border-red-500 cursor-pointer"
-                >
-                  {languagesList.map((lang) => (
-                    <option key={lang.code} value={lang.code}>{lang.name}</option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            <div className="flex gap-2">
-              <input
-                type="url"
-                value={subtitleUrl}
-                onChange={(e) => setSubtitleUrl(e.target.value)}
-                placeholder="https://example.com/subtitles.vtt"
-                required
-                className="flex-1 bg-black border border-neutral-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-red-500"
-              />
-              <button
-                type="submit"
-                className="bg-red-650 hover:bg-red-750 text-white font-bold px-4 py-2 rounded-xl transition cursor-pointer flex items-center gap-1 shrink-0 text-xs"
-              >
-                <Check className="w-3.5 h-3.5" />
-                Load Link
-              </button>
-            </div>
-          </form>
         )}
       </div>
     </div>

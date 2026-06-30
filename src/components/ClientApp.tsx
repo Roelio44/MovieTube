@@ -29,12 +29,45 @@ import {
   Gift,
   Eye,
   Bell,
-  BellRing
+  BellRing,
+  Subtitles
 } from 'lucide-react';
 import { db, moviesRef, serialsRef, categoriesRef, subscriptionsRef, paymentRequestsRef } from '../firebase';
 import { ref, onValue, push, set, get, update, onDisconnect, remove } from 'firebase/database';
 import { Movie, Serial, Category, User, SubscriptionPlan, UPIPaymentDetails, AdSettings, PaymentRequest, Coupon, CouponClaim } from '../types';
 import { SubtitleTabs } from './SubtitleTabs';
+
+export const isEmbedUrl = (url: string): boolean => {
+  if (!url) return false;
+  const lowerUrl = url.toLowerCase();
+  if (lowerUrl.includes('youtube.com') || lowerUrl.includes('youtu.be')) return true;
+  if (
+    lowerUrl.includes('.mp4') || 
+    lowerUrl.includes('.m3u8') || 
+    lowerUrl.includes('.webm') || 
+    lowerUrl.includes('.ogg') || 
+    lowerUrl.includes('.mkv') ||
+    lowerUrl.includes('.mov')
+  ) {
+    return false;
+  }
+  if (
+    lowerUrl.includes('embed') || 
+    lowerUrl.includes('iframe') || 
+    lowerUrl.includes('player') || 
+    lowerUrl.includes('vidsrc') || 
+    lowerUrl.includes('api') ||
+    lowerUrl.includes('vidsrc.me') ||
+    lowerUrl.includes('vidsrc.to') ||
+    lowerUrl.includes('superembed')
+  ) {
+    return true;
+  }
+  if (url.startsWith('/') || url.startsWith('./') || url.startsWith('../')) {
+    return false;
+  }
+  return true;
+};
 
 interface ClientAppProps {
   onSwitchToAdmin: () => void;
@@ -92,6 +125,7 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin }
   const [subtitleTracks, setSubtitleTracks] = useState<SubtitleTrack[]>([]);
   const [activeTrackId, setActiveTrackId] = useState<string | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const [showSubtitleMenu, setShowSubtitleMenu] = useState(false);
 
   // Local Sync Database States
   const [moviesList, setMoviesList] = useState<Movie[]>([]);
@@ -2052,12 +2086,32 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin }
               <div className="border border-neutral-800 rounded-3xl bg-neutral-950 overflow-hidden shadow-2xl relative z-20">
                 <div className="p-3 bg-neutral-900 border-b border-neutral-850 flex items-center justify-between">
                   <span className="text-xs font-bold truncate pr-3">{activeStreamTitle}</span>
-                  <button
-                    onClick={() => setActiveStreamUrl(null)}
-                    className="w-7 h-7 bg-red-650 text-white rounded-full flex items-center justify-center text-xs"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
+                  <div className="flex items-center gap-2">
+                    {/* Subtitle toggle button with icon */}
+                    {!(activeStreamUrl.includes('youtube.com') || activeStreamUrl.includes('youtu.be')) && (
+                      <button
+                        onClick={() => setShowSubtitleMenu(!showSubtitleMenu)}
+                        className={`px-3 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1.5 transition cursor-pointer ${
+                          showSubtitleMenu 
+                            ? 'bg-red-650 text-white font-black' 
+                            : 'bg-neutral-800 text-neutral-300 hover:bg-neutral-700 hover:text-white'
+                        }`}
+                        title="Subtitles & Closed Captions"
+                      >
+                        <Subtitles className="w-3.5 h-3.5 text-red-500" />
+                        <span>Subtitles</span>
+                      </button>
+                    )}
+                    <button
+                      onClick={() => {
+                        setActiveStreamUrl(null);
+                        setShowSubtitleMenu(false);
+                      }}
+                      className="w-7 h-7 bg-red-650 hover:bg-red-750 text-white rounded-full flex items-center justify-center text-xs transition cursor-pointer"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
                 </div>
                 <div className="aspect-video bg-black">
                   {activeStreamUrl.includes('youtube.com') || activeStreamUrl.includes('youtu.be') ? (
@@ -2090,8 +2144,8 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin }
                   )}
                 </div>
 
-                {/* Subtitles & Captions Controls (Only for native video player) */}
-                {!activeStreamUrl.includes('youtube.com') && !activeStreamUrl.includes('youtu.be') && (
+                {/* Subtitles & Captions Controls (Only for native video player when toggled) */}
+                {showSubtitleMenu && !(activeStreamUrl.includes('youtube.com') || activeStreamUrl.includes('youtu.be')) && (
                   <div className="p-4 bg-neutral-900/60 border-t border-neutral-850/80 space-y-3">
                     {/* Header */}
                     <div className="flex items-center justify-between border-b border-neutral-850/80 pb-2.5">

@@ -19,7 +19,14 @@ import {
   CheckCircle,
   AlertCircle,
   X,
-  Layout
+  Layout,
+  Flag,
+  MessageSquare,
+  Bell,
+  Link as LinkIcon,
+  AlertTriangle,
+  Trash2,
+  Settings as SettingsIcon
 } from 'lucide-react';
 import { signInWithEmailAndPassword, signOut, sendPasswordResetEmail, onAuthStateChanged, User as FirebaseUser } from 'firebase/auth';
 import { ref, onValue, push, set, update, remove, get } from 'firebase/database';
@@ -53,6 +60,7 @@ import { PaymentDetails } from './components/PaymentDetails';
 import { Subscriptions } from './components/Subscriptions';
 import { ClientApp } from './components/ClientApp';
 import { Coupons } from './components/Coupons';
+import { MaintenancePage } from './components/MaintenancePage';
 
 export default function App() {
   // Authentication & Layout Page States
@@ -68,6 +76,7 @@ export default function App() {
   const [showResetModal, setShowResetModal] = useState(false);
   const [isLoggingIn, setIsLoggingIn] = useState(false);
   const [isSystemOnline, setIsSystemOnline] = useState(true);
+  const [maintenanceMode, setMaintenanceMode] = useState(false);
 
   // Nav Sidebar State
   const [activeSection, setActiveSection] = useState('dashboard');
@@ -86,6 +95,23 @@ export default function App() {
   const [coupons, setCoupons] = useState<Coupon[]>([]);
   const [onlineUsers, setOnlineUsers] = useState<any[]>([]);
   const [viewsMap, setViewsMap] = useState<Record<string, number>>({});
+
+  // Support, Comm & Owner states
+  const [linkReports, setLinkReports] = useState<any[]>([]);
+  const [allComments, setAllComments] = useState<any[]>([]);
+  const [ownerLinks, setOwnerLinks] = useState<any>({
+    telegramChannel: '',
+    telegramSupport: '',
+    whatsappGroup: '',
+    customWebsite: ''
+  });
+  const [adminAnnouncement, setAdminAnnouncement] = useState<any>({
+    title: '',
+    message: '',
+    type: 'banner',
+    actionUrl: '',
+    active: false
+  });
 
   // Dialog / Lightbox state
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
@@ -306,6 +332,60 @@ export default function App() {
       setViewsMap(data);
     });
 
+    // Listen to maintenance mode status
+    const unsubscribeMaintenance = onValue(ref(db, 'settings/maintenanceMode'), (snap) => {
+      setMaintenanceMode(!!snap.val());
+    });
+
+    // Listen to Link Reports
+    const unsubscribeLinkReports = onValue(ref(db, 'linkReports'), (snap) => {
+      const data = snap.val();
+      const list = data 
+        ? Object.entries(data).map(([id, val]: [string, any]) => ({ ...val, id }))
+        : [];
+      setLinkReports(list);
+    });
+
+    // Listen to All Comments
+    const unsubscribeAllComments = onValue(ref(db, 'comments'), (snap) => {
+      const data = snap.val() || {};
+      const list: any[] = [];
+      Object.entries(data).forEach(([mediaId, mediaComments]: [string, any]) => {
+        if (mediaComments && typeof mediaComments === 'object') {
+          Object.entries(mediaComments).forEach(([commentId, commentDetails]: [string, any]) => {
+            list.push({
+              id: commentId,
+              mediaId,
+              ...commentDetails
+            });
+          });
+        }
+      });
+      list.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+      setAllComments(list);
+    });
+
+    // Listen to Owner Links
+    const unsubscribeOwnerLinks = onValue(ref(db, 'settings/ownerLinks'), (snap) => {
+      setOwnerLinks(snap.val() || {
+        telegramChannel: '',
+        telegramSupport: '',
+        whatsappGroup: '',
+        customWebsite: ''
+      });
+    });
+
+    // Listen to Dynamic Announcements
+    const unsubscribeAnnouncement = onValue(ref(db, 'settings/announcement'), (snap) => {
+      setAdminAnnouncement(snap.val() || {
+        title: '',
+        message: '',
+        type: 'banner',
+        actionUrl: '',
+        active: false
+      });
+    });
+
     // Clean up connections on unmount/logout
     return () => {
       unsubscribeMovies();
@@ -316,6 +396,11 @@ export default function App() {
       unsubscribeCoupons();
       unsubscribeOnlineUsers();
       unsubscribeViews();
+      unsubscribeMaintenance();
+      unsubscribeLinkReports();
+      unsubscribeAllComments();
+      unsubscribeOwnerLinks();
+      unsubscribeAnnouncement();
       serialUnsubscribes.forEach(unsub => unsub());
       paymentUnsubscribes.forEach(unsub => unsub());
       adsUnsubscribes.forEach(unsub => unsub());
@@ -721,6 +806,18 @@ export default function App() {
     }
   };
 
+  const toggleMaintenanceMode = async (enabled: boolean) => {
+    setGlobalLoading(true);
+    try {
+      await set(ref(db, 'settings/maintenanceMode'), enabled);
+      showToastMsg(enabled ? 'Maintenance active. Clients locked out.' : 'System set back online.', 'success');
+    } catch (e: any) {
+      showToastMsg(`Ecosystem failure changing status: ${e.message}`, 'error');
+    } finally {
+      setGlobalLoading(false);
+    }
+  };
+
   // Payments / UPI preservation - sequentially tries multiple path candidates
   const savePaymentDetailsObj = async (details: UPIPaymentDetails) => {
     setGlobalLoading(true);
@@ -864,6 +961,9 @@ export default function App() {
 
   // Redirect standard user to client app immediately
   if (viewMode === 'client') {
+    if (maintenanceMode && !currentAdmin) {
+      return <MaintenancePage onAdminAccess={() => setViewMode('admin')} />;
+    }
     return <ClientApp onSwitchToAdmin={() => setViewMode('admin')} isAdmin={!!currentAdmin} />;
   }
 
@@ -1026,6 +1126,8 @@ export default function App() {
             onViewImage={(url) => setLightboxUrl(url)}
             onlineUsers={onlineUsers}
             viewsMap={viewsMap}
+            maintenanceMode={maintenanceMode}
+            onToggleMaintenance={toggleMaintenanceMode}
           />
         );
       case 'addMovie':
@@ -1114,6 +1216,433 @@ export default function App() {
             onDeleteCoupon={deleteCouponObj}
           />
         );
+      case 'linkReports': {
+        const resolveReport = async (reportId: string) => {
+          try {
+            await remove(ref(db, `linkReports/${reportId}`));
+            showToastMsg('Link report successfully resolved and archived!', 'success');
+          } catch (e: any) {
+            showToastMsg(`Failed to resolve report: ${e.message}`, 'error');
+          }
+        };
+
+        const clearAllResolved = async () => {
+          if (!window.confirm('Wipe all playback reports clean?')) return;
+          try {
+            await remove(ref(db, 'linkReports'));
+            showToastMsg('All link reports wiped clean.', 'success');
+          } catch (e: any) {
+            showToastMsg(`Failed to clear: ${e.message}`, 'error');
+          }
+        };
+
+        return (
+          <div className="space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <h1 className="text-xl font-extrabold text-white flex items-center gap-2 font-display uppercase tracking-wider">
+                  <Flag className="w-5.5 h-5.5 text-red-500 animate-pulse" /> Playback Link Reports
+                </h1>
+                <p className="text-xs text-neutral-400 mt-1">Real-time alerts submitted by users experiencing broken streams or missing assets</p>
+              </div>
+              {linkReports.length > 0 && (
+                <button
+                  onClick={clearAllResolved}
+                  className="h-10 px-4 bg-red-650/10 hover:bg-red-650/20 text-red-500 font-bold text-xs rounded-xl border border-red-550/15 transition cursor-pointer"
+                >
+                  Clear All Reports
+                </button>
+              )}
+            </div>
+
+            {linkReports.length === 0 ? (
+              <div className="border border-neutral-900 rounded-3xl p-12 text-center space-y-3 bg-neutral-950/20">
+                <div className="w-12 h-12 bg-neutral-900 text-neutral-500 rounded-2xl flex items-center justify-center mx-auto text-lg">
+                  <CheckCircle className="w-6 h-6 text-emerald-500" />
+                </div>
+                <div className="space-y-1">
+                  <h3 className="font-bold text-sm text-white">All Stream Links Active!</h3>
+                  <p className="text-[11px] text-neutral-500">No playback errors or link reports filed by active streaming nodes.</p>
+                </div>
+              </div>
+            ) : (
+              <div className="grid gap-4">
+                {linkReports.map((report) => (
+                  <div key={report.id} className="p-5 bg-neutral-900 border border-neutral-850 rounded-2.5xl space-y-4 hover:border-red-650/35 transition">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="flex items-center gap-3">
+                        <div className="w-9 h-9 bg-red-650/10 border border-red-500/20 text-red-500 rounded-xl flex items-center justify-center font-bold">
+                          <AlertTriangle className="w-4.5 h-4.5" />
+                        </div>
+                        <div>
+                          <div className="font-black text-xs uppercase tracking-wider text-white">
+                            {report.mediaTitle}
+                          </div>
+                          <div className="text-[10px] text-neutral-500 mt-0.5 font-mono">
+                            Type: <span className="text-red-500 font-bold uppercase">{report.mediaType}</span> • ID: {report.mediaId}
+                          </div>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-[10px] px-2.5 py-1 bg-red-500/10 border border-red-500/25 rounded-full text-red-400 font-black uppercase tracking-wider">
+                          {report.issueType?.replace('_', ' ') || 'broken link'}
+                        </span>
+                        <button
+                          onClick={() => resolveReport(report.id)}
+                          className="h-8 px-3 bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-black uppercase tracking-wider rounded-lg transition cursor-pointer"
+                        >
+                          Resolve & Dismiss
+                        </button>
+                      </div>
+                    </div>
+
+                    {report.comment && (
+                      <p className="p-3 rounded-xl bg-neutral-950 border border-neutral-900 text-xs text-neutral-300 leading-relaxed italic">
+                        "{report.comment}"
+                      </p>
+                    )}
+
+                    <div className="flex flex-wrap items-center justify-between gap-3 text-[10px] text-neutral-500 font-mono border-t border-neutral-850/30 pt-3">
+                      <div>
+                        Reporter: <span className="text-neutral-300 font-bold">{report.userName}</span> ({report.userEmail})
+                      </div>
+                      <div>
+                        Filed: {new Date(report.createdAt).toLocaleString()}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        );
+      }
+      case 'comments': {
+        const deleteComment = async (mediaId: string, commentId: string) => {
+          if (!window.confirm('Are you sure you want to delete this comment? This action is irreversible.')) return;
+          try {
+            await remove(ref(db, `comments/${mediaId}/${commentId}`));
+            showToastMsg('Comment has been deleted successfully.', 'success');
+          } catch (e: any) {
+            showToastMsg(`Failed to delete comment: ${e.message}`, 'error');
+          }
+        };
+
+        return (
+          <div className="space-y-6">
+            <div>
+              <h1 className="text-xl font-extrabold text-white flex items-center gap-2 font-display uppercase tracking-wider">
+                <MessageSquare className="w-5.5 h-5.5 text-red-500" /> User Discussions Moderation
+              </h1>
+              <p className="text-xs text-neutral-400 mt-1">Review, moderate, and remove comments written by users across movies and series</p>
+            </div>
+
+            {allComments.length === 0 ? (
+              <div className="border border-neutral-900 rounded-3xl p-12 text-center space-y-3 bg-neutral-950/20">
+                <div className="w-12 h-12 bg-neutral-900 text-neutral-500 rounded-2xl flex items-center justify-center mx-auto text-lg">
+                  <MessageSquare className="w-6 h-6 text-neutral-500" />
+                </div>
+                <div className="space-y-1">
+                  <h3 className="font-bold text-sm text-white">No discussions reported</h3>
+                  <p className="text-[11px] text-neutral-500">No user comments have been submitted yet under streaming pages.</p>
+                </div>
+              </div>
+            ) : (
+              <div className="grid gap-4">
+                {allComments.map((com) => {
+                  const matchedMovie = movies.find(m => m.id === com.mediaId);
+                  const matchedSerial = serials.find(s => s.id === com.mediaId);
+                  const mediaTitle = matchedMovie?.title || matchedSerial?.title || 'Unknown Media Title';
+
+                  return (
+                    <div key={com.id} className="p-4 bg-neutral-900 border border-neutral-850 rounded-2.5xl flex items-start justify-between gap-4">
+                      <div className="min-w-0 flex-1 space-y-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-bold text-xs text-white uppercase">{com.user}</span>
+                          <span className="text-[10px] text-neutral-500 font-mono">• {new Date(com.timestamp).toLocaleString()}</span>
+                          <span className="text-[10px] bg-red-650/10 border border-red-500/15 text-red-400 px-2.5 py-0.5 rounded-md font-bold uppercase tracking-wider truncate max-w-[200px]">
+                            {mediaTitle}
+                          </span>
+                        </div>
+                        <p className="text-xs text-neutral-300 leading-relaxed font-medium">
+                          {com.text}
+                        </p>
+                      </div>
+
+                      <button
+                        onClick={() => deleteComment(com.mediaId, com.id)}
+                        className="w-8.5 h-8.5 bg-red-650/10 hover:bg-red-600 hover:text-white border border-red-500/15 text-red-500 rounded-xl flex items-center justify-center transition cursor-pointer"
+                        title="Delete Comment"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        );
+      }
+      case 'notifications': {
+        const handleSaveAnnouncement = async (e: React.FormEvent) => {
+          e.preventDefault();
+          try {
+            await set(ref(db, 'settings/announcement'), adminAnnouncement);
+            showToastMsg('Announcement notification pushed live successfully!', 'success');
+          } catch (err: any) {
+            showToastMsg(`Failed to save announcement: ${err.message}`, 'error');
+          }
+        };
+
+        const handleClearAnnouncement = async () => {
+          try {
+            await remove(ref(db, 'settings/announcement'));
+            setAdminAnnouncement({
+              title: '',
+              message: '',
+              type: 'banner',
+              actionUrl: '',
+              active: false
+            });
+            showToastMsg('Announcement notification cleared from user screens.', 'success');
+          } catch (err: any) {
+            showToastMsg(`Failed to clear: ${err.message}`, 'error');
+          }
+        };
+
+        return (
+          <div className="space-y-6 max-w-xl">
+            <div>
+              <h1 className="text-xl font-extrabold text-white flex items-center gap-2 font-display uppercase tracking-wider">
+                <Bell className="w-5.5 h-5.5 text-red-500" /> Global Announcement Notifications
+              </h1>
+              <p className="text-xs text-neutral-400 mt-1">Push dynamic notification alerts, maintenance banners, or important updates to all users</p>
+            </div>
+
+            <form onSubmit={handleSaveAnnouncement} className="p-6 bg-neutral-900 border border-neutral-850 rounded-3xl space-y-4">
+              <div className="space-y-1.5">
+                <label className="text-[10px] text-neutral-400 font-extrabold uppercase tracking-widest block">Notification Status</label>
+                <div className="flex gap-4">
+                  <button
+                    type="button"
+                    onClick={() => setAdminAnnouncement({ ...adminAnnouncement, active: true })}
+                    className={`flex-1 h-10 rounded-xl font-bold text-xs uppercase transition tracking-wider ${
+                      adminAnnouncement.active 
+                        ? 'bg-emerald-600 text-white shadow shadow-emerald-600/10' 
+                        : 'bg-neutral-950 border border-neutral-800 text-neutral-500'
+                    }`}
+                  >
+                    Active / Visible
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAdminAnnouncement({ ...adminAnnouncement, active: false })}
+                    className={`flex-1 h-10 rounded-xl font-bold text-xs uppercase transition tracking-wider ${
+                      !adminAnnouncement.active 
+                        ? 'bg-red-650 text-white shadow shadow-red-650/10' 
+                        : 'bg-neutral-950 border border-neutral-800 text-neutral-500'
+                    }`}
+                  >
+                    Inactive / Hidden
+                  </button>
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-[10px] text-neutral-400 font-extrabold uppercase tracking-widest block">Display Layout Type</label>
+                <select
+                  value={adminAnnouncement.type || 'banner'}
+                  onChange={(e) => setAdminAnnouncement({ ...adminAnnouncement, type: e.target.value })}
+                  className="w-full h-11 bg-neutral-950 border border-neutral-800 rounded-xl px-3 text-xs text-white font-semibold"
+                >
+                  <option value="banner">Alert Banner (Pristine, dismissable notice card)</option>
+                  <option value="popup">Important Notice (Highlighted red gradient accent card)</option>
+                </select>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-[10px] text-neutral-400 font-extrabold uppercase tracking-widest block">Alert Title Text</label>
+                <input
+                  type="text"
+                  value={adminAnnouncement.title || ''}
+                  onChange={(e) => setAdminAnnouncement({ ...adminAnnouncement, title: e.target.value })}
+                  placeholder="e.g., Server Upgrade Complete! 🚀"
+                  className="w-full h-11 bg-neutral-950 border border-neutral-800 rounded-xl px-3 text-xs text-white animate-fade-in"
+                  required
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-[10px] text-neutral-400 font-extrabold uppercase tracking-widest block">Message Body Text</label>
+                <textarea
+                  value={adminAnnouncement.message || ''}
+                  onChange={(e) => setAdminAnnouncement({ ...adminAnnouncement, message: e.target.value })}
+                  placeholder="Elaborate on the news details so users know what's new..."
+                  rows={4}
+                  className="w-full bg-neutral-950 border border-neutral-800 rounded-xl p-3 text-xs text-white"
+                  required
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-[10px] text-neutral-400 font-extrabold uppercase tracking-widest block">Action / Redirect URL (Optional)</label>
+                <input
+                  type="url"
+                  value={adminAnnouncement.actionUrl || ''}
+                  onChange={(e) => setAdminAnnouncement({ ...adminAnnouncement, actionUrl: e.target.value })}
+                  placeholder="e.g., https://t.me/MovieTubeFreee"
+                  className="w-full h-11 bg-neutral-950 border border-neutral-800 rounded-xl px-3 text-xs text-white"
+                />
+              </div>
+
+              <div className="flex gap-3 pt-2">
+                <button
+                  type="submit"
+                  className="flex-1 h-11 bg-red-650 hover:bg-red-605 text-white font-extrabold text-xs uppercase tracking-wider rounded-xl transition cursor-pointer"
+                >
+                  Push Notification Live
+                </button>
+                {(adminAnnouncement.title || adminAnnouncement.active) && (
+                  <button
+                    type="button"
+                    onClick={handleClearAnnouncement}
+                    className="h-11 px-4 bg-neutral-850 hover:bg-neutral-800 text-neutral-300 font-bold text-xs uppercase tracking-wider rounded-xl transition cursor-pointer"
+                  >
+                    Clear Notice
+                  </button>
+                )}
+              </div>
+            </form>
+          </div>
+        );
+      }
+      case 'ownerLinks': {
+        const handleSaveOwnerLinks = async (e: React.FormEvent) => {
+          e.preventDefault();
+          try {
+            await set(ref(db, 'settings/ownerLinks'), ownerLinks);
+            showToastMsg('Official Owner Links saved and updated across all client modules!', 'success');
+          } catch (err: any) {
+            showToastMsg(`Failed to save links: ${err.message}`, 'error');
+          }
+        };
+
+        return (
+          <div className="space-y-6 max-w-xl">
+            <div>
+              <h1 className="text-xl font-extrabold text-white flex items-center gap-2 font-display uppercase tracking-wider">
+                <LinkIcon className="w-5.5 h-5.5 text-red-500" /> Official Owner Links
+              </h1>
+              <p className="text-xs text-neutral-400 mt-1">Configure your personal and channel redirect buttons to override hardcoded values</p>
+            </div>
+
+            <form onSubmit={handleSaveOwnerLinks} className="p-6 bg-neutral-900 border border-neutral-850 rounded-3xl space-y-5">
+              <div className="space-y-1.5">
+                <label className="text-[10px] text-neutral-400 font-extrabold uppercase tracking-widest block">Official Telegram Channel Link</label>
+                <input
+                  type="url"
+                  value={ownerLinks.telegramChannel || ''}
+                  onChange={(e) => setOwnerLinks({ ...ownerLinks, telegramChannel: e.target.value })}
+                  placeholder="e.g., https://t.me/MovieTubeFreee"
+                  className="w-full h-11 bg-neutral-950 border border-neutral-800 rounded-xl px-3 text-xs text-white"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-[10px] text-neutral-400 font-extrabold uppercase tracking-widest block">Telegram Support Chat / Bot Link</label>
+                <input
+                  type="url"
+                  value={ownerLinks.telegramSupport || ''}
+                  onChange={(e) => setOwnerLinks({ ...ownerLinks, telegramSupport: e.target.value })}
+                  placeholder="e.g., https://t.me/MovieTubeSupportBot"
+                  className="w-full h-11 bg-neutral-950 border border-neutral-800 rounded-xl px-3 text-xs text-white"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-[10px] text-neutral-400 font-extrabold uppercase tracking-widest block">WhatsApp Support Group Link</label>
+                <input
+                  type="url"
+                  value={ownerLinks.whatsappGroup || ''}
+                  onChange={(e) => setOwnerLinks({ ...ownerLinks, whatsappGroup: e.target.value })}
+                  placeholder="e.g., https://chat.whatsapp.com/..."
+                  className="w-full h-11 bg-neutral-950 border border-neutral-800 rounded-xl px-3 text-xs text-white"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-[10px] text-neutral-400 font-extrabold uppercase tracking-widest block">Custom Backup / Mirror Website URL</label>
+                <input
+                  type="url"
+                  value={ownerLinks.customWebsite || ''}
+                  onChange={(e) => setOwnerLinks({ ...ownerLinks, customWebsite: e.target.value })}
+                  placeholder="e.g., https://movietubebackup.xyz"
+                  className="w-full h-11 bg-neutral-950 border border-neutral-800 rounded-xl px-3 text-xs text-white"
+                />
+              </div>
+
+              <button
+                type="submit"
+                className="w-full h-11 bg-red-650 hover:bg-red-600 text-white font-extrabold text-xs uppercase tracking-wider rounded-xl transition cursor-pointer shadow"
+              >
+                Save Official Channels
+              </button>
+            </form>
+          </div>
+        );
+      }
+      case 'settings': {
+        return (
+          <div className="space-y-6 max-w-xl">
+            <div>
+              <h1 className="text-xl font-extrabold text-white flex items-center gap-2 font-display uppercase tracking-wider">
+                <SettingsIcon className="w-5.5 h-5.5 text-red-500 animate-spin" /> Platform Settings
+              </h1>
+              <p className="text-xs text-neutral-400 mt-1">Configure global platform constraints, system statuses, and maintenance flags</p>
+            </div>
+
+            <div className="p-6 bg-neutral-900 border border-neutral-850 rounded-3xl space-y-6">
+              <div className="flex items-center justify-between pb-4 border-b border-neutral-850/30">
+                <div className="space-y-0.5">
+                  <span className="text-sm font-bold text-white block">Under Construction / Maintenance</span>
+                  <span className="text-[11px] text-neutral-500 block">Restrict client app access completely with a status board</span>
+                </div>
+                <button
+                  onClick={() => toggleMaintenanceMode(!maintenanceMode)}
+                  className={`w-14 h-7 rounded-full p-1 transition-all flex items-center cursor-pointer ${
+                    maintenanceMode ? 'bg-red-600' : 'bg-neutral-950 border border-neutral-800'
+                  }`}
+                >
+                  <div className={`w-5 h-5 rounded-full bg-white shadow transition-all ${maintenanceMode ? 'translate-x-7' : 'translate-x-0'}`} />
+                </button>
+              </div>
+
+              <div className="space-y-3">
+                <span className="text-[10px] text-neutral-400 font-extrabold uppercase tracking-widest block">System Diagnostics</span>
+                <div className="grid grid-cols-2 gap-3.5">
+                  <div className="p-3 bg-neutral-950 border border-neutral-850 rounded-xl">
+                    <span className="text-[10px] text-neutral-500 block">Total Catalog Movies</span>
+                    <span className="text-lg font-black text-white block mt-0.5">{movies.length}</span>
+                  </div>
+                  <div className="p-3 bg-neutral-950 border border-neutral-850 rounded-xl">
+                    <span className="text-[10px] text-neutral-500 block">Total Catalog Serials</span>
+                    <span className="text-lg font-black text-white block mt-0.5">{serials.length}</span>
+                  </div>
+                  <div className="p-3 bg-neutral-950 border border-neutral-850 rounded-xl">
+                    <span className="text-[10px] text-neutral-500 block">Registered Client Users</span>
+                    <span className="text-lg font-black text-white block mt-0.5">{users.length}</span>
+                  </div>
+                  <div className="p-3 bg-neutral-950 border border-neutral-850 rounded-xl">
+                    <span className="text-[10px] text-neutral-500 block">Online Active Listeners</span>
+                    <span className="text-lg font-black text-red-500 block mt-0.5">{onlineUsers.length}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      }
       default:
         return <div className="text-center py-20 text-neutral-500">Unresolved section pathway</div>;
     }
@@ -1327,11 +1856,101 @@ export default function App() {
             </button>
           </div>
 
-          {/* Configuration Space */}
+          {/* SUPPORT & COMM Section */}
           <div className="space-y-1">
             <div className="text-[9px] text-neutral-500 tracking-wider font-extrabold uppercase px-3 select-none">
-              Hardware & Settings
+              Support & Comm
             </div>
+            <button
+              onClick={() => {
+                setActiveSection('linkReports');
+                setIsSidebarOpen(false);
+              }}
+              className={`w-full h-11 px-3 rounded-xl flex items-center justify-between text-xs font-semibold transition ${
+                activeSection === 'linkReports'
+                  ? 'bg-red-650 text-white shadow shadow-red-650/20'
+                  : 'text-neutral-400 hover:text-white hover:bg-neutral-900/60'
+              }`}
+            >
+              <div className="flex items-center gap-3">
+                <Flag className="w-4.5 h-4.5" /> Link Reports
+              </div>
+              {linkReports.filter(r => r.status === 'pending').length > 0 && (
+                <span className="h-5 min-w-[20px] px-1.5 bg-red-600 text-white text-[10px] font-black rounded-full flex items-center justify-center animate-pulse">
+                  {linkReports.filter(r => r.status === 'pending').length}
+                </span>
+              )}
+            </button>
+
+            <button
+              onClick={() => {
+                setActiveSection('comments');
+                setIsSidebarOpen(false);
+              }}
+              className={`w-full h-11 px-3 rounded-xl flex items-center justify-between text-xs font-semibold transition ${
+                activeSection === 'comments'
+                  ? 'bg-red-650 text-white shadow shadow-red-650/20'
+                  : 'text-neutral-400 hover:text-white hover:bg-neutral-900/60'
+              }`}
+            >
+              <div className="flex items-center gap-3">
+                <MessageSquare className="w-4.5 h-4.5" /> Comments
+              </div>
+              {allComments.length > 0 && (
+                <span className="h-5 min-w-[20px] px-1.5 bg-red-600 text-white text-[10px] font-black rounded-full flex items-center justify-center">
+                  {allComments.length}
+                </span>
+              )}
+            </button>
+
+            <button
+              onClick={() => {
+                setActiveSection('notifications');
+                setIsSidebarOpen(false);
+              }}
+              className={`w-full h-11 px-3 rounded-xl flex items-center gap-3 text-xs font-semibold transition ${
+                activeSection === 'notifications'
+                  ? 'bg-red-650 text-white shadow'
+                  : 'text-neutral-400 hover:text-white hover:bg-neutral-900/60'
+              }`}
+            >
+              <Bell className="w-4.5 h-4.5" /> Notifications
+            </button>
+          </div>
+
+          {/* SYSTEM Section */}
+          <div className="space-y-1">
+            <div className="text-[9px] text-neutral-500 tracking-wider font-extrabold uppercase px-3 select-none">
+              System
+            </div>
+            <button
+              onClick={() => {
+                setActiveSection('ownerLinks');
+                setIsSidebarOpen(false);
+              }}
+              className={`w-full h-11 px-3 rounded-xl flex items-center gap-3 text-xs font-semibold transition ${
+                activeSection === 'ownerLinks'
+                  ? 'bg-red-650 text-white shadow'
+                  : 'text-neutral-400 hover:text-white hover:bg-neutral-900/60'
+              }`}
+            >
+              <LinkIcon className="w-4.5 h-4.5" /> Owner Links
+            </button>
+
+            <button
+              onClick={() => {
+                setActiveSection('settings');
+                setIsSidebarOpen(false);
+              }}
+              className={`w-full h-11 px-3 rounded-xl flex items-center gap-3 text-xs font-semibold transition ${
+                activeSection === 'settings'
+                  ? 'bg-red-650 text-white shadow'
+                  : 'text-neutral-400 hover:text-white hover:bg-neutral-900/60'
+              }`}
+            >
+              <SettingsIcon className="w-4.5 h-4.5" /> Settings
+            </button>
+
             <button
               onClick={() => {
                 setActiveSection('adsManagement');
@@ -1339,7 +1958,7 @@ export default function App() {
               }}
               className={`w-full h-11 px-3 rounded-xl flex items-center gap-3 text-xs font-semibold transition ${
                 activeSection === 'adsManagement'
-                  ? 'bg-red-600 text-white shadow'
+                  ? 'bg-red-650 text-white shadow'
                   : 'text-neutral-400 hover:text-white hover:bg-neutral-900/60'
               }`}
             >
@@ -1353,7 +1972,7 @@ export default function App() {
               }}
               className={`w-full h-11 px-3 rounded-xl flex items-center gap-3 text-xs font-semibold transition ${
                 activeSection === 'paymentDetails'
-                  ? 'bg-red-600 text-white shadow'
+                  ? 'bg-red-650 text-white shadow'
                   : 'text-neutral-400 hover:text-white hover:bg-neutral-900/60'
               }`}
             >

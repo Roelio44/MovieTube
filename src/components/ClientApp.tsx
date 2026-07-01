@@ -4,6 +4,8 @@ import {
   Tv,
   Settings,
   User as UserIcon,
+  LogOut,
+  Power,
   Search,
   ArrowLeft,
   Star,
@@ -34,12 +36,16 @@ import {
   Pause,
   Clock,
   Maximize2,
-  Minimize2
+  Minimize2,
+  Sliders,
+  Flag
 } from 'lucide-react';
 import { db, moviesRef, serialsRef, categoriesRef, subscriptionsRef, paymentRequestsRef } from '../firebase';
 import { ref, onValue, push, set, get, update, onDisconnect, remove } from 'firebase/database';
-import { Movie, Serial, Category, User, SubscriptionPlan, UPIPaymentDetails, AdSettings, PaymentRequest, Coupon, CouponClaim } from '../types';
+import { Movie, Serial, Category, User, SubscriptionPlan, UPIPaymentDetails, AdSettings, PaymentRequest, Coupon, CouponClaim, SubtitleTrack } from '../types';
 import { SubtitleTabs, generateSimulatedSubtitles } from './SubtitleTabs';
+import { MovieTubeLogo } from './MovieTubeLogo';
+import { motion } from 'motion/react';
 
 export const isEmbedUrl = (url: string): boolean => {
   if (!url) return false;
@@ -109,6 +115,8 @@ interface MediaPlayerProps {
   videoRef: React.RefObject<HTMLVideoElement | null>;
   onTimeUpdate: (time: number) => void;
   convertTrailerEmbeddedUrl: (url: string) => string;
+  subtitleTracks?: SubtitleTrack[];
+  activeTrackId?: string | null;
 }
 
 const MediaPlayer: React.FC<MediaPlayerProps> = React.memo(({ 
@@ -116,7 +124,9 @@ const MediaPlayer: React.FC<MediaPlayerProps> = React.memo(({
   isIframe, 
   videoRef, 
   onTimeUpdate,
-  convertTrailerEmbeddedUrl 
+  convertTrailerEmbeddedUrl,
+  subtitleTracks = [],
+  activeTrackId = null
 }) => {
   return (
     <div className="w-full h-full">
@@ -134,6 +144,8 @@ const MediaPlayer: React.FC<MediaPlayerProps> = React.memo(({
           src={streamUrl} 
           className="w-full h-full" 
           autoPlay 
+          playsInline
+          webkitPlaysInline={true}
           crossOrigin="anonymous"
           onTimeUpdate={(e) => onTimeUpdate((e.target as HTMLVideoElement).currentTime)}
         />
@@ -141,11 +153,19 @@ const MediaPlayer: React.FC<MediaPlayerProps> = React.memo(({
     </div>
   );
 }, (prevProps, nextProps) => {
-  // Only re-render if the stream URL changes!
-  return prevProps.streamUrl === nextProps.streamUrl;
+  // Only re-render if the stream URL, activeTrackId or subtitleTracks change!
+  return prevProps.streamUrl === nextProps.streamUrl &&
+         prevProps.activeTrackId === nextProps.activeTrackId &&
+         prevProps.subtitleTracks === nextProps.subtitleTracks;
 });
 
 export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin }) => {
+  // Splash & Exit states
+  const [isSplashLoading, setIsSplashLoading] = useState(true);
+  const [splashProgress, setSplashProgress] = useState(0);
+  const [showExitModal, setShowExitModal] = useState(false);
+  const [isFarewellScreen, setIsFarewellScreen] = useState(false);
+
   // Navigation & Page State
   const [activeTab, setActiveTab] = useState<'home' | 'settings' | 'profile'>('home');
   const [searchOpen, setSearchOpen] = useState(false);
@@ -163,27 +183,28 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin }
   const [showPaymentPage, setShowPaymentPage] = useState(false);
   const [showPolicyPage, setShowPolicyPage] = useState(false);
 
+  // Playback reporting states
+  const [showReportModal, setShowReportModal] = useState(false);
+  const [reportIssueType, setReportIssueType] = useState('broken_link');
+  const [reportComment, setReportComment] = useState('');
+
   // Streaming state
   const [activeStreamUrl, setActiveStreamUrl] = useState<string | null>(null);
   const [activeStreamTitle, setActiveStreamTitle] = useState('');
 
   // Subtitle states
-  interface SubtitleTrack {
-    id: string;
-    label: string;
-    srclang: string;
-    src: string;
-  }
   const [subtitleTracks, setSubtitleTracks] = useState<SubtitleTrack[]>([]);
   const [activeTrackId, setActiveTrackId] = useState<string | null>(null);
   const [currentTime, setCurrentTime] = useState<number>(0);
   const [isSubtitlePlaying, setIsSubtitlePlaying] = useState<boolean>(true);
+  const [subtitleSizeMultiplier, setSubtitleSizeMultiplier] = useState<number>(1.0);
+  const [subtitleColor, setSubtitleColor] = useState<string>('#FFFFFF');
+  const [subtitleBgOpacity, setSubtitleBgOpacity] = useState<number>(0.85);
   const [activeCues, setActiveCues] = useState<SubtitleCue[]>([]);
   const [currentCueText, setCurrentCueText] = useState<string>('');
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const playerContainerRef = useRef<HTMLDivElement | null>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [subtitleSize, setSubtitleSize] = useState<'sm' | 'md' | 'lg' | 'xl'>('md');
   const [showSubtitleMenu, setShowSubtitleMenu] = useState(false);
 
   const formatTime = useCallback((secs: number): string => {
@@ -260,6 +281,22 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin }
 
   // Views Map
   const [viewsMap, setViewsMap] = useState<Record<string, number>>({});
+
+  // Dynamic system/support states
+  const [ownerLinks, setOwnerLinks] = useState<any>({
+    telegramChannel: '',
+    telegramSupport: '',
+    whatsappGroup: '',
+    customWebsite: ''
+  });
+  const [announcement, setAnnouncement] = useState<any>({
+    title: '',
+    message: '',
+    type: 'banner',
+    actionUrl: '',
+    active: false
+  });
+  const [isAnnouncementDismissed, setIsAnnouncementDismissed] = useState(false);
 
   // Presence system setup
   useEffect(() => {
@@ -369,79 +406,30 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin }
     };
   }, []);
 
-  // Lock body scroll when fullscreen is active (critical for seamless iOS Safari pseudo-fullscreen experience)
-  useEffect(() => {
-    if (isFullscreen) {
-      document.body.style.overflow = 'hidden';
-      // Prevent touchmove scroll chain on iOS when fullscreen is active
-      const preventDefault = (e: TouchEvent) => {
-        if (e.touches.length > 1) return; // Allow pinch-to-zoom if user wants
-        e.preventDefault();
-      };
-      document.addEventListener('touchmove', preventDefault, { passive: false });
-      return () => {
-        document.body.style.overflow = '';
-        document.removeEventListener('touchmove', preventDefault);
-      };
-    } else {
-      document.body.style.overflow = '';
-    }
-  }, [isFullscreen]);
-
   const toggleFullscreen = useCallback(() => {
     if (!playerContainerRef.current) return;
     
     const container = playerContainerRef.current as any;
-    
-    // Check if the current browser/device supports standard element-level native fullscreen
-    const hasNativeFullscreenSupport = !!(
-      container.requestFullscreen ||
-      container.webkitRequestFullscreen ||
-      container.mozRequestFullScreen ||
-      container.msRequestFullscreen
-    );
-
-    // iOS/iPhones do not support native element-level fullscreen for div elements, only for raw video elements.
-    // If we use native fullscreen for video elements on iOS, the native iOS quicktime player takes over, 
-    // which completely hides our custom HTML subtitles. Therefore, we MUST use CSS fallback pseudo-fullscreen on iOS!
-    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || 
-                  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-
-    if (!hasNativeFullscreenSupport || isIOS) {
-      // Direct state toggle (CSS Fullscreen mode) - 100% reliable on iPhone/Safari
-      setIsFullscreen(prev => !prev);
+    if (!document.fullscreenElement) {
+      if (container.requestFullscreen) {
+        container.requestFullscreen();
+      } else if (container.webkitRequestFullscreen) {
+        container.webkitRequestFullscreen();
+      } else if (container.mozRequestFullScreen) {
+        container.mozRequestFullScreen();
+      } else if (container.msRequestFullscreen) {
+        container.msRequestFullscreen();
+      }
     } else {
-      // Use standard HTML5 element fullscreen
-      if (!document.fullscreenElement) {
-        const req = (
-          container.requestFullscreen ||
-          container.webkitRequestFullscreen ||
-          container.mozRequestFullScreen ||
-          container.msRequestFullscreen
-        );
-        if (req) {
-          req.call(container).catch(() => {
-            // Fallback to CSS fullscreen if browser blocks or fails the request
-            setIsFullscreen(true);
-          });
-        } else {
-          setIsFullscreen(true);
-        }
-      } else {
-        const doc = document as any;
-        const exit = (
-          doc.exitFullscreen ||
-          doc.webkitExitFullscreen ||
-          doc.mozCancelFullScreen ||
-          doc.msExitFullscreen
-        );
-        if (exit) {
-          exit.call(doc).catch(() => {
-            setIsFullscreen(false);
-          });
-        } else {
-          setIsFullscreen(false);
-        }
+      const doc = document as any;
+      if (doc.exitFullscreen) {
+        doc.exitFullscreen();
+      } else if (doc.webkitExitFullscreen) {
+        doc.webkitExitFullscreen();
+      } else if (doc.mozCancelFullScreen) {
+        doc.mozCancelFullScreen();
+      } else if (doc.msExitFullscreen) {
+        doc.msExitFullscreen();
       }
     }
   }, []);
@@ -457,11 +445,26 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin }
     const track = subtitleTracks.find(t => t.id === activeTrackId);
     if (!track) return;
 
+    const parseSubTime = (timeStr: string): number => {
+      const cleanStr = timeStr.trim().replace(',', '.');
+      const parts = cleanStr.split(':');
+      if (parts.length === 3) {
+        const hours = parseFloat(parts[0]) || 0;
+        const minutes = parseFloat(parts[1]) || 0;
+        const seconds = parseFloat(parts[2]) || 0;
+        return hours * 3600 + minutes * 60 + seconds;
+      } else if (parts.length === 2) {
+        const minutes = parseFloat(parts[0]) || 0;
+        const seconds = parseFloat(parts[1]) || 0;
+        return minutes * 60 + seconds;
+      }
+      return parseFloat(cleanStr) || 0;
+    };
+
     const parseSubtitles = (text: string): SubtitleCue[] => {
       const cues: SubtitleCue[] = [];
       const cleanText = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
       const blocks = cleanText.split(/\n\s*\n/);
-      const timeRegex = /(\d{2}):(\d{2}):(\d{2})[.,](\d{3})\s*-->\s*(\d{2}):(\d{2}):(\d{2})[.,](\d{3})/;
 
       blocks.forEach(block => {
         const lines = block.trim().split('\n');
@@ -469,7 +472,7 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin }
         const textLines: string[] = [];
 
         for (const line of lines) {
-          if (timeRegex.test(line)) {
+          if (line.includes('-->')) {
             timeLine = line;
           } else if (timeLine) {
             textLines.push(line);
@@ -477,12 +480,14 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin }
         }
 
         if (timeLine) {
-          const match = timeLine.match(timeRegex);
-          if (match) {
-            const startSecs = parseInt(match[1]) * 3600 + parseInt(match[2]) * 60 + parseInt(match[3]) + parseInt(match[4]) / 1000;
-            const endSecs = parseInt(match[5]) * 3600 + parseInt(match[6]) * 60 + parseInt(match[7]) + parseInt(match[8]) / 1000;
-            const text = textLines.join('\n').replace(/<[^>]*>/g, '');
-            cues.push({ start: startSecs, end: endSecs, text });
+          const parts = timeLine.split('-->');
+          if (parts.length === 2) {
+            const startSecs = parseSubTime(parts[0]);
+            const endSecs = parseSubTime(parts[1]);
+            const text = textLines.join('\n').replace(/<[^>]*>/g, '').trim();
+            if (text) {
+              cues.push({ start: startSecs, end: endSecs, text });
+            }
           }
         }
       });
@@ -490,14 +495,33 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin }
       return cues;
     };
 
-    if (track.src.startsWith('blob:') || track.src.startsWith('data:')) {
+    if (track.src.startsWith('data:')) {
+      try {
+        const base64Part = track.src.split(',')[1];
+        if (base64Part) {
+          const decodedText = decodeURIComponent(escape(atob(base64Part)));
+          const parsed = parseSubtitles(decodedText);
+          setActiveCues(parsed);
+        } else {
+          throw new Error('Invalid data URI format');
+        }
+      } catch (err) {
+        console.error('Error parsing data URI subtitle directly:', err);
+        const fallbackText = generateSimulatedSubtitles(activeStreamTitle, track.label);
+        setActiveCues(parseSubtitles(fallbackText));
+      }
+    } else if (track.src.startsWith('blob:')) {
       fetch(track.src)
         .then(res => res.text())
         .then(text => {
           const parsed = parseSubtitles(text);
           setActiveCues(parsed);
         })
-        .catch(err => console.error('Error loading subtitle blob:', err));
+        .catch(err => {
+          console.error('Error loading subtitle blob:', err);
+          const fallbackText = generateSimulatedSubtitles(activeStreamTitle, track.label);
+          setActiveCues(parseSubtitles(fallbackText));
+        });
     } else {
       fetch(track.src)
         .then(res => res.text())
@@ -515,13 +539,35 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin }
 
   // Find active subtitle cue text on currentTime update
   useEffect(() => {
-    if (activeCues.length === 0) {
+    if (activeCues.length === 0 || !isSubtitlePlaying) {
       setCurrentCueText('');
       return;
     }
     const matchingCue = activeCues.find(cue => currentTime >= cue.start && currentTime <= cue.end);
     setCurrentCueText(matchingCue ? matchingCue.text : '');
-  }, [currentTime, activeCues]);
+  }, [currentTime, activeCues, isSubtitlePlaying]);
+
+  // Splash Screen progress effect (smoothly count to 100% over 3 seconds)
+  useEffect(() => {
+    let startTimestamp: number | null = null;
+    const duration = 3000; // 3 seconds
+    
+    const animate = (timestamp: number) => {
+      if (!startTimestamp) startTimestamp = timestamp;
+      const elapsed = timestamp - startTimestamp;
+      const progress = Math.min((elapsed / duration) * 100, 100);
+      setSplashProgress(Math.floor(progress));
+      
+      if (elapsed < duration) {
+        requestAnimationFrame(animate);
+      } else {
+        setIsSplashLoading(false);
+      }
+    };
+    
+    const animationFrameId = requestAnimationFrame(animate);
+    return () => cancelAnimationFrame(animationFrameId);
+  }, []);
 
   // Service worker registration and Notification permission query on mount
   useEffect(() => {
@@ -790,11 +836,34 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin }
       setViewsMap(data);
     });
 
+    // Owner Links listener
+    const unsubOwnerLinks = onValue(ref(db, 'settings/ownerLinks'), (snap) => {
+      setOwnerLinks(snap.val() || {
+        telegramChannel: '',
+        telegramSupport: '',
+        whatsappGroup: '',
+        customWebsite: ''
+      });
+    });
+
+    // Dynamic Announcement listener
+    const unsubAnnouncement = onValue(ref(db, 'settings/announcement'), (snap) => {
+      setAnnouncement(snap.val() || {
+        title: '',
+        message: '',
+        type: 'banner',
+        actionUrl: '',
+        active: false
+      });
+    });
+
     return () => {
       unsubMovies();
       unsubCats();
       unsubSubs();
       unsubViews();
+      unsubOwnerLinks();
+      unsubAnnouncement();
       serialUnsubscribes.forEach(unsub => unsub());
       paymentUnsubscribes.forEach(unsub => unsub());
       adsUnsubscribes.forEach(unsub => unsub());
@@ -1138,7 +1207,7 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin }
         const movieItem = item as Movie;
         const playUrl = movieItem.streamUrl || movieItem.links?.quality1080 || movieItem.links?.quality720 || movieItem.links?.quality480;
         if (playUrl) {
-          triggerPlayMediaLink(movieItem.title, playUrl);
+          triggerPlayMediaLink(movieItem.title, playUrl, movieItem.subtitles);
           return;
         }
       }
@@ -1146,9 +1215,17 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin }
     }
   };
 
-  const triggerPlayMediaLink = (title: string, url: string) => {
+  const triggerPlayMediaLink = (title: string, url: string, preConfiguredSubs?: SubtitleTrack[]) => {
     setActiveStreamTitle(title);
     setActiveStreamUrl(url);
+    
+    if (preConfiguredSubs && preConfiguredSubs.length > 0) {
+      setSubtitleTracks(preConfiguredSubs);
+      setActiveTrackId(preConfiguredSubs[0].id);
+    } else {
+      setSubtitleTracks([]);
+      setActiveTrackId(null);
+    }
 
     // Increment active media item views safely in Realtime DB
     const activeId = selectedMovie?.id || selectedSerial?.id;
@@ -1166,6 +1243,36 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin }
           console.error('Adsterra popunder redirect blocked or failed', e);
         }
       }
+    }
+  };
+
+  // Submit Link Reports
+  const submitLinkReport = async () => {
+    const activeItem = selectedMovie || selectedSerial;
+    if (!activeItem) return;
+
+    try {
+      const reportId = push(ref(db, 'linkReports')).key;
+      if (!reportId) return;
+
+      const reportPayload = {
+        mediaId: activeItem.id,
+        mediaTitle: activeItem.title,
+        mediaType: selectedMovie ? 'movie' : 'serial',
+        issueType: reportIssueType,
+        comment: reportComment.trim(),
+        userName: currentUser?.name || 'Anonymous Guest',
+        userEmail: currentUser?.email || 'visitor@movietube.app',
+        createdAt: Date.now(),
+        status: 'pending'
+      };
+
+      await set(ref(db, `linkReports/${reportId}`), reportPayload);
+      showToast('Thank you! The link report has been submitted to the admin team for quick resolution.', 'success');
+      setShowReportModal(false);
+      setReportComment('');
+    } catch (e: any) {
+      showToast(`Failed to submit link report: ${e.message}`, 'error');
     }
   };
 
@@ -1416,7 +1523,7 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin }
 
         <div className="mt-8 w-full max-w-xs space-y-3">
           <button
-            onClick={() => window.open('https://t.me/MovieTubeFreee', '_blank')}
+            onClick={() => window.open(ownerLinks.telegramSupport || 'https://t.me/MovieTubeFreee', '_blank')}
             className={`w-full h-11 border rounded-xl text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer transition ${
               isDarkMode 
                 ? 'bg-neutral-900 border-neutral-800 text-neutral-200 hover:bg-neutral-850' 
@@ -1632,6 +1739,73 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin }
 
   const activeSlideItem = featuredMedia[currentSlide];
 
+  if (isSplashLoading) {
+    return (
+      <div className="min-h-screen bg-black flex flex-col items-center justify-center font-sans relative overflow-hidden select-none">
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-neutral-900/40 via-black to-black z-0 pointer-events-none" />
+        <div className="absolute w-72 h-72 rounded-full bg-red-600/10 blur-[100px] z-0" />
+
+        <div className="relative z-10 flex flex-col items-center max-w-sm px-6 text-center space-y-6">
+          <div className="relative w-36 h-36">
+            <div className="absolute inset-0 bg-red-650/20 rounded-full blur-2xl animate-pulse" />
+            <div className="relative w-full h-full flex items-center justify-center animate-bounce">
+              <MovieTubeLogo className="w-24 h-24 text-red-500 drop-shadow-[0_0_15px_rgba(239,68,68,0.7)]" />
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <h1 className="text-4xl font-black tracking-widest text-white uppercase font-display drop-shadow-[0_4px_12px_rgba(0,0,0,0.8)]">
+              MOVIE TUBE
+            </h1>
+            <p className="text-xs text-neutral-500 font-mono tracking-wider">
+              YOUR PREMIUM MEDIA STATION
+            </p>
+          </div>
+
+          <div className="w-48 h-1.5 bg-neutral-900 rounded-full overflow-hidden relative border border-neutral-800">
+            <div 
+              className="h-full bg-gradient-to-r from-red-600 to-red-800 transition-all duration-100 ease-out rounded-full shadow-[0_0_8px_rgba(239,68,68,0.6)]" 
+              style={{ width: `${splashProgress}%` }}
+            />
+          </div>
+
+          <div className="text-[10px] text-neutral-500 font-mono tracking-widest uppercase">
+            Synchronizing database... {splashProgress}%
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (isFarewellScreen) {
+    return (
+      <div className="min-h-screen bg-black flex flex-col items-center justify-center font-sans relative overflow-hidden select-none">
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-red-950/20 via-black to-black z-0 pointer-events-none" />
+        <div className="absolute w-72 h-72 rounded-full bg-red-600/5 blur-[120px] z-0" />
+
+        <div className="relative z-10 flex flex-col items-center max-w-sm px-6 text-center space-y-6">
+          <div className="relative w-28 h-28 flex items-center justify-center">
+            <div className="absolute inset-0 bg-red-600/10 rounded-full blur-xl animate-ping" />
+            <Power className="w-16 h-16 text-neutral-600 animate-pulse drop-shadow-[0_0_8px_rgba(239,68,68,0.2)]" />
+          </div>
+
+          <div className="space-y-2">
+            <h2 className="text-2xl font-black tracking-wider text-white uppercase font-display">
+              See You Soon
+            </h2>
+            <p className="text-xs text-neutral-500 leading-relaxed">
+              Thank you for choosing <span className="text-red-500 font-bold">Movie Tube</span>. Your session has been safely closed.
+            </p>
+          </div>
+
+          <div className="text-[10px] text-neutral-500 font-mono uppercase tracking-widest mt-8 animate-pulse">
+            Shutting down container node...
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className={`min-h-screen pb-24 ${isDarkMode ? 'bg-[#000000] text-white' : 'bg-neutral-50 text-neutral-900'}`}>
       
@@ -1797,7 +1971,54 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin }
       
       {/* ---------------- 1. HOME SCREEN ---------------- */}
       {activeTab === 'home' && (
-        <div className="space-y-6">
+        <div className="space-y-6 animate-fade-in">
+          {/* Dynamic Global Announcement alert Notice Banner */}
+          {announcement.active && announcement.title && !isAnnouncementDismissed && (
+            <div className={`p-5 rounded-3xl border relative transition-all duration-300 ${
+              announcement.type === 'popup'
+                ? 'bg-gradient-to-r from-red-950/75 to-orange-950/75 border-red-500/35 text-white'
+                : 'bg-neutral-900 border-neutral-850 text-neutral-300'
+            }`}>
+              <button
+                onClick={() => setIsAnnouncementDismissed(true)}
+                className="absolute top-4 right-4 w-6 h-6 bg-black/40 hover:bg-black/60 rounded-full flex items-center justify-center text-white text-xs cursor-pointer transition"
+                title="Dismiss Alert"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+
+              <div className="flex items-start gap-3.5 pr-6">
+                <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-white shrink-0 ${
+                  announcement.type === 'popup' ? 'bg-red-650' : 'bg-neutral-800'
+                }`}>
+                  <Bell className="w-5 h-5 animate-bounce" />
+                </div>
+                <div className="space-y-1">
+                  <h3 className="font-extrabold text-sm text-white flex items-center gap-2">
+                    {announcement.title}
+                  </h3>
+                  <p className="text-xs leading-relaxed opacity-90">{announcement.message}</p>
+                  {announcement.actionUrl && (
+                    <div className="pt-2">
+                      <a
+                        href={announcement.actionUrl}
+                        target="_blank"
+                        referrerPolicy="no-referrer"
+                        className={`inline-flex items-center gap-1.5 h-8 px-4 rounded-lg font-black text-[11px] uppercase tracking-wider transition ${
+                          announcement.type === 'popup' 
+                            ? 'bg-white text-red-700 hover:bg-neutral-100' 
+                            : 'bg-red-650 text-white hover:bg-red-600'
+                        }`}
+                      >
+                        Learn More <ChevronRight className="w-3.5 h-3.5" />
+                      </a>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* Featured Hero Slides */}
           {featuredMedia.length > 0 && activeSlideItem && (
             <div
@@ -2047,7 +2268,7 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin }
 
             {/* Developer Card (Mandated Telegram Link preserved exact!) */}
             <div
-              onClick={() => window.open('https://t.me/MovieTubeFreee', '_blank')}
+              onClick={() => window.open(ownerLinks.telegramChannel || 'https://t.me/MovieTubeFreee', '_blank')}
               className="flex items-center justify-between cursor-pointer group pt-1"
             >
               <div className="flex items-center gap-3">
@@ -2056,7 +2277,7 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin }
                 </div>
                 <div>
                   <div className="font-bold text-sm">Developer Channel</div>
-                  <div className="text-[11px] text-neutral-500">https://t.me/MovieTubeFreee</div>
+                  <div className="text-[11px] text-neutral-500">{ownerLinks.telegramChannel || 'https://t.me/MovieTubeFreee'}</div>
                 </div>
               </div>
               <MessageCircle className="w-4.5 h-4.5 text-blue-500" />
@@ -2290,6 +2511,13 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin }
               </button>
             </div>
 
+            <button
+              onClick={() => setShowReportModal(true)}
+              className="w-full h-11 border border-neutral-800 hover:border-red-500/35 bg-neutral-900/40 hover:bg-red-650/5 text-neutral-400 hover:text-red-500 font-bold rounded-2xl text-xs uppercase tracking-wider cursor-pointer flex items-center justify-center gap-2 transition"
+            >
+              <Flag className="w-4 h-4 text-red-500 animate-pulse" /> Report Stream Issues or Broken Playback Links
+            </button>
+
             {/* DYNAMIC TV SERIAL EPISODE SELECTION VIEWS (TV Shows/Series update) */}
             {selectedSerial && selectedSerial.seasons && (
               <div className="border border-neutral-800 rounded-3xl bg-neutral-900/15 p-5 space-y-4">
@@ -2373,7 +2601,7 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin }
                 ref={playerContainerRef} 
                 className={`border border-neutral-800 bg-neutral-950 shadow-2xl relative flex flex-col transition-all duration-300 ${
                   isFullscreen 
-                    ? 'fixed inset-0 w-full h-full z-[9999] rounded-none border-none bg-black overflow-hidden' 
+                    ? 'fixed inset-0 w-full h-full md:w-screen md:h-screen h-[100dvh] w-[100dvw] z-[9999] rounded-none border-none bg-black overflow-hidden' 
                     : 'rounded-3xl overflow-y-auto z-20'
                 }`}
               >
@@ -2417,6 +2645,7 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin }
                       onClick={() => {
                         setActiveStreamUrl(null);
                         setShowSubtitleMenu(false);
+                        setIsFullscreen(false);
                         if (document.fullscreenElement) {
                           document.exitFullscreen().catch(() => {});
                         }
@@ -2427,30 +2656,30 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin }
                     </button>
                   </div>
                 </div>
-                <div className={`bg-black relative ${isFullscreen ? 'flex-1 w-full min-h-[60vh]' : 'aspect-video'}`}>
+                <div className={`bg-black relative ${isFullscreen ? 'flex-1 h-0 w-full' : 'aspect-video'}`}>
                   <MediaPlayer 
                     streamUrl={activeStreamUrl}
                     isIframe={isIframeStreamUrl(activeStreamUrl)}
                     videoRef={videoRef}
                     onTimeUpdate={(time) => setCurrentTime(time)}
                     convertTrailerEmbeddedUrl={convertTrailerEmbeddedUrl}
+                    subtitleTracks={subtitleTracks}
+                    activeTrackId={activeTrackId}
                   />
 
-                  {/* Custom HTML5 Subtitles Overlay positioned over the native or iframe player */}
+                  {/* Custom HTML5 Subtitles Overlay positioned over all stream players */}
                   {currentCueText && (
-                    <div className={`absolute left-1/2 -translate-x-1/2 bg-black/90 backdrop-blur-sm rounded-2xl text-white font-sans text-center max-w-[85%] pointer-events-none z-30 shadow-2xl border border-neutral-800/60 leading-relaxed transition-all duration-200 ${
-                      isFullscreen 
-                        ? 'bottom-20 px-6 py-3' 
-                        : 'bottom-12 px-4.5 py-2.5'
-                    } ${
-                      subtitleSize === 'sm'
-                        ? (isFullscreen ? 'text-lg font-semibold' : 'text-xs font-semibold')
-                        : subtitleSize === 'md'
-                        ? (isFullscreen ? 'text-2xl font-bold' : 'text-sm md:text-base font-semibold')
-                        : subtitleSize === 'lg'
-                        ? (isFullscreen ? 'text-3xl md:text-4xl font-extrabold' : 'text-lg md:text-xl font-bold')
-                        : (isFullscreen ? 'text-4xl md:text-5xl lg:text-6xl font-black' : 'text-xl md:text-2xl lg:text-3xl font-black')
-                    }`}>
+                    <div 
+                      className="absolute left-1/2 -translate-x-1/2 backdrop-blur-sm rounded-2xl text-center max-w-[85%] pointer-events-none z-30 shadow-2xl border border-neutral-800/60 leading-relaxed transition-all duration-200"
+                      style={{
+                        bottom: isFullscreen ? '40px' : '48px',
+                        padding: isFullscreen ? '10px 20px' : '8px 16px',
+                        fontSize: isFullscreen ? `${22 * subtitleSizeMultiplier}px` : `${14 * subtitleSizeMultiplier}px`,
+                        fontWeight: isFullscreen ? 'bold' : '600',
+                        color: subtitleColor,
+                        backgroundColor: `rgba(0, 0, 0, ${subtitleBgOpacity})`
+                      }}
+                    >
                       {currentCueText.split('\n').map((line, idx) => (
                         <p key={idx} className="drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)] tracking-wide">{line}</p>
                       ))}
@@ -2475,35 +2704,6 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin }
                             {subtitleTracks.length} tracks loaded
                           </span>
                         )}
-                      </div>
-                    </div>
-
-                    {/* Subtitle Font Sizing Options */}
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-neutral-950/40 p-3 rounded-2xl border border-neutral-850/80">
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-[11px] font-bold text-neutral-400 uppercase tracking-wider">
-                          Subtitle Font Size:
-                        </span>
-                      </div>
-                      <div className="flex flex-wrap gap-1">
-                        {(['sm', 'md', 'lg', 'xl'] as const).map((sz) => (
-                          <button
-                            key={sz}
-                            onClick={() => setSubtitleSize(sz)}
-                            className={`px-3 py-1.5 rounded-xl text-[10px] font-black uppercase transition cursor-pointer flex items-center gap-1 border ${
-                              subtitleSize === sz
-                                ? 'bg-red-650 text-white border-red-500 font-extrabold shadow-lg'
-                                : 'bg-neutral-900 text-neutral-400 border-neutral-800 hover:text-white hover:border-neutral-600'
-                            }`}
-                          >
-                            <span>
-                              {sz === 'sm' && '🔍 Small'}
-                              {sz === 'md' && '📱 Medium'}
-                              {sz === 'lg' && '📺 Large'}
-                              {sz === 'xl' && '🌟 Extra Large'}
-                            </span>
-                          </button>
-                        ))}
                       </div>
                     </div>
 
@@ -2537,6 +2737,81 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin }
                             <span className="uppercase">{track.srclang}</span> - {track.label}
                           </button>
                         ))}
+                      </div>
+                    )}
+
+                    {/* Subtitle Appearance Customizer - Visible whenever subtitles are selected */}
+                    {activeTrackId && (
+                      <div className="bg-neutral-950/60 p-3 rounded-2xl border border-neutral-800 space-y-3">
+                        <div className="flex items-center gap-1.5 text-[11px] font-bold text-neutral-300 pb-2 border-b border-neutral-900/40">
+                          <Sliders className="w-3.5 h-3.5 text-red-500" />
+                          <span>Subtitle Customizer: Make text smaller or bigger</span>
+                        </div>
+                        
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                          {/* Size Customizer */}
+                          <div className="space-y-1.5">
+                            <span className="text-[10px] font-bold text-neutral-400 uppercase tracking-wide block">Text Size:</span>
+                            <div className="flex items-center gap-2">
+                              <button
+                                onClick={() => setSubtitleSizeMultiplier(prev => Math.max(0.5, Number((prev - 0.1).toFixed(1))))}
+                                className="w-8 h-8 rounded-lg bg-neutral-900 hover:bg-neutral-800 border border-neutral-800 flex items-center justify-center text-xs font-bold text-white transition cursor-pointer"
+                                title="Smaller"
+                              >
+                                A-
+                              </button>
+                              <span className="text-xs font-mono font-bold bg-neutral-900 px-2.5 py-1.5 rounded-lg border border-neutral-850 min-w-[50px] text-center text-white">
+                                {Math.round(subtitleSizeMultiplier * 100)}%
+                              </span>
+                              <button
+                                onClick={() => setSubtitleSizeMultiplier(prev => Math.min(2.5, Number((prev + 0.1).toFixed(1))))}
+                                className="w-8 h-8 rounded-lg bg-neutral-900 hover:bg-neutral-800 border border-neutral-800 flex items-center justify-center text-xs font-bold text-white transition cursor-pointer"
+                                title="Bigger"
+                              >
+                                A+
+                              </button>
+                            </div>
+                          </div>
+
+                          {/* Color Customizer */}
+                          <div className="space-y-1.5">
+                            <span className="text-[10px] font-bold text-neutral-400 uppercase tracking-wide block">Text Color:</span>
+                            <div className="flex items-center gap-1.5">
+                              {[
+                                { label: 'White', value: '#FFFFFF', bg: 'bg-white' },
+                                { label: 'Yellow', value: '#FACC15', bg: 'bg-yellow-400' },
+                                { label: 'Cyan', value: '#22D3EE', bg: 'bg-cyan-400' },
+                                { label: 'Green', value: '#4ADE80', bg: 'bg-green-400' },
+                              ].map((c) => (
+                                <button
+                                  key={c.value}
+                                  onClick={() => setSubtitleColor(c.value)}
+                                  className={`w-6 h-6 rounded-full ${c.bg} transition border-2 cursor-pointer ${
+                                    subtitleColor === c.value ? 'border-red-500 scale-110 shadow-lg' : 'border-transparent hover:scale-105'
+                                  }`}
+                                  title={c.label}
+                                />
+                              ))}
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Opacity Customizer */}
+                        <div className="space-y-1.5 pt-1">
+                          <div className="flex justify-between text-[10px] font-bold text-neutral-400 uppercase tracking-wide">
+                            <span>Background Box Opacity:</span>
+                            <span className="font-mono text-red-400">{Math.round(subtitleBgOpacity * 100)}%</span>
+                          </div>
+                          <input
+                            type="range"
+                            min={0}
+                            max={1}
+                            step={0.05}
+                            value={subtitleBgOpacity}
+                            onChange={(e) => setSubtitleBgOpacity(parseFloat(e.target.value))}
+                            className="w-full h-1 bg-neutral-800 rounded-lg appearance-none cursor-pointer accent-red-650"
+                          />
+                        </div>
                       </div>
                     )}
 
@@ -2822,7 +3097,7 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin }
                     </div>
                     <div className="flex gap-2">
                       <button
-                        onClick={() => triggerPlayMediaLink(selectedMovie!.title + ' [1080p]', selectedMovie!.links?.quality1080 || selectedMovie!.streamUrl!)}
+                        onClick={() => triggerPlayMediaLink(selectedMovie!.title + ' [1080p]', selectedMovie!.links?.quality1080 || selectedMovie!.streamUrl!, selectedMovie!.subtitles)}
                         className="w-8.5 h-8.5 bg-red-600 text-white rounded-full flex items-center justify-center hover:scale-105 active:scale-95 cursor-pointer"
                         title="Stream 1080p"
                       >
@@ -2841,7 +3116,7 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin }
                     </div>
                     <div className="flex gap-2">
                       <button
-                        onClick={() => triggerPlayMediaLink(selectedMovie!.title + ' [720p]', selectedMovie!.links!.quality720!)}
+                        onClick={() => triggerPlayMediaLink(selectedMovie!.title + ' [720p]', selectedMovie!.links!.quality720!, selectedMovie!.subtitles)}
                         className="w-8.5 h-8.5 bg-cyan-600 text-white rounded-full flex items-center justify-center hover:scale-105 active:scale-95 cursor-pointer"
                         title="Stream 720p"
                       >
@@ -2860,7 +3135,7 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin }
                     </div>
                     <div className="flex gap-2">
                       <button
-                        onClick={() => triggerPlayMediaLink(selectedMovie!.title + ' [480p]', selectedMovie!.links!.quality480!)}
+                        onClick={() => triggerPlayMediaLink(selectedMovie!.title + ' [480p]', selectedMovie!.links!.quality480!, selectedMovie!.subtitles)}
                         className="w-8.5 h-8.5 bg-teal-600 text-white rounded-full flex items-center justify-center hover:scale-105 active:scale-95 cursor-pointer"
                         title="Stream 480p"
                       >
@@ -2954,6 +3229,64 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin }
                 className="w-full h-10 bg-transparent text-neutral-400 font-semibold text-xs rounded-xl cursor-pointer"
               >
                 Cancel presentation
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+
+      {/* ---------------- REPORT PLAYBACK ISSUES DIALOG ---------------- */}
+      {showReportModal && (
+        <div className="fixed inset-0 z-[105] bg-black/90 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in">
+          <div className="w-full max-w-sm bg-neutral-900 border border-neutral-800 rounded-3xl p-6 space-y-4 shadow-2xl">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 bg-red-650/10 border border-red-500/20 text-red-500 rounded-xl flex items-center justify-center">
+                <Flag className="w-5 h-5 animate-pulse" />
+              </div>
+              <div>
+                <h3 className="text-sm font-black tracking-tight text-white uppercase">Report Link Issue</h3>
+                <p className="text-[11px] text-neutral-400 mt-0.5">Let our admins fix this playback link instantly!</p>
+              </div>
+            </div>
+
+            <div className="space-y-1">
+              <label className="text-[10px] text-neutral-500 font-extrabold uppercase tracking-widest block">What is the problem?</label>
+              <select
+                value={reportIssueType}
+                onChange={(e) => setReportIssueType(e.target.value)}
+                className="w-full h-11 bg-neutral-950 border border-neutral-800 rounded-xl px-3 text-xs text-white font-semibold"
+              >
+                <option value="broken_link">Broken / Stream doesn't play or load</option>
+                <option value="wrong_video">Wrong video file is playing</option>
+                <option value="poor_quality">Lagging, heavy buffering or poor resolution</option>
+                <option value="subtitle_issue">Missing or completely desynced subtitles</option>
+              </select>
+            </div>
+
+            <div className="space-y-1">
+              <label className="text-[10px] text-neutral-500 font-extrabold uppercase tracking-widest block">Add Details (Optional)</label>
+              <textarea
+                value={reportComment}
+                onChange={(e) => setReportComment(e.target.value)}
+                placeholder="e.g. Subtitles mismatch around 12:05..."
+                rows={3}
+                className="w-full bg-neutral-950 border border-neutral-800 rounded-xl p-3 text-xs text-white"
+              />
+            </div>
+
+            <div className="flex gap-3 pt-2">
+              <button
+                onClick={() => setShowReportModal(false)}
+                className="flex-1 h-11 bg-transparent border border-neutral-800 hover:bg-neutral-800 text-neutral-400 font-bold text-xs tracking-wider rounded-xl cursor-pointer transition"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={submitLinkReport}
+                className="flex-1 h-11 bg-red-650 hover:bg-red-600 text-white font-extrabold text-xs tracking-wider rounded-xl cursor-pointer transition shadow shadow-red-950/40"
+              >
+                Submit Report
               </button>
             </div>
           </div>
@@ -3267,8 +3600,61 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin }
             <UserIcon className="w-4.5 h-4.5" />
             <span className="text-[9px] font-black uppercase tracking-wider">Profile</span>
           </button>
+
+          <button
+            onClick={() => setShowExitModal(true)}
+            className="flex flex-col items-center justify-center gap-1 px-3 py-1.5 rounded-xl cursor-pointer transition text-neutral-500 hover:text-red-500"
+          >
+            <Power className="w-4.5 h-4.5" />
+            <span className="text-[9px] font-black uppercase tracking-wider">Exit</span>
+          </button>
         </div>
       </nav>
+
+      {/* ---------------- EXIT CONFIRMATION DIALOG ---------------- */}
+      {showExitModal && (
+        <div className="fixed inset-0 z-[110] bg-black/90 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-xs rounded-3xl bg-neutral-900 border border-neutral-800 overflow-hidden shadow-2xl relative p-5.5 space-y-4 text-center">
+            <div className="w-12 h-12 bg-red-650/10 border border-red-500/25 text-red-500 rounded-2xl flex items-center justify-center text-xl mx-auto">
+              <Power className="w-6 h-6 animate-pulse" />
+            </div>
+            
+            <div className="space-y-1.5">
+              <h3 className="text-sm font-black text-white uppercase tracking-wider">Leave Movie Tube?</h3>
+              <p className="text-[11px] text-neutral-400 leading-normal">
+                Are you sure you want to exit the application and terminate your streaming session?
+              </p>
+            </div>
+
+            <div className="flex gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowExitModal(false);
+                  setIsFarewellScreen(true);
+                  setTimeout(() => {
+                    try {
+                      window.close();
+                    } catch (e) {
+                      console.log("Could not native close window tab:", e);
+                    }
+                  }, 2500);
+                }}
+                className="flex-1 h-9.5 bg-red-650 hover:bg-red-600 active:scale-95 text-white font-extrabold text-xs rounded-xl transition cursor-pointer"
+              >
+                Yes, Exit
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowExitModal(false)}
+                className="flex-1 h-9.5 bg-neutral-800 hover:bg-neutral-750 active:scale-95 text-neutral-300 font-bold text-xs rounded-xl transition cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Adsterra background script injections for non-VIP clients */}
       {isAdsEligible() && adsSettings?.adsterraEnabled && (

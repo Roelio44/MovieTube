@@ -1,5 +1,5 @@
 import React from 'react';
-import { Film, Tv, Folder, Users, Crown, Clock, CheckCircle, Eye, Activity, Play } from 'lucide-react';
+import { Film, Tv, Folder, Users, Crown, Clock, CheckCircle, Eye, Activity, Play, ShieldAlert } from 'lucide-react';
 import { Movie, Serial, Category, User, PaymentRequest, SubscriptionPlan } from '../types';
 
 interface DashboardProps {
@@ -15,6 +15,8 @@ interface DashboardProps {
   onViewImage: (url: string) => void;
   onlineUsers?: any[];
   viewsMap?: Record<string, number>;
+  maintenanceMode?: boolean;
+  onToggleMaintenance?: (enabled: boolean) => void;
 }
 
 export const Dashboard: React.FC<DashboardProps> = ({
@@ -30,6 +32,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
   onViewImage,
   onlineUsers = [],
   viewsMap = {},
+  maintenanceMode = false,
+  onToggleMaintenance,
 }) => {
   // Compute Stats
   const totalMovies = movies.length;
@@ -121,6 +125,41 @@ export const Dashboard: React.FC<DashboardProps> = ({
           <div className="text-xs text-neutral-400 mt-1">VIP Users</div>
           <div className="absolute top-0 right-0 w-16 h-16 bg-amber-500/5 rounded-full filter blur-xl translate-x-4 -translate-y-4"></div>
         </div>
+      </div>
+
+      {/* Ecosystem Management Control panel */}
+      <div className="bg-neutral-900 border border-neutral-800 rounded-2xl p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+        <div className="space-y-1">
+          <div className="flex items-center gap-2">
+            <ShieldAlert className={`w-5 h-5 ${maintenanceMode ? 'text-red-500' : 'text-emerald-500'}`} />
+            <h2 className="text-sm font-bold tracking-wider uppercase text-white">Ecosystem Maintenance Shield</h2>
+          </div>
+          <p className="text-xs text-neutral-400 max-w-2xl leading-relaxed">
+            Activating maintenance blocks standard client app traffic with a high-fidelity "Under Maintenance" screen. Administrators retain complete console access.
+          </p>
+          <div className="pt-1 flex items-center gap-2">
+            <span className={`inline-block w-2.5 h-2.5 rounded-full ${maintenanceMode ? 'bg-red-500 animate-ping' : 'bg-emerald-500'}`} />
+            <span className="text-[11px] font-black tracking-wider uppercase">
+              {maintenanceMode ? (
+                <span className="text-red-500">Maintenance Active — Clients Locked Out</span>
+              ) : (
+                <span className="text-emerald-500">System Online — Clients Have Full Access</span>
+              )}
+            </span>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => onToggleMaintenance?.(!maintenanceMode)}
+          className={`shrink-0 w-full md:w-auto h-11 px-5 rounded-xl font-black text-xs uppercase tracking-widest cursor-pointer shadow-lg transition duration-300 flex items-center justify-center gap-2 ${
+            maintenanceMode
+              ? 'bg-red-600 hover:bg-red-500 text-white hover:shadow-red-500/10'
+              : 'bg-neutral-950 hover:bg-neutral-800 text-neutral-400 hover:text-white border border-neutral-800'
+          }`}
+        >
+          {maintenanceMode ? 'Deactivate Maintenance' : 'Activate Maintenance'}
+        </button>
       </div>
 
       {/* Grid of details */}

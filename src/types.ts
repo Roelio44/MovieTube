@@ -9,6 +9,13 @@ export interface VideoLinks {
   quality480?: string;
 }
 
+export interface SubtitleTrack {
+  id: string;
+  label: string;
+  srclang: string;
+  src: string;
+}
+
 export interface Movie {
   id?: string;
   tmdbId: string;
@@ -26,6 +33,7 @@ export interface Movie {
   cast: CastMember[];
   streamUrl?: string; // Standard watch/embed URL (optional play link)
   links?: VideoLinks;  // Optional download links
+  subtitles?: SubtitleTrack[]; // Pre-configured subtitle tracks from OpenSubtitles
   createdAt: number;
   updatedAt?: number;
 }

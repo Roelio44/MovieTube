@@ -369,30 +369,79 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin }
     };
   }, []);
 
+  // Lock body scroll when fullscreen is active (critical for seamless iOS Safari pseudo-fullscreen experience)
+  useEffect(() => {
+    if (isFullscreen) {
+      document.body.style.overflow = 'hidden';
+      // Prevent touchmove scroll chain on iOS when fullscreen is active
+      const preventDefault = (e: TouchEvent) => {
+        if (e.touches.length > 1) return; // Allow pinch-to-zoom if user wants
+        e.preventDefault();
+      };
+      document.addEventListener('touchmove', preventDefault, { passive: false });
+      return () => {
+        document.body.style.overflow = '';
+        document.removeEventListener('touchmove', preventDefault);
+      };
+    } else {
+      document.body.style.overflow = '';
+    }
+  }, [isFullscreen]);
+
   const toggleFullscreen = useCallback(() => {
     if (!playerContainerRef.current) return;
     
     const container = playerContainerRef.current as any;
-    if (!document.fullscreenElement) {
-      if (container.requestFullscreen) {
-        container.requestFullscreen();
-      } else if (container.webkitRequestFullscreen) {
-        container.webkitRequestFullscreen();
-      } else if (container.mozRequestFullScreen) {
-        container.mozRequestFullScreen();
-      } else if (container.msRequestFullscreen) {
-        container.msRequestFullscreen();
-      }
+    
+    // Check if the current browser/device supports standard element-level native fullscreen
+    const hasNativeFullscreenSupport = !!(
+      container.requestFullscreen ||
+      container.webkitRequestFullscreen ||
+      container.mozRequestFullScreen ||
+      container.msRequestFullscreen
+    );
+
+    // iOS/iPhones do not support native element-level fullscreen for div elements, only for raw video elements.
+    // If we use native fullscreen for video elements on iOS, the native iOS quicktime player takes over, 
+    // which completely hides our custom HTML subtitles. Therefore, we MUST use CSS fallback pseudo-fullscreen on iOS!
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || 
+                  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+    if (!hasNativeFullscreenSupport || isIOS) {
+      // Direct state toggle (CSS Fullscreen mode) - 100% reliable on iPhone/Safari
+      setIsFullscreen(prev => !prev);
     } else {
-      const doc = document as any;
-      if (doc.exitFullscreen) {
-        doc.exitFullscreen();
-      } else if (doc.webkitExitFullscreen) {
-        doc.webkitExitFullscreen();
-      } else if (doc.mozCancelFullScreen) {
-        doc.mozCancelFullScreen();
-      } else if (doc.msExitFullscreen) {
-        doc.msExitFullscreen();
+      // Use standard HTML5 element fullscreen
+      if (!document.fullscreenElement) {
+        const req = (
+          container.requestFullscreen ||
+          container.webkitRequestFullscreen ||
+          container.mozRequestFullScreen ||
+          container.msRequestFullscreen
+        );
+        if (req) {
+          req.call(container).catch(() => {
+            // Fallback to CSS fullscreen if browser blocks or fails the request
+            setIsFullscreen(true);
+          });
+        } else {
+          setIsFullscreen(true);
+        }
+      } else {
+        const doc = document as any;
+        const exit = (
+          doc.exitFullscreen ||
+          doc.webkitExitFullscreen ||
+          doc.mozCancelFullScreen ||
+          doc.msExitFullscreen
+        );
+        if (exit) {
+          exit.call(doc).catch(() => {
+            setIsFullscreen(false);
+          });
+        } else {
+          setIsFullscreen(false);
+        }
       }
     }
   }, []);
@@ -2322,10 +2371,10 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin }
             {activeStreamUrl && (
               <div 
                 ref={playerContainerRef} 
-                className={`border border-neutral-800 bg-neutral-950 overflow-y-auto shadow-2xl relative z-20 flex flex-col transition-all duration-300 ${
+                className={`border border-neutral-800 bg-neutral-950 shadow-2xl relative flex flex-col transition-all duration-300 ${
                   isFullscreen 
-                    ? 'fixed inset-0 w-screen h-screen z-50 rounded-none border-none bg-black' 
-                    : 'rounded-3xl'
+                    ? 'fixed inset-0 w-full h-full z-[9999] rounded-none border-none bg-black overflow-hidden' 
+                    : 'rounded-3xl overflow-y-auto z-20'
                 }`}
               >
                 <div className="p-3 bg-neutral-900 border-b border-neutral-850 flex items-center justify-between shrink-0">

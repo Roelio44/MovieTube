@@ -1346,6 +1346,50 @@ export const Serials: React.FC<SerialsProps> = ({
                   />
                 </div>
               </div>
+
+              <div className="bg-neutral-950 p-2.5 rounded-lg border border-neutral-850 mt-1 space-y-2">
+                <span className="font-bold text-neutral-300 block text-[10px]">Intro Skip Timestamps (Optional)</span>
+                <div className="flex gap-2">
+                  <div className="flex-1">
+                    <label className="text-neutral-500 text-[9px] mb-0.5 block">Start (seconds)</label>
+                    <input
+                      type="number"
+                      placeholder="e.g. 30"
+                      value={editingEpisodeInEditModal.episode.introStart !== undefined && editingEpisodeInEditModal.episode.introStart !== null ? editingEpisodeInEditModal.episode.introStart : ''}
+                      onChange={(e) => {
+                        const val = e.target.value === '' ? undefined : parseInt(e.target.value, 10);
+                        setEditingEpisodeInEditModal({
+                          ...editingEpisodeInEditModal,
+                          episode: {
+                            ...editingEpisodeInEditModal.episode,
+                            introStart: val
+                          }
+                        });
+                      }}
+                      className="w-full h-8 px-2 bg-neutral-900 border border-neutral-800 rounded text-xs text-white"
+                    />
+                  </div>
+                  <div className="flex-1">
+                    <label className="text-neutral-500 text-[9px] mb-0.5 block">End (seconds)</label>
+                    <input
+                      type="number"
+                      placeholder="e.g. 120"
+                      value={editingEpisodeInEditModal.episode.introEnd !== undefined && editingEpisodeInEditModal.episode.introEnd !== null ? editingEpisodeInEditModal.episode.introEnd : ''}
+                      onChange={(e) => {
+                        const val = e.target.value === '' ? undefined : parseInt(e.target.value, 10);
+                        setEditingEpisodeInEditModal({
+                          ...editingEpisodeInEditModal,
+                          episode: {
+                            ...editingEpisodeInEditModal.episode,
+                            introEnd: val
+                          }
+                        });
+                      }}
+                      className="w-full h-8 px-2 bg-neutral-900 border border-neutral-800 rounded text-xs text-white"
+                    />
+                  </div>
+                </div>
+              </div>
             </div>
 
             <div className="flex gap-2.5 pt-2">

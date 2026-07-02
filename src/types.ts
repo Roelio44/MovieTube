@@ -45,6 +45,8 @@ export interface Episode {
   airDate?: string;
   streamUrl?: string; // Episode play/stream URL
   links?: VideoLinks;  // Episode optional download links
+  introStart?: number; // Start of intro in seconds
+  introEnd?: number;   // End of intro in seconds
 }
 
 export interface Season {

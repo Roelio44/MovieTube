@@ -115,6 +115,8 @@ interface MediaPlayerProps {
   isIframe: boolean;
   videoRef: React.RefObject<HTMLVideoElement | null>;
   onTimeUpdate: (time: number) => void;
+  onLoadedMetadata?: (video: HTMLVideoElement) => void;
+  onEnded?: () => void;
   convertTrailerEmbeddedUrl: (url: string) => string;
   subtitleTracks?: SubtitleTrack[];
   activeTrackId?: string | null;
@@ -125,6 +127,8 @@ const MediaPlayer: React.FC<MediaPlayerProps> = React.memo(({
   isIframe, 
   videoRef, 
   onTimeUpdate,
+  onLoadedMetadata,
+  onEnded,
   convertTrailerEmbeddedUrl,
   subtitleTracks = [],
   activeTrackId = null
@@ -149,6 +153,8 @@ const MediaPlayer: React.FC<MediaPlayerProps> = React.memo(({
           webkitPlaysInline={true}
           crossOrigin="anonymous"
           onTimeUpdate={(e) => onTimeUpdate((e.target as HTMLVideoElement).currentTime)}
+          onLoadedMetadata={(e) => onLoadedMetadata?.(e.target as HTMLVideoElement)}
+          onEnded={onEnded}
         />
       )}
     </div>
@@ -157,7 +163,7 @@ const MediaPlayer: React.FC<MediaPlayerProps> = React.memo(({
   // Only re-render if the stream URL, activeTrackId or subtitleTracks change!
   return prevProps.streamUrl === nextProps.streamUrl &&
          prevProps.activeTrackId === nextProps.activeTrackId &&
-         prevProps.subtitleTracks === nextProps.subtitleTracks;
+         prevProps.subtitleTracks === prevProps.subtitleTracks; // Note: maintaining identical reference logic
 });
 
 export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin }) => {
@@ -208,6 +214,22 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin }
   const hasDeepLinkedRef = useRef(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [showSubtitleMenu, setShowSubtitleMenu] = useState(false);
+
+  // Media Progress Tracking States & Refs
+  const [playingMedia, setPlayingMedia] = useState<{
+    id: string;
+    type: 'movie' | 'serial';
+    title: string;
+    seasonNumber?: number;
+    episodeNumber?: number;
+    episodeTitle?: string;
+    introStart?: number;
+    introEnd?: number;
+  } | null>(null);
+  const [showResumePrompt, setShowResumePrompt] = useState(false);
+  const [savedProgressTime, setSavedProgressTime] = useState<number>(0);
+  const pendingSeekTimeRef = useRef<number | null>(null);
+  const lastSavedTimeRef = useRef<number>(0);
 
   const formatTime = useCallback((secs: number): string => {
     const hours = Math.floor(secs / 3600);
@@ -1298,7 +1320,7 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin }
         const movieItem = item as Movie;
         const playUrl = movieItem.streamUrl || movieItem.links?.quality1080 || movieItem.links?.quality720 || movieItem.links?.quality480;
         if (playUrl) {
-          triggerPlayMediaLink(movieItem.title, playUrl, movieItem.subtitles);
+          triggerPlayMediaLink(movieItem.title, playUrl, movieItem.subtitles, { id: movieItem.id || 'unknown', type: 'movie', title: movieItem.title });
           return;
         }
       }
@@ -1306,9 +1328,239 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin }
     }
   };
 
-  const triggerPlayMediaLink = (title: string, url: string, preConfiguredSubs?: SubtitleTrack[]) => {
+  const getProgressUserId = () => {
+    if (currentUser?.id) return currentUser.id;
+    const savedUser = localStorage.getItem('nhbox_user');
+    if (savedUser) {
+      try {
+        const parsed = JSON.parse(savedUser);
+        if (parsed?.id) return parsed.id;
+      } catch (e) {}
+    }
+    return 'guest_user';
+  };
+
+  const getMediaKey = (media: {
+    id: string;
+    type: 'movie' | 'serial';
+    seasonNumber?: number;
+    episodeNumber?: number;
+  }) => {
+    if (media.type === 'movie') {
+      return media.id;
+    } else {
+      return `${media.id}_s${media.seasonNumber || 1}_e${media.episodeNumber || 1}`;
+    }
+  };
+
+  const formatSecondsToTime = (totalSeconds: number) => {
+    const hrs = Math.floor(totalSeconds / 3600);
+    const mins = Math.floor((totalSeconds % 3600) / 60);
+    const secs = Math.floor(totalSeconds % 60);
+    
+    if (hrs > 0) {
+      return `${hrs}:${mins < 10 ? '0' : ''}${mins}:${secs < 10 ? '0' : ''}${secs}`;
+    }
+    return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
+  };
+
+  const saveCurrentProgressImmediately = () => {
+    if (videoRef.current && playingMedia) {
+      const curTime = videoRef.current.currentTime;
+      if (curTime > 0) {
+        const userId = getProgressUserId();
+        const mediaKey = getMediaKey(playingMedia);
+        const progressPath = `users/${userId}/progress/${mediaKey}`;
+        
+        set(ref(db, progressPath), {
+          timestamp: Math.floor(curTime),
+          lastUpdated: Date.now(),
+          title: playingMedia.title,
+          mediaId: playingMedia.id,
+          type: playingMedia.type,
+          seasonNumber: playingMedia.seasonNumber || null,
+          episodeNumber: playingMedia.episodeNumber || null,
+          episodeTitle: playingMedia.episodeTitle || null
+        }).catch(() => {});
+      }
+    }
+  };
+
+  const handleVideoLoadedMetadata = (video: HTMLVideoElement) => {
+    if (pendingSeekTimeRef.current !== null) {
+      video.currentTime = pendingSeekTimeRef.current;
+      pendingSeekTimeRef.current = null;
+    }
+  };
+
+  const handleVideoEnded = () => {
+    saveCurrentProgressImmediately();
+    if (playingMedia && playingMedia.type === 'serial') {
+      const serial = serialsList.find(s => s.id === playingMedia.id);
+      if (serial) {
+        const currentSeason = serial.seasons?.find(s => s.seasonNumber === playingMedia.seasonNumber);
+        const nextEp = currentSeason?.episodes.find(e => e.episodeNumber === (playingMedia.episodeNumber || 0) + 1);
+        if (nextEp) {
+          // Play next episode in the same season
+          const isVipReq = serial.access === 'vip';
+          const hasVip = currentUser?.isVip && currentUser.vipExpiry && currentUser.vipExpiry > Date.now();
+          if (isVipReq && !hasVip) {
+            showToast('VIP Subscription required to auto-play next episode.', 'error');
+            setShowVipModal?.(true);
+            return;
+          }
+          const nextUrl = nextEp.streamUrl || nextEp.links?.quality1080 || nextEp.links?.quality720 || nextEp.links?.quality480;
+          if (nextUrl) {
+            showToast(`Auto-playing Episode ${nextEp.episodeNumber}: ${nextEp.title}`, 'success');
+            triggerPlayMediaLink(
+              `Ep ${nextEp.episodeNumber} - ${nextEp.title}`,
+              nextUrl,
+              undefined,
+              {
+                id: serial.id || 'unknown',
+                type: 'serial',
+                seasonNumber: playingMedia.seasonNumber,
+                episodeNumber: nextEp.episodeNumber,
+                episodeTitle: nextEp.title,
+                title: `${serial.title} - S${playingMedia.seasonNumber}E${nextEp.episodeNumber} - ${nextEp.title}`,
+                introStart: nextEp.introStart,
+                introEnd: nextEp.introEnd
+              }
+            );
+          }
+        } else {
+          // Look for the first episode of the next season
+          const nextSeasonNum = (playingMedia.seasonNumber || 1) + 1;
+          const nextSeason = serial.seasons?.find(s => s.seasonNumber === nextSeasonNum);
+          const firstEpOfNextSeason = nextSeason?.episodes.find(e => e.episodeNumber === 1);
+          if (firstEpOfNextSeason) {
+            const isVipReq = serial.access === 'vip';
+            const hasVip = currentUser?.isVip && currentUser.vipExpiry && currentUser.vipExpiry > Date.now();
+            if (isVipReq && !hasVip) {
+              showToast('VIP Subscription required to auto-play next episode.', 'error');
+              setShowVipModal?.(true);
+              return;
+            }
+            const nextUrl = firstEpOfNextSeason.streamUrl || firstEpOfNextSeason.links?.quality1080 || firstEpOfNextSeason.links?.quality720 || firstEpOfNextSeason.links?.quality480;
+            if (nextUrl) {
+              setSelectedSeasonNum(nextSeasonNum);
+              showToast(`Auto-playing Season ${nextSeasonNum} Episode ${firstEpOfNextSeason.episodeNumber}: ${firstEpOfNextSeason.title}`, 'success');
+              triggerPlayMediaLink(
+                `Ep ${firstEpOfNextSeason.episodeNumber} - ${firstEpOfNextSeason.title}`,
+                nextUrl,
+                undefined,
+                {
+                  id: serial.id || 'unknown',
+                  type: 'serial',
+                  seasonNumber: nextSeasonNum,
+                  episodeNumber: firstEpOfNextSeason.episodeNumber,
+                  episodeTitle: firstEpOfNextSeason.title,
+                  title: `${serial.title} - S${nextSeasonNum}E${firstEpOfNextSeason.episodeNumber} - ${firstEpOfNextSeason.title}`,
+                  introStart: firstEpOfNextSeason.introStart,
+                  introEnd: firstEpOfNextSeason.introEnd
+                }
+              );
+            }
+          } else {
+            showToast('You have finished watching the last episode!', 'success');
+          }
+        }
+      }
+    }
+  };
+
+  // Save progress every 10 seconds
+  useEffect(() => {
+    if (!activeStreamUrl || !playingMedia) {
+      return;
+    }
+
+    const interval = setInterval(() => {
+      if (!videoRef.current) return;
+      const curTime = videoRef.current.currentTime;
+      
+      if (curTime > 0 && Math.abs(curTime - lastSavedTimeRef.current) > 2) {
+        const userId = getProgressUserId();
+        const mediaKey = getMediaKey(playingMedia);
+        const progressPath = `users/${userId}/progress/${mediaKey}`;
+        
+        lastSavedTimeRef.current = curTime;
+        
+        set(ref(db, progressPath), {
+          timestamp: Math.floor(curTime),
+          lastUpdated: Date.now(),
+          title: playingMedia.title,
+          mediaId: playingMedia.id,
+          type: playingMedia.type,
+          seasonNumber: playingMedia.seasonNumber || null,
+          episodeNumber: playingMedia.episodeNumber || null,
+          episodeTitle: playingMedia.episodeTitle || null
+        }).catch((err) => {
+          console.error('Error saving progress:', err);
+        });
+      }
+    }, 10000);
+
+    return () => {
+      clearInterval(interval);
+    };
+  }, [activeStreamUrl, playingMedia, currentUser]);
+
+  // Load and check saved progress when media changes
+  useEffect(() => {
+    if (!playingMedia) {
+      setShowResumePrompt(false);
+      setSavedProgressTime(0);
+      return;
+    }
+
+    const checkSavedProgress = async () => {
+      try {
+        const userId = getProgressUserId();
+        const mediaKey = getMediaKey(playingMedia);
+        const progressPath = `users/${userId}/progress/${mediaKey}`;
+        
+        const snapshot = await get(ref(db, progressPath));
+        if (snapshot.exists()) {
+          const data = snapshot.val();
+          if (data && typeof data.timestamp === 'number' && data.timestamp > 5) {
+            setSavedProgressTime(data.timestamp);
+            setShowResumePrompt(true);
+            return;
+          }
+        }
+      } catch (err) {
+        console.error('Error loading progress:', err);
+      }
+      setShowResumePrompt(false);
+      setSavedProgressTime(0);
+    };
+
+    checkSavedProgress();
+  }, [playingMedia, currentUser]);
+
+  const triggerPlayMediaLink = (
+    title: string, 
+    url: string, 
+    preConfiguredSubs?: SubtitleTrack[],
+    mediaMeta?: {
+      id: string;
+      type: 'movie' | 'serial';
+      title: string;
+      seasonNumber?: number;
+      episodeNumber?: number;
+      episodeTitle?: string;
+      introStart?: number;
+      introEnd?: number;
+    }
+  ) => {
     setActiveStreamTitle(title);
     setActiveStreamUrl(url);
+    if (mediaMeta) {
+      setPlayingMedia(mediaMeta);
+    } else {
+      setPlayingMedia(null);
+    }
     
     if (preConfiguredSubs && preConfiguredSubs.length > 0) {
       setSubtitleTracks(preConfiguredSubs);
@@ -2673,11 +2925,20 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin }
                           {ep.overview && <p className="text-[11px] text-neutral-550 mt-1 line-clamp-1">{ep.overview}</p>}
                         </div>
 
-                        {/* Stream and Download Actions */}
+                         {/* Stream and Download Actions */}
                         <div className="flex gap-2">
                           {ep.streamUrl && (
                             <button
-                              onClick={() => triggerPlayMediaLink(`Ep ${ep.episodeNumber} - ${ep.title}`, ep.streamUrl!)}
+                              onClick={() => triggerPlayMediaLink(`Ep ${ep.episodeNumber} - ${ep.title}`, ep.streamUrl!, undefined, {
+                                id: selectedSerial.id || 'unknown',
+                                type: 'serial',
+                                seasonNumber: selectedSeasonNum,
+                                episodeNumber: ep.episodeNumber,
+                                episodeTitle: ep.title,
+                                title: `${selectedSerial.title} - S${selectedSeasonNum}E${ep.episodeNumber} - ${ep.title}`,
+                                introStart: ep.introStart,
+                                introEnd: ep.introEnd
+                              })}
                               className="w-8.5 h-8.5 bg-violet-600 text-white rounded-full flex items-center justify-center hover:scale-105 active:scale-95 cursor-pointer"
                               title="Stream Direct"
                             >
@@ -2694,7 +2955,16 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin }
                                 } else {
                                   const url = ep.links!.quality1080 || ep.links!.quality720 || ep.links!.quality480;
                                   if (url) {
-                                    triggerPlayMediaLink(`Ep ${ep.episodeNumber} - ${ep.title}`, url);
+                                    triggerPlayMediaLink(`Ep ${ep.episodeNumber} - ${ep.title}`, url, undefined, {
+                                      id: selectedSerial.id || 'unknown',
+                                      type: 'serial',
+                                      seasonNumber: selectedSeasonNum,
+                                      episodeNumber: ep.episodeNumber,
+                                      episodeTitle: ep.title,
+                                      title: `${selectedSerial.title} - S${selectedSeasonNum}E${ep.episodeNumber} - ${ep.title}`,
+                                      introStart: ep.introStart,
+                                      introEnd: ep.introEnd
+                                    });
                                   }
                                 }
                               }}
@@ -2760,7 +3030,9 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin }
 
                     <button
                       onClick={() => {
+                        saveCurrentProgressImmediately();
                         setActiveStreamUrl(null);
+                        setPlayingMedia(null);
                         setShowSubtitleMenu(false);
                         setIsFullscreen(false);
                         if (document.fullscreenElement) {
@@ -2779,10 +3051,85 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin }
                     isIframe={isIframeStreamUrl(activeStreamUrl)}
                     videoRef={videoRef}
                     onTimeUpdate={(time) => setCurrentTime(time)}
+                    onLoadedMetadata={handleVideoLoadedMetadata}
+                    onEnded={handleVideoEnded}
                     convertTrailerEmbeddedUrl={convertTrailerEmbeddedUrl}
                     subtitleTracks={subtitleTracks}
                     activeTrackId={activeTrackId}
                   />
+
+                  {/* Resume Playback Prompt Overlay */}
+                  {showResumePrompt && savedProgressTime > 0 && !isIframeStreamUrl(activeStreamUrl) && (
+                    <div className="absolute inset-0 bg-black/95 flex flex-col items-center justify-center p-6 z-40 animate-fade-in">
+                      <div className="max-w-xs w-full bg-neutral-900 border border-neutral-800 rounded-3xl p-5 text-center shadow-2xl space-y-4">
+                        <div className="w-11 h-11 bg-violet-600/10 border border-violet-500/20 text-violet-400 rounded-full flex items-center justify-center mx-auto text-xl">
+                          <Play className="w-4 h-4 ml-0.5 animate-pulse" />
+                        </div>
+                        <div>
+                          <h3 className="text-xs font-black text-white uppercase tracking-wider">Resume Playback?</h3>
+                          <p className="text-[11px] text-neutral-400 mt-1 leading-relaxed">
+                            Would you like to resume watching this media from where you left off?
+                          </p>
+                        </div>
+                        <div className="bg-neutral-950/50 rounded-2xl p-2.5 border border-neutral-850 font-mono text-[10px] text-neutral-300">
+                          Saved Position: <span className="text-violet-400 font-bold">{formatSecondsToTime(savedProgressTime)}</span>
+                        </div>
+                        <div className="flex gap-2 pt-1">
+                          <button
+                            onClick={() => {
+                              if (videoRef.current) {
+                                videoRef.current.currentTime = savedProgressTime;
+                                videoRef.current.play().catch(() => {});
+                              } else {
+                                pendingSeekTimeRef.current = savedProgressTime;
+                              }
+                              setShowResumePrompt(false);
+                            }}
+                            className="flex-1 h-8 bg-violet-600 hover:bg-violet-500 text-white font-bold rounded-xl text-[10px] uppercase tracking-wider cursor-pointer transition"
+                          >
+                            Resume
+                          </button>
+                          <button
+                            onClick={() => {
+                              pendingSeekTimeRef.current = null;
+                              if (videoRef.current) {
+                                videoRef.current.currentTime = 0;
+                                videoRef.current.play().catch(() => {});
+                              }
+                              setShowResumePrompt(false);
+                            }}
+                            className="flex-1 h-8 bg-neutral-800 hover:bg-neutral-700 text-neutral-350 hover:text-white font-bold rounded-xl text-[10px] uppercase tracking-wider cursor-pointer transition border border-neutral-750"
+                          >
+                            Start Over
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Skip Intro Prompt overlay */}
+                  {playingMedia &&
+                    playingMedia.type === 'serial' &&
+                    playingMedia.introStart !== undefined &&
+                    playingMedia.introStart !== null &&
+                    playingMedia.introEnd !== undefined &&
+                    playingMedia.introEnd !== null &&
+                    currentTime >= playingMedia.introStart &&
+                    currentTime < playingMedia.introEnd &&
+                    !isIframeStreamUrl(activeStreamUrl) && (
+                      <button
+                        onClick={() => {
+                          if (videoRef.current) {
+                            videoRef.current.currentTime = playingMedia.introEnd!;
+                            showToast('Skipped Intro', 'success');
+                          }
+                        }}
+                        className="absolute bottom-16 right-6 bg-violet-600 hover:bg-violet-500 text-white px-4 py-2 rounded-xl text-[10px] font-bold tracking-wider uppercase shadow-2xl flex items-center gap-1.5 transition duration-200 z-40 cursor-pointer hover:scale-105 active:scale-95"
+                      >
+                        <Play className="w-3 h-3 text-white fill-current" />
+                        <span>Skip Intro</span>
+                      </button>
+                    )}
 
                   {/* Custom HTML5 Subtitles Overlay positioned over all stream players */}
                   {currentCueText && (
@@ -3214,7 +3561,7 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin }
                     </div>
                     <div className="flex gap-2">
                       <button
-                        onClick={() => triggerPlayMediaLink(selectedMovie!.title + ' [1080p]', selectedMovie!.links?.quality1080 || selectedMovie!.streamUrl!, selectedMovie!.subtitles)}
+                        onClick={() => triggerPlayMediaLink(selectedMovie!.title + ' [1080p]', selectedMovie!.links?.quality1080 || selectedMovie!.streamUrl!, selectedMovie!.subtitles, { id: selectedMovie!.id || 'unknown', type: 'movie', title: selectedMovie!.title })}
                         className="w-8.5 h-8.5 bg-red-600 text-white rounded-full flex items-center justify-center hover:scale-105 active:scale-95 cursor-pointer"
                         title="Stream 1080p"
                       >
@@ -3233,7 +3580,7 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin }
                     </div>
                     <div className="flex gap-2">
                       <button
-                        onClick={() => triggerPlayMediaLink(selectedMovie!.title + ' [720p]', selectedMovie!.links!.quality720!, selectedMovie!.subtitles)}
+                        onClick={() => triggerPlayMediaLink(selectedMovie!.title + ' [720p]', selectedMovie!.links!.quality720!, selectedMovie!.subtitles, { id: selectedMovie!.id || 'unknown', type: 'movie', title: selectedMovie!.title })}
                         className="w-8.5 h-8.5 bg-cyan-600 text-white rounded-full flex items-center justify-center hover:scale-105 active:scale-95 cursor-pointer"
                         title="Stream 720p"
                       >
@@ -3252,7 +3599,7 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin }
                     </div>
                     <div className="flex gap-2">
                       <button
-                        onClick={() => triggerPlayMediaLink(selectedMovie!.title + ' [480p]', selectedMovie!.links!.quality480!, selectedMovie!.subtitles)}
+                        onClick={() => triggerPlayMediaLink(selectedMovie!.title + ' [480p]', selectedMovie!.links!.quality480!, selectedMovie!.subtitles, { id: selectedMovie!.id || 'unknown', type: 'movie', title: selectedMovie!.title })}
                         className="w-8.5 h-8.5 bg-teal-600 text-white rounded-full flex items-center justify-center hover:scale-105 active:scale-95 cursor-pointer"
                         title="Stream 480p"
                       >

@@ -38,7 +38,8 @@ import {
   Maximize2,
   Minimize2,
   Sliders,
-  Flag
+  Flag,
+  Share2
 } from 'lucide-react';
 import { db, moviesRef, serialsRef, categoriesRef, subscriptionsRef, paymentRequestsRef } from '../firebase';
 import { ref, onValue, push, set, get, update, onDisconnect, remove } from 'firebase/database';
@@ -204,6 +205,7 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin }
   const [currentCueText, setCurrentCueText] = useState<string>('');
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const playerContainerRef = useRef<HTMLDivElement | null>(null);
+  const hasDeepLinkedRef = useRef(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [showSubtitleMenu, setShowSubtitleMenu] = useState(false);
 
@@ -955,6 +957,47 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin }
     return () => clearInterval(interval);
   }, [moviesList]);
 
+  // Handle Deep Linking of shared movies/serials on mount or list update
+  useEffect(() => {
+    if (hasDeepLinkedRef.current) return;
+    if (moviesList.length === 0 && serialsList.length === 0) return;
+
+    const params = new URLSearchParams(window.location.search);
+    const movieId = params.get('movie');
+    const serialId = params.get('serial') || params.get('show');
+    const mediaId = params.get('media') || params.get('id');
+
+    if (movieId) {
+      const movie = moviesList.find(m => m.id === movieId);
+      if (movie) {
+        setSelectedMovie(movie);
+        setSelectedSerial(null);
+        hasDeepLinkedRef.current = true;
+      }
+    } else if (serialId) {
+      const serial = serialsList.find(s => s.id === serialId);
+      if (serial) {
+        setSelectedSerial(serial);
+        setSelectedMovie(null);
+        hasDeepLinkedRef.current = true;
+      }
+    } else if (mediaId) {
+      const movie = moviesList.find(m => m.id === mediaId);
+      if (movie) {
+        setSelectedMovie(movie);
+        setSelectedSerial(null);
+        hasDeepLinkedRef.current = true;
+      } else {
+        const serial = serialsList.find(s => s.id === mediaId);
+        if (serial) {
+          setSelectedSerial(serial);
+          setSelectedMovie(null);
+          hasDeepLinkedRef.current = true;
+        }
+      }
+    }
+  }, [moviesList, serialsList]);
+
   // Load comments for active movie or serial
   useEffect(() => {
     const targetId = selectedMovie?.id || selectedSerial?.id;
@@ -1191,6 +1234,54 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin }
     setTrailerTitle(title);
     setTrailerUrl(url);
     setShowTrailerModal(true);
+  };
+
+  const handleCloseDetails = () => {
+    setSelectedMovie(null);
+    setSelectedSerial(null);
+    try {
+      const newUrl = window.location.protocol + "//" + window.location.host + window.location.pathname;
+      window.history.pushState({ path: newUrl }, '', newUrl);
+    } catch (e) {
+      console.warn('Failed to clear query parameters:', e);
+    }
+  };
+
+  const handleShareMedia = () => {
+    const item = selectedMovie || selectedSerial;
+    if (!item) return;
+
+    const title = item.title;
+    const isMovie = !('seasons' in item);
+    const paramKey = isMovie ? 'movie' : 'serial';
+    const shareUrl = `${window.location.origin}${window.location.pathname}?${paramKey}=${item.id}`;
+    const text = `Check out "${title}" on MovieTube!`;
+
+    if (navigator.share) {
+      navigator.share({
+        title: title,
+        text: text,
+        url: shareUrl
+      })
+      .then(() => {
+        showToast('Shared successfully!', 'success');
+      })
+      .catch((err) => {
+        if (err.name !== 'AbortError') {
+          console.error('Error sharing:', err);
+          showToast('Failed to share.', 'error');
+        }
+      });
+    } else {
+      navigator.clipboard.writeText(shareUrl)
+        .then(() => {
+          showToast('Link copied to clipboard!', 'success');
+        })
+        .catch((err) => {
+          console.error('Copy failed:', err);
+          showToast('Failed to copy link.', 'error');
+        });
+    }
   };
 
   const evaluateAccessAndLaunchDownload = (item: Movie | Serial) => {
@@ -2456,14 +2547,25 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin }
             <div className="absolute inset-0 bg-gradient-to-t from-black via-black/30 to-transparent" />
             
             <button
-              onClick={() => {
-                setSelectedMovie(null);
-                setSelectedSerial(null);
-              }}
+              onClick={handleCloseDetails}
               className="absolute top-4 left-4 w-10 h-10 bg-black/60 border border-white/10 rounded-full flex items-center justify-center text-white text-lg cursor-pointer"
             >
               <ArrowLeft className="w-5 h-5" />
             </button>
+
+            <motion.button
+              onClick={handleShareMedia}
+              animate={{ scale: [1, 1.15, 1] }}
+              transition={{
+                repeat: 3,
+                duration: 1.5,
+                ease: "easeInOut"
+              }}
+              className="absolute top-4 right-4 w-10 h-10 bg-black/60 border border-white/10 rounded-full flex items-center justify-center text-white text-lg cursor-pointer hover:bg-black/80 transition"
+              title="Share Media"
+            >
+              <Share2 className="w-5 h-5" />
+            </motion.button>
           </div>
 
           {/* Details Poster Card */}
@@ -2511,12 +2613,27 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin }
               </button>
             </div>
 
-            <button
-              onClick={() => setShowReportModal(true)}
-              className="w-full h-11 border border-neutral-800 hover:border-red-500/35 bg-neutral-900/40 hover:bg-red-650/5 text-neutral-400 hover:text-red-500 font-bold rounded-2xl text-xs uppercase tracking-wider cursor-pointer flex items-center justify-center gap-2 transition"
-            >
-              <Flag className="w-4 h-4 text-red-500 animate-pulse" /> Report Stream Issues or Broken Playback Links
-            </button>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <motion.button
+                onClick={handleShareMedia}
+                animate={{ scale: [1, 1.04, 1] }}
+                transition={{
+                  repeat: 3,
+                  duration: 1.5,
+                  ease: "easeInOut"
+                }}
+                className="h-11 border border-neutral-800 hover:border-violet-500/35 bg-neutral-900/40 hover:bg-violet-650/5 text-neutral-400 hover:text-violet-400 font-bold rounded-2xl text-xs uppercase tracking-wider cursor-pointer flex items-center justify-center gap-2 transition shadow-lg shadow-violet-500/5"
+              >
+                <Share2 className="w-4.5 h-4.5 text-violet-500 animate-pulse" /> Share This Media Link
+              </motion.button>
+
+              <button
+                onClick={() => setShowReportModal(true)}
+                className="h-11 border border-neutral-800 hover:border-red-500/35 bg-neutral-900/40 hover:bg-red-650/5 text-neutral-400 hover:text-red-500 font-bold rounded-2xl text-xs uppercase tracking-wider cursor-pointer flex items-center justify-center gap-2 transition"
+              >
+                <Flag className="w-4 h-4 text-red-500 animate-pulse" /> Report Stream Issues
+              </button>
+            </div>
 
             {/* DYNAMIC TV SERIAL EPISODE SELECTION VIEWS (TV Shows/Series update) */}
             {selectedSerial && selectedSerial.seasons && (
@@ -3563,9 +3680,7 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin }
           <button
             onClick={() => {
               setActiveTab('home');
-              // Cancel zoom
-              setSelectedMovie(null);
-              setSelectedSerial(null);
+              handleCloseDetails();
             }}
             className={`flex flex-col items-center justify-center gap-1 px-3 py-1.5 rounded-xl cursor-pointer transition ${
               activeTab === 'home' && !selectedMovie && !selectedSerial

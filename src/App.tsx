@@ -65,6 +65,7 @@ import { MaintenancePage } from './components/MaintenancePage';
 export default function App() {
   // Authentication & Layout Page States
   const [currentAdmin, setCurrentAdmin] = useState<FirebaseUser | null>(null);
+  const [localClientAdmin, setLocalClientAdmin] = useState<User | null>(null);
   const [viewMode, setViewMode] = useState<'client' | 'admin'>('client');
   const [authChecked, setAuthChecked] = useState(false);
   const [loginEmail, setLoginEmail] = useState('');
@@ -170,6 +171,39 @@ export default function App() {
       setViewMode('admin');
     }
   }, []);
+
+  // Sync client-side user sessions that are granted admin privileges
+  useEffect(() => {
+    const checkLocalAdmin = () => {
+      const savedUserStr = localStorage.getItem('nhbox_user');
+      if (savedUserStr) {
+        try {
+          const savedUser = JSON.parse(savedUserStr);
+          if (savedUser && savedUser.id && adminUserIds.includes(savedUser.id)) {
+            setLocalClientAdmin(savedUser);
+            return;
+          }
+        } catch (e) {
+          // ignore
+        }
+      }
+      setLocalClientAdmin(null);
+    };
+
+    checkLocalAdmin();
+    
+    const handleStorageChange = () => {
+      checkLocalAdmin();
+    };
+    window.addEventListener('storage', handleStorageChange);
+    
+    const interval = setInterval(checkLocalAdmin, 1000);
+
+    return () => {
+      window.removeEventListener('storage', handleStorageChange);
+      clearInterval(interval);
+    };
+  }, [adminUserIds]);
 
   // Main Database Subscriptions
   useEffect(() => {
@@ -465,9 +499,12 @@ export default function App() {
   const handleSignOut = async () => {
     setGlobalLoading(true);
     try {
-      await signOut(auth);
-      setCurrentAdmin(null);
+      if (currentAdmin) {
+        await signOut(auth);
+        setCurrentAdmin(null);
+      }
       setIsDropdownOpen(false);
+      setViewMode('client');
       showToastMsg('Signed out of executive security console.');
     } catch (e) {
        showToastMsg('Failure closing secure session.', 'error');
@@ -964,7 +1001,8 @@ export default function App() {
       if (isAdmin) {
         await set(ref(db, `adminUsers/${userId}`), true);
       } else {
-        if (currentAdmin && currentAdmin.uid === userId) {
+        const currentAdminId = currentAdmin ? currentAdmin.uid : (localClientAdmin ? localClientAdmin.id : null);
+        if (currentAdminId && currentAdminId === userId) {
           throw new Error("You cannot remove admin permissions from your own account.");
         }
         await remove(ref(db, `adminUsers/${userId}`));
@@ -975,6 +1013,8 @@ export default function App() {
       setGlobalLoading(false);
     }
   };
+
+  const hasAdminAccess = !!currentAdmin || !!localClientAdmin;
 
   // Loading Shield Guard
   if (!authChecked) {
@@ -988,14 +1028,14 @@ export default function App() {
 
   // Redirect standard user to client app immediately
   if (viewMode === 'client') {
-    if (maintenanceMode && !currentAdmin) {
+    if (maintenanceMode && !hasAdminAccess) {
       return <MaintenancePage onAdminAccess={() => setViewMode('admin')} />;
     }
-    return <ClientApp onSwitchToAdmin={() => setViewMode('admin')} isAdmin={!!currentAdmin} />;
+    return <ClientApp onSwitchToAdmin={() => setViewMode('admin')} isAdmin={hasAdminAccess} />;
   }
 
   // Render Login Card if Not Authenticated
-  if (!currentAdmin) {
+  if (!hasAdminAccess) {
     return (
       <div className="min-h-screen bg-[#000] flex items-center justify-center p-4 selection:bg-red-600 selection:text-white relative">
         <div className="absolute top-0 inset-x-0 h-[4px] bg-gradient-to-r from-red-600 to-red-800" />
@@ -1711,7 +1751,9 @@ export default function App() {
             <div className="w-5 h-5 rounded bg-red-600 text-[10px] text-white flex items-center justify-center font-bold">
               A
             </div>
-            <span className="hidden sm:inline md:max-w-[120px] truncate">{currentAdmin.email}</span>
+            <span className="hidden sm:inline md:max-w-[120px] truncate">
+              {currentAdmin ? currentAdmin.email : (localClientAdmin ? localClientAdmin.email : 'Admin')}
+            </span>
           </button>
 
           {isDropdownOpen && (

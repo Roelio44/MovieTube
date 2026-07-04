@@ -35,6 +35,7 @@ import {
   Subtitles,
   Pause,
   Clock,
+  Trash2,
   Maximize2,
   Minimize2,
   Sliders,
@@ -178,6 +179,71 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
   const [activeTab, setActiveTab] = useState<'home' | 'settings' | 'profile'>('home');
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+
+  // Recent Searches Feature state & local persistence
+  const [recentSearchQueries, setRecentSearchQueries] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem('recent_searches_queries');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const [recentMovies, setRecentMovies] = useState<any[]>(() => {
+    try {
+      const saved = localStorage.getItem('recent_searches_movies');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const addRecentSearchQuery = (query: string) => {
+    const trimmed = query.trim();
+    if (!trimmed) return;
+    setRecentSearchQueries(prev => {
+      const filtered = prev.filter(q => q.toLowerCase() !== trimmed.toLowerCase());
+      const next = [trimmed, ...filtered].slice(0, 8);
+      localStorage.setItem('recent_searches_queries', JSON.stringify(next));
+      return next;
+    });
+  };
+
+  const removeRecentQuery = (queryToRemove: string) => {
+    setRecentSearchQueries(prev => {
+      const next = prev.filter(q => q !== queryToRemove);
+      localStorage.setItem('recent_searches_queries', JSON.stringify(next));
+      return next;
+    });
+  };
+
+  const clearRecentQueries = () => {
+    setRecentSearchQueries([]);
+    localStorage.removeItem('recent_searches_queries');
+  };
+
+  const addRecentMovie = (item: any) => {
+    setRecentMovies(prev => {
+      const filtered = prev.filter(m => m.id !== item.id);
+      const next = [item, ...filtered].slice(0, 6);
+      localStorage.setItem('recent_searches_movies', JSON.stringify(next));
+      return next;
+    });
+  };
+
+  const removeRecentMovie = (idToRemove: string) => {
+    setRecentMovies(prev => {
+      const next = prev.filter(m => m.id !== idToRemove);
+      localStorage.setItem('recent_searches_movies', JSON.stringify(next));
+      return next;
+    });
+  };
+
+  const clearRecentMovies = () => {
+    setRecentMovies([]);
+    localStorage.removeItem('recent_searches_movies');
+  };
   const [selectedMovie, setSelectedMovie] = useState<Movie | null>(null);
   const [selectedSerial, setSelectedSerial] = useState<Serial | null>(null);
 
@@ -2258,6 +2324,11 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && searchQuery.trim()) {
+                  addRecentSearchQuery(searchQuery.trim());
+                }
+              }}
               placeholder="Search Movies, Genres, or TV Serials..."
               className="flex-1 h-12 px-4 bg-neutral-900 text-white border border-neutral-800 rounded-2xl focus:outline-none focus:border-red-550 text-sm"
             />
@@ -2272,43 +2343,166 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
             </button>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 max-w-3xl mx-auto">
-            {getSearchResults().map((item) => (
-              <div
-                key={item.id}
-                onClick={() => {
-                  triggerMediaDetails(item);
-                  setSearchOpen(false);
-                  setSearchQuery('');
-                }}
-                className="flex items-center gap-3.5 p-3 bg-neutral-900/60 border border-neutral-800 rounded-2xl cursor-pointer hover:border-neutral-700 active:scale-98 transition"
-              >
-                <img src={item.poster} className="w-14 h-20 object-cover rounded-xl border border-neutral-800" />
-                <div className="flex-1 min-w-0">
-                  <div className="font-bold text-sm text-white truncate">{item.title}</div>
-                  <div className="text-xs text-neutral-400 mt-1 flex items-center gap-1.5">
-                    <span>{item.year}</span>
-                    <span>•</span>
-                    <span className="capitalize">{item.category}</span>
-                    <span>•</span>
-                    {'seasons' in item ? <Tv className="w-3.5 h-3.5 text-violet-500 inline-block" /> : <Film className="w-3.5 h-3.5 text-red-500 inline-block" />}
+          {!searchQuery.trim() ? (
+            <div className="max-w-3xl mx-auto w-full space-y-8 animate-fade-in">
+              {/* Recent Search Terms */}
+              {recentSearchQueries.length > 0 && (
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-neutral-400 flex items-center gap-2">
+                      <Clock className="w-4 h-4 text-neutral-500" />
+                      Recent Searches
+                    </h3>
+                    <button
+                      onClick={clearRecentQueries}
+                      className="text-xs text-neutral-500 hover:text-red-550 flex items-center gap-1 transition"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      Clear All
+                    </button>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {recentSearchQueries.map((query) => (
+                      <div
+                        key={query}
+                        className="flex items-center gap-1.5 bg-neutral-900 hover:bg-neutral-850 border border-neutral-800 rounded-xl pl-3 pr-2 py-1.5 transition text-sm text-neutral-200 cursor-pointer"
+                        onClick={() => setSearchQuery(query)}
+                      >
+                        <span>{query}</span>
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            removeRecentQuery(query);
+                          }}
+                          className="p-0.5 rounded-md text-neutral-500 hover:text-white hover:bg-neutral-800 transition"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    ))}
                   </div>
                 </div>
-                {item.access === 'vip' && (
-                  <span className="bg-gradient-to-r from-amber-500 to-orange-600 text-white text-[9px] px-1.5 py-0.5 rounded-md font-extrabold flex items-center gap-0.5">
-                    <Crown className="w-2.5 h-2.5" /> VIP
-                  </span>
-                )}
-              </div>
-            ))}
+              )}
 
-            {searchQuery.trim() && getSearchResults().length === 0 && (
-              <div className="col-span-full py-16 text-center text-neutral-500 space-y-1.5">
-                <Film className="w-12 h-12 mx-auto opacity-30" />
-                <p className="text-sm">No matches found for "{searchQuery}"</p>
-              </div>
-            )}
-          </div>
+              {/* Recently Viewed Movies */}
+              {recentMovies.length > 0 && (
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-neutral-400 flex items-center gap-2">
+                      <Film className="w-4 h-4 text-neutral-500" />
+                      Recently Looked For
+                    </h3>
+                    <button
+                      onClick={clearRecentMovies}
+                      className="text-xs text-neutral-500 hover:text-red-550 flex items-center gap-1 transition"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      Clear All
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
+                    {recentMovies.map((item) => (
+                      <div
+                        key={item.id}
+                        onClick={() => {
+                          addRecentMovie(item); // bump to top
+                          triggerMediaDetails(item);
+                          setSearchOpen(false);
+                          setSearchQuery('');
+                        }}
+                        className="group flex flex-col bg-neutral-900 border border-neutral-800/80 rounded-2xl overflow-hidden cursor-pointer hover:border-neutral-700 transition relative"
+                      >
+                        <div className="aspect-[2/3] relative w-full overflow-hidden">
+                          <img
+                            src={item.poster}
+                            alt={item.title}
+                            className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
+                            referrerPolicy="no-referrer"
+                          />
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              removeRecentMovie(item.id);
+                            }}
+                            className="absolute top-2 right-2 p-1.5 bg-black/80 hover:bg-red-650 rounded-xl text-neutral-400 hover:text-white transition shadow z-10"
+                            title="Remove from history"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                          {item.access === 'vip' && (
+                            <span className="absolute bottom-2 left-2 bg-gradient-to-r from-amber-500 to-orange-600 text-white text-[8px] px-1.5 py-0.5 rounded-md font-extrabold flex items-center gap-0.5">
+                              <Crown className="w-2.5 h-2.5" /> VIP
+                            </span>
+                          )}
+                        </div>
+                        <div className="p-2.5 flex-1 min-w-0">
+                          <div className="font-bold text-xs text-neutral-200 truncate group-hover:text-white transition">
+                            {item.title}
+                          </div>
+                          <div className="text-[10px] text-neutral-500 mt-0.5 flex items-center gap-1 capitalize">
+                            <span>{item.year}</span>
+                            <span>•</span>
+                            <span>{item.category}</span>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* If both are empty */}
+              {recentSearchQueries.length === 0 && recentMovies.length === 0 && (
+                <div className="py-24 text-center text-neutral-600 space-y-2">
+                  <Search className="w-10 h-10 mx-auto opacity-30 animate-pulse text-neutral-500" />
+                  <p className="text-sm font-medium">Type a search query above to get started</p>
+                  <p className="text-xs text-neutral-600">Your recent searches and clicked movies will show up here</p>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 max-w-3xl mx-auto">
+              {getSearchResults().map((item) => (
+                <div
+                  key={item.id}
+                  onClick={() => {
+                    if (searchQuery.trim()) {
+                      addRecentSearchQuery(searchQuery.trim());
+                    }
+                    addRecentMovie(item);
+                    triggerMediaDetails(item);
+                    setSearchOpen(false);
+                    setSearchQuery('');
+                  }}
+                  className="flex items-center gap-3.5 p-3 bg-neutral-900/60 border border-neutral-800 rounded-2xl cursor-pointer hover:border-neutral-700 active:scale-98 transition"
+                >
+                  <img src={item.poster} className="w-14 h-20 object-cover rounded-xl border border-neutral-800" referrerPolicy="no-referrer" />
+                  <div className="flex-1 min-w-0">
+                    <div className="font-bold text-sm text-white truncate">{item.title}</div>
+                    <div className="text-xs text-neutral-400 mt-1 flex items-center gap-1.5">
+                      <span>{item.year}</span>
+                      <span>•</span>
+                      <span className="capitalize">{item.category}</span>
+                      <span>•</span>
+                      {'seasons' in item ? <Tv className="w-3.5 h-3.5 text-violet-500 inline-block" /> : <Film className="w-3.5 h-3.5 text-red-500 inline-block" />}
+                    </div>
+                  </div>
+                  {item.access === 'vip' && (
+                    <span className="bg-gradient-to-r from-amber-500 to-orange-600 text-white text-[9px] px-1.5 py-0.5 rounded-md font-extrabold flex items-center gap-0.5">
+                      <Crown className="w-2.5 h-2.5" /> VIP
+                    </span>
+                  )}
+                </div>
+              ))}
+
+              {getSearchResults().length === 0 && (
+                <div className="col-span-full py-16 text-center text-neutral-500 space-y-1.5">
+                  <Film className="w-12 h-12 mx-auto opacity-30" />
+                  <p className="text-sm">No matches found for "{searchQuery}"</p>
+                </div>
+              )}
+            </div>
+          )}
         </div>
       )}
 

@@ -48,6 +48,7 @@ import { Movie, Serial, Category, User, SubscriptionPlan, UPIPaymentDetails, AdS
 import { SubtitleTabs, generateSimulatedSubtitles } from './SubtitleTabs';
 import { MovieTubeLogo } from './MovieTubeLogo';
 import { motion } from 'motion/react';
+import { AdSenseAd } from './AdSenseAd';
 
 export const isEmbedUrl = (url: string): boolean => {
   if (!url) return false;
@@ -2247,6 +2248,11 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
             </div>
           )}
         </>
+      )}
+
+      {/* Google AdSense placements for free tiers */}
+      {isAdsEligible() && (
+        <AdSenseAd />
       )}
 
       {/* Header element */}

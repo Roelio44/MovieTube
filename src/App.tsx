@@ -1031,7 +1031,7 @@ export default function App() {
     if (maintenanceMode && !hasAdminAccess) {
       return <MaintenancePage onAdminAccess={() => setViewMode('admin')} />;
     }
-    return <ClientApp onSwitchToAdmin={() => setViewMode('admin')} isAdmin={hasAdminAccess} />;
+    return <ClientApp onSwitchToAdmin={() => setViewMode('admin')} isAdmin={hasAdminAccess} adminUserIds={adminUserIds} />;
   }
 
   // Render Login Card if Not Authenticated

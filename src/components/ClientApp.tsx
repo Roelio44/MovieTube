@@ -83,6 +83,7 @@ export const isEmbedUrl = (url: string): boolean => {
 interface ClientAppProps {
   onSwitchToAdmin: () => void;
   isAdmin: boolean;
+  adminUserIds?: string[];
 }
 
 export const AdsterraRenderer: React.FC<{ html: string }> = ({ html }) => {
@@ -166,7 +167,7 @@ const MediaPlayer: React.FC<MediaPlayerProps> = React.memo(({
          prevProps.subtitleTracks === prevProps.subtitleTracks; // Note: maintaining identical reference logic
 });
 
-export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin }) => {
+export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: propIsAdmin, adminUserIds = [] }) => {
   // Splash & Exit states
   const [isSplashLoading, setIsSplashLoading] = useState(true);
   const [splashProgress, setSplashProgress] = useState(0);
@@ -263,6 +264,7 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin }
 
   // User State
   const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const isAdmin = propIsAdmin || !!(currentUser?.id && adminUserIds.includes(currentUser.id));
   const [authMode, setAuthMode] = useState<'login' | 'signup' | 'guest'>('guest');
   const [authEmail, setAuthEmail] = useState('');
   const [authPassword, setAuthPassword] = useState('');

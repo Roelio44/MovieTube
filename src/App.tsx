@@ -88,6 +88,7 @@ export default function App() {
   const [serials, setSerials] = useState<Serial[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [users, setUsers] = useState<User[]>([]);
+  const [adminUserIds, setAdminUserIds] = useState<string[]>([]);
   const [subscriptions, setSubscriptions] = useState<SubscriptionPlan[]>([]);
   const [paymentRequests, setPaymentRequests] = useState<PaymentRequest[]>([]);
   const [paymentDetails, setPaymentDetails] = useState<UPIPaymentDetails | null>(null);
@@ -238,6 +239,13 @@ export default function App() {
             .map(([id, u]) => ({ ...(u as User), id })) 
         : [];
       setUsers(list);
+    });
+
+    // Listen to Admins
+    const unsubscribeAdmins = onValue(adminRef, (snap) => {
+      const data = snap.val();
+      const list = data ? Object.keys(data) : [];
+      setAdminUserIds(list);
     });
 
     // Listen to Subscriptions
@@ -391,6 +399,7 @@ export default function App() {
       unsubscribeMovies();
       unsubscribeCategories();
       unsubscribeUsers();
+      unsubscribeAdmins();
       unsubscribeSubscriptions();
       unsubscribePaymentRequests();
       unsubscribeCoupons();
@@ -949,6 +958,24 @@ export default function App() {
     }
   };
 
+  const toggleAdminUserObj = async (userId: string, isAdmin: boolean) => {
+    setGlobalLoading(true);
+    try {
+      if (isAdmin) {
+        await set(ref(db, `adminUsers/${userId}`), true);
+      } else {
+        if (currentAdmin && currentAdmin.uid === userId) {
+          throw new Error("You cannot remove admin permissions from your own account.");
+        }
+        await remove(ref(db, `adminUsers/${userId}`));
+      }
+    } catch (e) {
+      throw e;
+    } finally {
+      setGlobalLoading(false);
+    }
+  };
+
   // Loading Shield Guard
   if (!authChecked) {
     return (
@@ -1170,7 +1197,7 @@ export default function App() {
       case 'vipUsers':
         return (
           <Users
-            users={users}
+            users={users.map(u => ({ ...u, isAdmin: adminUserIds.includes(u.id) }))}
             paymentRequests={paymentRequests}
             subscriptions={subscriptions}
             onToggleVip={toggleUserVip}
@@ -1178,6 +1205,7 @@ export default function App() {
             onRejectPayment={rejectPaymentRequest}
             onDeleteUser={deleteUserObj}
             onToggleBanUser={toggleBanUserObj}
+            onToggleAdminUser={toggleAdminUserObj}
             onViewImage={(url) => setLightboxUrl(url)}
             showToast={showToastMsg}
           />

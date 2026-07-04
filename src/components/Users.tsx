@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Users as UsersIcon, Crown, CheckCircle, Search, HelpCircle, X, ShieldAlert, Award, Calendar, ExternalLink, Trash2, Ban } from 'lucide-react';
+import { Users as UsersIcon, Crown, CheckCircle, Search, HelpCircle, X, ShieldAlert, Shield, Award, Calendar, ExternalLink, Trash2, Ban } from 'lucide-react';
 import { User, PaymentRequest, SubscriptionPlan } from '../types';
 
 interface UsersProps {
@@ -11,6 +11,7 @@ interface UsersProps {
   onRejectPayment: (requestId: string) => Promise<void>;
   onDeleteUser: (userId: string) => Promise<void>;
   onToggleBanUser: (userId: string, isBanned: boolean) => Promise<void>;
+  onToggleAdminUser: (userId: string, isAdmin: boolean) => Promise<void>;
   onViewImage: (url: string) => void;
   showToast: (msg: string, type?: 'success' | 'error') => void;
 }
@@ -24,6 +25,7 @@ export const Users: React.FC<UsersProps> = ({
   onRejectPayment,
   onDeleteUser,
   onToggleBanUser,
+  onToggleAdminUser,
   onViewImage,
   showToast,
 }) => {
@@ -159,6 +161,11 @@ export const Users: React.FC<UsersProps> = ({
                   </div>
 
                   <div className="flex items-center gap-3">
+                    {u.isAdmin && (
+                      <span className="text-[10px] font-black px-2 py-0.5 rounded tracking-wide bg-violet-600/20 text-violet-400 border border-violet-500/35">
+                        ADMIN
+                      </span>
+                    )}
                     {u.isBanned && (
                       <span className="text-[10px] font-bold px-2 py-0.5 rounded tracking-wide bg-red-650/10 text-red-500 border border-red-500/20">
                         BANNED
@@ -377,6 +384,11 @@ export const Users: React.FC<UsersProps> = ({
                   <p className="text-xs text-neutral-500 mt-0.5">{selectedUser.email || 'No email'}</p>
                 </div>
                 <div className="pt-1.5 flex flex-wrap justify-center gap-1.5">
+                  {selectedUser.isAdmin && (
+                    <span className="text-[9px] font-black px-2 py-0.5 rounded bg-violet-600/20 text-violet-400 border border-violet-500/30">
+                      ADMIN
+                    </span>
+                  )}
                   {selectedUser.isBanned && (
                     <span className="text-[9px] font-bold px-2 py-0.5 rounded bg-red-650/15 text-red-500 border border-red-500/20">
                       BANNED
@@ -504,6 +516,32 @@ export const Users: React.FC<UsersProps> = ({
                       </button>
                     </div>
                   )}
+                </div>
+
+                {/* Admin Role Toggle */}
+                <div className="pt-1.5">
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      if (!selectedUser) return;
+                      const nextAdmin = !selectedUser.isAdmin;
+                      try {
+                        await onToggleAdminUser(selectedUser.id, nextAdmin);
+                        showToast(nextAdmin ? 'Successfully granted Admin permissions!' : 'Successfully removed Admin permissions!', 'success');
+                        setSelectedUser(null);
+                      } catch (err: any) {
+                        showToast(err.message || 'Error modifying admin permissions', 'error');
+                      }
+                    }}
+                    className={`w-full h-9 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer border ${
+                      selectedUser.isAdmin
+                        ? 'bg-violet-600/10 text-violet-400 border-violet-500/25 hover:bg-violet-650/20'
+                        : 'bg-neutral-950 border border-neutral-800 text-neutral-400 hover:border-violet-500/30 hover:text-violet-400'
+                    }`}
+                  >
+                    <Shield className="w-3.5 h-3.5" />
+                    {selectedUser.isAdmin ? 'Revoke Admin Permissions' : 'Grant Admin Permissions'}
+                  </button>
                 </div>
               </div>
 

@@ -205,8 +205,8 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin }
   const [currentTime, setCurrentTime] = useState<number>(0);
   const [isSubtitlePlaying, setIsSubtitlePlaying] = useState<boolean>(true);
   const [subtitleSizeMultiplier, setSubtitleSizeMultiplier] = useState<number>(1.0);
-  const [subtitleColor, setSubtitleColor] = useState<string>('#FFFFFF');
-  const [subtitleBgOpacity, setSubtitleBgOpacity] = useState<number>(0.85);
+  const [subtitleColor, setSubtitleColor] = useState<string>('#FACC15');
+  const [subtitleBgOpacity, setSubtitleBgOpacity] = useState<number>(0.65);
   const [activeCues, setActiveCues] = useState<SubtitleCue[]>([]);
   const [currentCueText, setCurrentCueText] = useState<string>('');
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -3134,18 +3134,18 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin }
                   {/* Custom HTML5 Subtitles Overlay positioned over all stream players */}
                   {currentCueText && (
                     <div 
-                      className="absolute left-1/2 -translate-x-1/2 backdrop-blur-sm rounded-2xl text-center max-w-[85%] pointer-events-none z-30 shadow-2xl border border-neutral-800/60 leading-relaxed transition-all duration-200"
+                      className="absolute left-1/2 -translate-x-1/2 backdrop-blur-md rounded-3xl text-center max-w-[90%] pointer-events-none z-30 border border-neutral-700/50 leading-relaxed transition-all duration-200"
                       style={{
-                        bottom: isFullscreen ? '40px' : '48px',
-                        padding: isFullscreen ? '10px 20px' : '8px 16px',
-                        fontSize: isFullscreen ? `${22 * subtitleSizeMultiplier}px` : `${14 * subtitleSizeMultiplier}px`,
-                        fontWeight: isFullscreen ? 'bold' : '600',
+                        bottom: isFullscreen ? '60px' : '48px',
+                        padding: isFullscreen ? '14px 40px' : '10px 28px',
+                        fontSize: `${30 * subtitleSizeMultiplier}px`,
+                        fontWeight: '650',
                         color: subtitleColor,
                         backgroundColor: `rgba(0, 0, 0, ${subtitleBgOpacity})`
                       }}
                     >
                       {currentCueText.split('\n').map((line, idx) => (
-                        <p key={idx} className="drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)] tracking-wide">{line}</p>
+                        <p key={idx} className="tracking-wide">{line}</p>
                       ))}
                     </div>
                   )}

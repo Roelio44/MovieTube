@@ -129,6 +129,7 @@ export interface User {
   vipStartDate?: number;
   createdAt: number;
   isBanned?: boolean;
+  isAdmin?: boolean;
 }
 
 export interface PaymentRequest {

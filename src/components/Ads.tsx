@@ -35,6 +35,17 @@ export const Ads: React.FC<AdsProps> = ({
   const [adsterraNativeBannerCode, setAdsterraNativeBannerCode] = useState('');
   const [adsterraSocialBarCode, setAdsterraSocialBarCode] = useState('');
 
+  // Google AdSense state
+  const [adsenseEnabled, setAdsenseEnabled] = useState(false);
+  const [adsenseClient, setAdsenseClient] = useState('ca-pub-7754901927724370');
+  const [adsenseSlot, setAdsenseSlot] = useState('6901713593');
+  const [adsenseCode, setAdsenseCode] = useState('');
+  const [adsenseShowTopHeader, setAdsenseShowTopHeader] = useState(false);
+  const [adsenseShowAbovePlayer, setAdsenseShowAbovePlayer] = useState(false);
+  const [adsenseShowBelowPlayer, setAdsenseShowBelowPlayer] = useState(true);
+  const [adsenseShowSearchOverlay, setAdsenseShowSearchOverlay] = useState(false);
+  const [adsenseShowBottomFooter, setAdsenseShowBottomFooter] = useState(false);
+
   // Settle inputs when settings load from DB
   useEffect(() => {
     if (adsSettings) {
@@ -58,6 +69,17 @@ export const Ads: React.FC<AdsProps> = ({
       setAdsterraPopunderCode(adsSettings.adsterraPopunderCode || '');
       setAdsterraNativeBannerCode(adsSettings.adsterraNativeBannerCode || '');
       setAdsterraSocialBarCode(adsSettings.adsterraSocialBarCode || '');
+
+      // Load AdSense
+      setAdsenseEnabled(!!adsSettings.adsenseEnabled);
+      setAdsenseClient(adsSettings.adsenseClient || 'ca-pub-7754901927724370');
+      setAdsenseSlot(adsSettings.adsenseSlot || '6901713593');
+      setAdsenseCode(adsSettings.adsenseCode || '');
+      setAdsenseShowTopHeader(adsSettings.adsenseShowTopHeader !== false); // default true if not explicitly set to false
+      setAdsenseShowAbovePlayer(!!adsSettings.adsenseShowAbovePlayer);
+      setAdsenseShowBelowPlayer(adsSettings.adsenseShowBelowPlayer !== false); // default true
+      setAdsenseShowSearchOverlay(!!adsSettings.adsenseShowSearchOverlay);
+      setAdsenseShowBottomFooter(!!adsSettings.adsenseShowBottomFooter);
     }
   }, [adsSettings]);
 
@@ -79,7 +101,17 @@ export const Ads: React.FC<AdsProps> = ({
       adsterraSmartLink,
       adsterraPopunderCode,
       adsterraNativeBannerCode,
-      adsterraSocialBarCode
+      adsterraSocialBarCode,
+      // Google AdSense
+      adsenseEnabled,
+      adsenseClient,
+      adsenseSlot,
+      adsenseCode,
+      adsenseShowTopHeader,
+      adsenseShowAbovePlayer,
+      adsenseShowBelowPlayer,
+      adsenseShowSearchOverlay,
+      adsenseShowBottomFooter
     };
 
     try {
@@ -192,6 +224,137 @@ export const Ads: React.FC<AdsProps> = ({
                 placeholder="5"
                 className="w-full h-11 px-3 bg-neutral-950 border border-neutral-800 rounded-xl text-sm text-white"
               />
+            </div>
+          </div>
+        </div>
+
+        {/* Google AdSense Integration & Space Control */}
+        <div className="bg-neutral-900 border border-neutral-800 rounded-2xl p-6 space-y-5 md:col-span-2">
+          <div className="flex items-center justify-between border-b border-neutral-850 pb-3">
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 rounded-lg bg-amber-500/10 flex items-center justify-center text-amber-500 font-bold text-sm">
+                Ad
+              </div>
+              <div>
+                <h3 className="font-bold text-sm text-white">Google AdSense Integration</h3>
+                <p className="text-[10px] text-neutral-500 font-medium">Configure auto-optimizing responsive display ads and placement controls</p>
+              </div>
+            </div>
+            <button
+              onClick={() => setAdsenseEnabled(!adsenseEnabled)}
+              className={`text-xs font-bold px-3 py-1.5 rounded-lg border transition cursor-pointer ${
+                adsenseEnabled
+                  ? 'border-emerald-500 bg-emerald-500/10 text-emerald-500'
+                  : 'border-neutral-800 bg-neutral-950 text-neutral-400'
+              }`}
+            >
+              {adsenseEnabled ? 'ACTIVE / RUNNING' : 'DISABLED'}
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 text-xs">
+            {/* Left side parameters */}
+            <div className="lg:col-span-2 space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <label className="text-neutral-400 font-semibold">Publisher Client ID</label>
+                  <input
+                    type="text"
+                    value={adsenseClient}
+                    onChange={(e) => setAdsenseClient(e.target.value)}
+                    placeholder="ca-pub-7754901927724370"
+                    className="w-full h-11 px-3 bg-neutral-950 border border-neutral-800 rounded-xl text-sm text-white focus:outline-none focus:border-amber-500/40"
+                  />
+                  <span className="text-[10px] text-neutral-500 block">The publisher account ID (format: ca-pub-xxxxxxxxxxxxxx)</span>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-neutral-400 font-semibold">Ad Unit Slot ID</label>
+                  <input
+                    type="text"
+                    value={adsenseSlot}
+                    onChange={(e) => setAdsenseSlot(e.target.value)}
+                    placeholder="6901713593"
+                    className="w-full h-11 px-3 bg-neutral-950 border border-neutral-800 rounded-xl text-sm text-white focus:outline-none focus:border-amber-500/40"
+                  />
+                  <span className="text-[10px] text-neutral-500 block">The specific 10-digit ad unit identifier</span>
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <div className="flex justify-between items-center">
+                  <label className="text-neutral-400 font-semibold">Paste AdSense Custom Code / Script Block directly (Optional)</label>
+                  <span className="text-[9px] bg-neutral-850 text-neutral-400 px-2 py-0.5 rounded uppercase font-bold">Raw Embed Override</span>
+                </div>
+                <textarea
+                  value={adsenseCode}
+                  onChange={(e) => setAdsenseCode(e.target.value)}
+                  placeholder={`<!-- Paste direct AdSense code here -->\n<ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-7754901927724370" data-ad-slot="6901713593" data-ad-format="auto" data-full-width-responsive="true"></ins>`}
+                  className="w-full h-24 p-3 bg-neutral-950 border border-neutral-800 rounded-xl text-xs text-white font-mono placeholder:text-neutral-700 focus:outline-none focus:border-amber-500/40"
+                  rows={4}
+                />
+                <span className="text-[10px] text-neutral-500 block leading-normal">
+                  If you paste a custom/raw HTML block, the app will render it verbatim in the selected positions. Leave this empty to automatically generate the ideal responsive layout using the Publisher Client ID and Slot ID above.
+                </span>
+              </div>
+            </div>
+
+            {/* Space Control checkboxes */}
+            <div className="bg-neutral-950/40 border border-neutral-850/60 rounded-2xl p-4.5 space-y-3.5">
+              <span className="font-bold text-xs text-neutral-200 block uppercase tracking-wider">Ads Space Placement Control</span>
+              <p className="text-[10px] text-neutral-500 leading-normal">Configure exactly where the Google AdSense units appear inside your application platform</p>
+              
+              <div className="space-y-2.5 pt-2">
+                <label className="flex items-center gap-3 p-2 bg-neutral-900/40 rounded-xl border border-neutral-850 hover:bg-neutral-900/60 transition cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={adsenseShowTopHeader}
+                    onChange={(e) => setAdsenseShowTopHeader(e.target.checked)}
+                    className="accent-amber-500 w-4 h-4"
+                  />
+                  <span className="text-xs text-neutral-200 font-medium">Top Header Banner</span>
+                </label>
+
+                <label className="flex items-center gap-3 p-2 bg-neutral-900/40 rounded-xl border border-neutral-850 hover:bg-neutral-900/60 transition cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={adsenseShowAbovePlayer}
+                    onChange={(e) => setAdsenseShowAbovePlayer(e.target.checked)}
+                    className="accent-amber-500 w-4 h-4"
+                  />
+                  <span className="text-xs text-neutral-200 font-medium">Above Stream Player</span>
+                </label>
+
+                <label className="flex items-center gap-3 p-2 bg-neutral-900/40 rounded-xl border border-neutral-850 hover:bg-neutral-900/60 transition cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={adsenseShowBelowPlayer}
+                    onChange={(e) => setAdsenseShowBelowPlayer(e.target.checked)}
+                    className="accent-amber-500 w-4 h-4"
+                  />
+                  <span className="text-xs text-neutral-200 font-medium">Below Stream Player</span>
+                </label>
+
+                <label className="flex items-center gap-3 p-2 bg-neutral-900/40 rounded-xl border border-neutral-850 hover:bg-neutral-900/60 transition cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={adsenseShowSearchOverlay}
+                    onChange={(e) => setAdsenseShowSearchOverlay(e.target.checked)}
+                    className="accent-amber-500 w-4 h-4"
+                  />
+                  <span className="text-xs text-neutral-200 font-medium">Inside Search Overlay</span>
+                </label>
+
+                <label className="flex items-center gap-3 p-2 bg-neutral-900/40 rounded-xl border border-neutral-850 hover:bg-neutral-900/60 transition cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={adsenseShowBottomFooter}
+                    onChange={(e) => setAdsenseShowBottomFooter(e.target.checked)}
+                    className="accent-amber-500 w-4 h-4"
+                  />
+                  <span className="text-xs text-neutral-200 font-medium">Bottom Footer Block</span>
+                </label>
+              </div>
             </div>
           </div>
         </div>

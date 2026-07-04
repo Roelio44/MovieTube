@@ -2250,9 +2250,14 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
         </>
       )}
 
-      {/* Google AdSense placements for free tiers */}
-      {isAdsEligible() && (
-        <AdSenseAd />
+      {/* Google AdSense placements for free tiers (Top Header) */}
+      {isAdsEligible() && adsSettings?.adsenseEnabled && adsSettings?.adsenseShowTopHeader && (
+        <AdSenseAd
+          client={adsSettings.adsenseClient}
+          slot={adsSettings.adsenseSlot}
+          rawCode={adsSettings.adsenseCode}
+          placementName="top-header"
+        />
       )}
 
       {/* Header element */}
@@ -2348,6 +2353,18 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
               <X className="w-5 h-5" />
             </button>
           </div>
+
+          {/* AdSense inside search overlay */}
+          {isAdsEligible() && adsSettings?.adsenseEnabled && adsSettings?.adsenseShowSearchOverlay && (
+            <div className="mb-6 max-w-3xl mx-auto">
+              <AdSenseAd
+                client={adsSettings.adsenseClient}
+                slot={adsSettings.adsenseSlot}
+                rawCode={adsSettings.adsenseCode}
+                placementName="search-overlay"
+              />
+            </div>
+          )}
 
           {!searchQuery.trim() ? (
             <div className="max-w-3xl mx-auto w-full space-y-8 animate-fade-in">
@@ -3185,6 +3202,17 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
             )}
 
             {/* Embedded Active Video Player Presentation stream */}
+            {activeStreamUrl && isAdsEligible() && adsSettings?.adsenseEnabled && adsSettings?.adsenseShowAbovePlayer && (
+              <div className="mb-4">
+                <AdSenseAd
+                  client={adsSettings.adsenseClient}
+                  slot={adsSettings.adsenseSlot}
+                  rawCode={adsSettings.adsenseCode}
+                  placementName="above-player"
+                />
+              </div>
+            )}
+
             {activeStreamUrl && (
               <div 
                 ref={playerContainerRef} 
@@ -3584,6 +3612,17 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
                     />
                   </div>
                 )}
+              </div>
+            )}
+
+            {activeStreamUrl && isAdsEligible() && adsSettings?.adsenseEnabled && adsSettings?.adsenseShowBelowPlayer && (
+              <div className="mt-4 mb-4">
+                <AdSenseAd
+                  client={adsSettings.adsenseClient}
+                  slot={adsSettings.adsenseSlot}
+                  rawCode={adsSettings.adsenseCode}
+                  placementName="below-player"
+                />
               </div>
             )}
 
@@ -4274,6 +4313,18 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
           </button>
         </div>
       </nav>
+
+      {/* Google AdSense placements for free tiers (Bottom Footer) */}
+      {isAdsEligible() && adsSettings?.adsenseEnabled && adsSettings?.adsenseShowBottomFooter && (
+        <div className="w-full max-w-7xl mx-auto py-6 flex justify-center">
+          <AdSenseAd
+            client={adsSettings.adsenseClient}
+            slot={adsSettings.adsenseSlot}
+            rawCode={adsSettings.adsenseCode}
+            placementName="bottom-footer"
+          />
+        </div>
+      )}
 
       {/* ---------------- EXIT CONFIRMATION DIALOG ---------------- */}
       {showExitModal && (

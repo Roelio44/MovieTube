@@ -92,6 +92,16 @@ export interface AdSettings {
   adsterraPopunderCode?: string;
   adsterraNativeBannerCode?: string;
   adsterraSocialBarCode?: string;
+  // Google AdSense settings
+  adsenseEnabled?: boolean;
+  adsenseClient?: string;
+  adsenseSlot?: string;
+  adsenseCode?: string;
+  adsenseShowTopHeader?: boolean;
+  adsenseShowAbovePlayer?: boolean;
+  adsenseShowBelowPlayer?: boolean;
+  adsenseShowSearchOverlay?: boolean;
+  adsenseShowBottomFooter?: boolean;
 }
 
 export interface UPIPaymentDetails {

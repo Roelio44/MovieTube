@@ -1,0 +1,13 @@
+{
+  "appId": "com.movietube.app",
+  "appName": "MovieTube",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 0
+    }
+  }
+}

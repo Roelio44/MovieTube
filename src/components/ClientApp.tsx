@@ -32,6 +32,7 @@ import {
   Eye,
   Bell,
   BellRing,
+  BellOff,
   Subtitles,
   Pause,
   Clock,
@@ -40,7 +41,12 @@ import {
   Minimize2,
   Sliders,
   Flag,
-  Share2
+  Share2,
+  Home,
+  Globe,
+  HelpCircle,
+  Tag,
+  Key
 } from 'lucide-react';
 import { db, moviesRef, serialsRef, categoriesRef, subscriptionsRef, paymentRequestsRef } from '../firebase';
 import { ref, onValue, push, set, get, update, onDisconnect, remove } from 'firebase/database';
@@ -169,6 +175,434 @@ const MediaPlayer: React.FC<MediaPlayerProps> = React.memo(({
          prevProps.subtitleTracks === prevProps.subtitleTracks; // Note: maintaining identical reference logic
 });
 
+interface InAppNotification {
+  id: string;
+  title: string;
+  description: string;
+  timestamp: number;
+  type: 'system' | 'user_posted';
+}
+
+const LANGUAGES_LIST = [
+  { code: 'en', name: 'English', nativeName: 'English' },
+  { code: 'es', name: 'Spanish', nativeName: 'Español' },
+  { code: 'fr', name: 'French', nativeName: 'Français' },
+  { code: 'hi', name: 'Hindi', nativeName: 'हिन्दी' },
+  { code: 'ru', name: 'Russian', nativeName: 'Русский' },
+  { code: 'ar', name: 'Arabic', nativeName: 'العربية' }
+];
+
+const TRANSLATIONS: Record<string, Record<string, string>> = {
+  en: {
+    home: "Home",
+    settings: "Settings",
+    profile: "Profile",
+    exit: "Exit",
+    system_language: "System Language",
+    language_desc: "Configure global layout translations",
+    app_theme: "App Night Theme",
+    dark_active: "Dark Theme Active",
+    light_active: "Light Theme Active",
+    app_lock: "App Lock (4-digit PIN)",
+    active_guard: "Active Guard",
+    inactive: "Inactive",
+    system_notifications: "System Notifications",
+    notifications_desc: "Push updates, alerts & added media",
+    view_vip: "View VIP Plans",
+    vip_desc: "Upgrade for unbuffered premium access",
+    redeem_code: "Redeem Gift Code",
+    redeem_desc: "Apply a promotional or referral pass",
+    help_center: "Help Center",
+    help_desc: "Frequently Asked Questions & support",
+    privacy_policy: "Privacy Policy",
+    privacy_desc: "Security commitments & data compliance",
+    share_app: "Share Application",
+    share_desc: "Invite friends to stream together",
+    developer_channel: "Developer Channel",
+    offline_downloads: "Offline Downloads",
+    downloads_desc: "Your saved offline video cache",
+    downloads_empty: "Your offline list is empty",
+    explore_catalog: "Explore Catalog",
+    search_results: "Search Results",
+    find_fav: "Find your next favorite show",
+    search_desc: "Search by typing above or tapping categories.",
+    no_matches: "No matches found",
+    auth_profile: "Authenticate Profile",
+    logout: "Logout",
+    account_type: "Account Type",
+    vip_active: "VIP PREMIUM ACTIVE",
+    free_plan: "FREE ACCOUNT PLAN",
+    get_vip: "Get VIP Pass",
+    latest_releases: "Latest Releases",
+    popular_tv: "Popular TV Shows",
+    recommended: "Recommended For You",
+    play_now: "Play Now",
+    download_video: "Download Video",
+    watchlist: "Watchlist",
+    seasons: "Seasons",
+    episodes: "Episodes",
+    delete_account: "Delete My Account Permanently",
+    settings_header: "SYSTEM CONFIGURATION",
+    settings_subtitle: "Manage security, language, theme & offline options",
+    clear_cache: "Clear Offline Cache",
+    clear_cache_desc: "Wipe all saved offline download files",
+    cache_cleared: "Offline downloads cache cleared successfully!",
+    notification_permission: "Notification Permission",
+    granted: "Granted",
+    denied: "Denied",
+    default: "Default",
+    enable_notifications: "Enable Desktop Notifications!",
+    enable_notifications_desc: "Get notified instantly on your device when new movies are uploaded.",
+    enable_alerts: "Enable Alerts",
+    no_downloads: "You have no downloaded items to clear.",
+    select_language: "Select System Language",
+    close: "Close",
+    trending_now: "Trending Now",
+    search: "Search",
+    downloads: "Downloads"
+  },
+  es: {
+    home: "Inicio",
+    settings: "Ajustes",
+    profile: "Perfil",
+    exit: "Salir",
+    system_language: "Idioma del Sistema",
+    language_desc: "Configurar traducciones globales",
+    app_theme: "Tema Nocturno",
+    dark_active: "Tema Oscuro Activo",
+    light_active: "Tema Claro Activo",
+    app_lock: "Bloqueo de App (PIN)",
+    active_guard: "Protección Activa",
+    inactive: "Inactivo",
+    system_notifications: "Notificaciones",
+    notifications_desc: "Actualizaciones y alertas de contenido",
+    view_vip: "Ver Planes VIP",
+    vip_desc: "Mejora para reproducir sin límites",
+    redeem_code: "Canjear Código",
+    redeem_desc: "Aplicar código promocional o de referencia",
+    help_center: "Centro de Ayuda",
+    help_desc: "Preguntas frecuentes y soporte",
+    privacy_policy: "Política de Privacidad",
+    privacy_desc: "Seguridad y cumplimiento de datos",
+    share_app: "Compartir Aplicación",
+    share_desc: "Invita amigos a transmitir juntos",
+    developer_channel: "Canal de Desarrolladores",
+    offline_downloads: "Descargas Offline",
+    downloads_desc: "Tu caché de video guardada localmente",
+    downloads_empty: "Tu lista de descargas está vacía",
+    explore_catalog: "Explorar Catálogo",
+    search_results: "Resultados de Búsqueda",
+    find_fav: "Encuentra tu próximo favorito",
+    search_desc: "Busca escribiendo arriba o tocando categorías.",
+    no_matches: "No se encontraron resultados",
+    auth_profile: "Autenticar Perfil",
+    logout: "Cerrar Sesión",
+    account_type: "Tipo de Cuenta",
+    vip_active: "VIP PREMIUM ACTIVO",
+    free_plan: "PLAN GRATUITO",
+    get_vip: "Obtener Pase VIP",
+    latest_releases: "Últimos Lanzamientos",
+    popular_tv: "Series Populares",
+    recommended: "Recomendado Para Ti",
+    play_now: "Ver Ahora",
+    download_video: "Descargar",
+    watchlist: "Mi Lista",
+    seasons: "Temporadas",
+    episodes: "Episodios",
+    delete_account: "Eliminar cuenta permanentemente",
+    settings_header: "CONFIGURACIÓN",
+    settings_subtitle: "Seguridad, idioma, tema y descargas",
+    clear_cache: "Limpiar Caché Offline",
+    clear_cache_desc: "Borrar todas las descargas guardadas",
+    cache_cleared: "¡Caché de descargas borrada con éxito!",
+    notification_permission: "Permiso de Notificación",
+    granted: "Concedido",
+    denied: "Denegado",
+    default: "Por Defecto",
+    enable_notifications: "¡Activar Notificaciones!",
+    enable_notifications_desc: "Recibe avisos al instante cuando subamos nuevas películas.",
+    enable_alerts: "Activar Alertas",
+    no_downloads: "No tienes descargas que limpiar.",
+    select_language: "Seleccionar Idioma",
+    close: "Cerrar",
+    trending_now: "Tendencias de Hoy",
+    search: "Buscar",
+    downloads: "Descargas"
+  },
+  fr: {
+    home: "Accueil",
+    settings: "Paramètres",
+    profile: "Profil",
+    exit: "Quitter",
+    system_language: "Langue du Système",
+    language_desc: "Configurer la traduction de l'application",
+    app_theme: "Thème Nuit",
+    dark_active: "Thème Sombre Activé",
+    light_active: "Thème Clair Activé",
+    app_lock: "Verrouillage (Code PIN)",
+    active_guard: "Protection Active",
+    inactive: "Inactif",
+    system_notifications: "Notifications",
+    notifications_desc: "Mises à jour et alertes médias",
+    view_vip: "Voir les Plans VIP",
+    vip_desc: "Passer au streaming premium sans pub",
+    redeem_code: "Utiliser un code cadeau",
+    redeem_desc: "Appliquer un code promo ou de parrainage",
+    help_center: "Centre d'Aide",
+    help_desc: "FAQ et assistance",
+    privacy_policy: "Politique de Confidentialité",
+    privacy_desc: "Sécurité et conformité des données",
+    share_app: "Partager l'App",
+    share_desc: "Invitez des amis à regarder ensemble",
+    developer_channel: "Canal Développeur",
+    offline_downloads: "Téléchargements hors ligne",
+    downloads_desc: "Votre cache vidéo hors ligne",
+    downloads_empty: "Votre liste de téléchargements est vide",
+    explore_catalog: "Explorer le catalogue",
+    search_results: "Résultats de recherche",
+    find_fav: "Trouvez votre favori",
+    search_desc: "Recherchez ci-dessus ou par catégorie.",
+    no_matches: "Aucun résultat",
+    auth_profile: "S'authentifier",
+    logout: "Se déconnecter",
+    account_type: "Type de compte",
+    vip_active: "VIP PREMIUM ACTIF",
+    free_plan: "COMPTE GRATUIT",
+    get_vip: "Prendre un Pass VIP",
+    latest_releases: "Dernières nouveautés",
+    popular_tv: "Séries Populaires",
+    recommended: "Recommandé pour vous",
+    play_now: "Regarder",
+    download_video: "Télécharger",
+    watchlist: "Ma Liste",
+    seasons: "Saisons",
+    episodes: "Épisodes",
+    delete_account: "Supprimer le compte définitivement",
+    settings_header: "CONFIGURATION",
+    settings_subtitle: "Sécurité, langue, thème & hors-ligne",
+    clear_cache: "Vider le cache hors ligne",
+    clear_cache_desc: "Supprimer tous les fichiers téléchargés",
+    cache_cleared: "Cache hors ligne vidé avec succès !",
+    notification_permission: "Autorisation notifications",
+    granted: "Autorisé",
+    denied: "Refusé",
+    default: "Par défaut",
+    enable_notifications: "Activer les notifications !",
+    enable_notifications_desc: "Soyez notifié dès qu'un film est mis en ligne.",
+    enable_alerts: "Activer les alertes",
+    no_downloads: "Aucun téléchargement à supprimer.",
+    select_language: "Sélectionner la langue",
+    close: "Fermer",
+    trending_now: "Tendances Actuelles",
+    search: "Rechercher",
+    downloads: "Téléchargements"
+  },
+  hi: {
+    home: "होम",
+    settings: "सेटिंग्स",
+    profile: "प्रोफ़ाइल",
+    exit: "बाहर निकलें",
+    system_language: "सिस्टम की भाषा",
+    language_desc: "ऐप की भाषा और अनुवाद बदलें",
+    app_theme: "नाइट थीम",
+    dark_active: "डार्क थीम सक्रिय",
+    light_active: "लाइट थीम सक्रिय",
+    app_lock: "ऐप लॉक (पिन)",
+    active_guard: "सुरक्षा सक्रिय",
+    inactive: "निष्क्रिय",
+    system_notifications: "सिस्टम नोटिफिकेशन",
+    notifications_desc: "नए मीडिया की जानकारी व अलर्ट",
+    view_vip: "VIP प्लान देखें",
+    vip_desc: "अनलिमिटेड प्लेबैक के लिए अपग्रेड करें",
+    redeem_code: "कोड रिडीम करें",
+    redeem_desc: "प्रमोशनल या रेफरल पास लागू करें",
+    help_center: "सहायता केंद्र",
+    help_desc: "अक्सर पूछे जाने वाले प्रश्न और सहायता",
+    privacy_policy: "गोपनीयता नीति",
+    privacy_desc: "गोपनीयता और डेटा अनुपालन",
+    share_app: "ऐप शेयर करें",
+    share_desc: "दोस्तों को स्ट्रीम करने के लिए आमंत्रित करें",
+    developer_channel: "डेवलपर चैनल",
+    offline_downloads: "ऑफलाइन डाउनलोड",
+    downloads_desc: "आपका सेव किया गया ऑफलाइन वीडियो कैशे",
+    downloads_empty: "आपकी ऑफलाइन डाउनलोड सूची खाली है",
+    explore_catalog: "कैटलॉग देखें",
+    search_results: "खोज परिणाम",
+    find_fav: "अपना पसंदीदा शो खोजें",
+    search_desc: "ऊपर टाइप करके या श्रेणियों पर टैप करके खोजें।",
+    no_matches: "कोई परिणाम नहीं मिला",
+    auth_profile: "प्रोफ़ाइल प्रमाणित करें",
+    logout: "लॉगआउट करें",
+    account_type: "खाते का प्रकार",
+    vip_active: "VIP प्रीमियम सक्रिय",
+    free_plan: "मुफ़्त खाता",
+    get_vip: "VIP पास प्राप्त करें",
+    latest_releases: "नवीनतम रिलीज",
+    popular_tv: "लोकप्रिय टीवी शो",
+    recommended: "आपके लिए विशेष",
+    play_now: "अभी देखें",
+    download_video: "डाउनलोड करें",
+    watchlist: "मेरी सूची",
+    seasons: "सीजन",
+    episodes: "एपिसोड",
+    delete_account: "मेरा खाता हमेशा के लिए हटा दें",
+    settings_header: "सिस्टम सेटिंग्स",
+    settings_subtitle: "सुरक्षा, भाषा, थीम और कैशे व्यवस्थित करें",
+    clear_cache: "डाउनलोड साफ़ करें",
+    clear_cache_desc: "सभी सहेजे गए वीडियो हटा दें",
+    cache_cleared: "सभी ऑफलाइन डाउनलोड साफ़ कर दिए गए!",
+    notification_permission: "नोटिफिकेशन अनुमति",
+    granted: "स्वीकृत",
+    denied: "अस्वीकृत",
+    default: "डिफ़ॉल्ट",
+    enable_notifications: "नोटिफिकेशन चालू करें!",
+    enable_notifications_desc: "नई फिल्में आने पर तुरंत सूचना पाएं।",
+    enable_alerts: "अलर्ट चालू करें",
+    no_downloads: "साफ़ करने के लिए कोई डाउनलोड मौजूद नहीं है।",
+    select_language: "सिस्टम की भाषा चुनें",
+    close: "बंद करें",
+    trending_now: "लोकप्रिय अभी",
+    search: "खोजें",
+    downloads: "डाउनलोड"
+  },
+  ru: {
+    home: "Главная",
+    settings: "Настройки",
+    profile: "Профиль",
+    exit: "Выход",
+    system_language: "Язык системы",
+    language_desc: "Настройка перевода интерфейса",
+    app_theme: "Ночной режим",
+    dark_active: "Темная тема активна",
+    light_active: "Светлая тема активна",
+    app_lock: "Блокировка приложения (PIN)",
+    active_guard: "Активная защита",
+    inactive: "Неактивно",
+    system_notifications: "Уведомления",
+    notifications_desc: "Push-оповещения и новые релизы",
+    view_vip: "Посмотреть VIP-планы",
+    vip_desc: "Обновление до премиум-доступа",
+    redeem_code: "Активировать код",
+    redeem_desc: "Применить промокод или реферальный код",
+    help_center: "Центр помощи",
+    help_desc: "Вопросы, ответы и поддержка",
+    privacy_policy: "Политика конфиденциальности",
+    privacy_desc: "Безопасность и обработка данных",
+    share_app: "Поделиться приложением",
+    share_desc: "Пригласить друзей для просмотра",
+    developer_channel: "Канал разработчиков",
+    offline_downloads: "Загрузки",
+    downloads_desc: "Сохраненный офлайн-кэш видео",
+    downloads_empty: "Список загрузок пуст",
+    explore_catalog: "Обзор каталога",
+    search_results: "Результаты поиска",
+    find_fav: "Найдите любимый фильм",
+    search_desc: "Ищите фильмы и сериалы, вводя название выше.",
+    no_matches: "Совпадений не найдено",
+    auth_profile: "Войти в профиль",
+    logout: "Выйти из аккаунта",
+    account_type: "Тип аккаунта",
+    vip_active: "VIP-ДОСТУП АКТИВЕН",
+    free_plan: "БЕСПЛАТНЫЙ ТАРИФ",
+    get_vip: "Получить VIP-доступ",
+    latest_releases: "Последние новинки",
+    popular_tv: "Популярные сериалы",
+    recommended: "Рекомендуем вам",
+    play_now: "Смотреть сейчас",
+    download_video: "Скачать",
+    watchlist: "Мой список",
+    seasons: "Сезоны",
+    episodes: "Серии",
+    delete_account: "Удалить аккаунт навсегда",
+    settings_header: "НАСТРОЙКИ",
+    settings_subtitle: "Безопасность, язык, тема и кэш",
+    clear_cache: "Очистить загрузки",
+    clear_cache_desc: "Удалить все сохраненные офлайн-видео",
+    cache_cleared: "Офлайн-кэш успешно очищен!",
+    notification_permission: "Разрешение уведомлений",
+    granted: "Разрешено",
+    denied: "Запрещено",
+    default: "По умолчанию",
+    enable_notifications: "Включить уведомления!",
+    enable_notifications_desc: "Узнавайте первыми о новых фильмах на платформе.",
+    enable_alerts: "Включить оповещения",
+    no_downloads: "Нет скачанных элементов для удаления.",
+    select_language: "Выбрать язык системы",
+    close: "Закрыть",
+    trending_now: "В тренде",
+    search: "Поиск",
+    downloads: "Загрузки"
+  },
+  ar: {
+    home: "الرئيسية",
+    settings: "الإعدادات",
+    profile: "الملف الشخصي",
+    exit: "خروج",
+    system_language: "لغة النظام",
+    language_desc: "تغيير لغة التطبيق والترجمات",
+    app_theme: "الوضع الليلي",
+    dark_active: "الوضع المظلم نشط",
+    light_active: "الوضع المضيء نشط",
+    app_lock: "قفل التطبيق (رمز PIN)",
+    active_guard: "حماية نشطة",
+    inactive: "غير نشط",
+    system_notifications: "الإشعارات",
+    notifications_desc: "تنبيهات المحتوى والوسائط الجديدة",
+    view_vip: "عرض خطط VIP",
+    vip_desc: "ترقية للحصول على بث بريميوم",
+    redeem_code: "استرداد رمز الهدية",
+    redeem_desc: "تطبيق رمز ترويجي أو إحالة",
+    help_center: "مركز المساعدة",
+    help_desc: "الأسئلة الشائعة والدعم الفني",
+    privacy_policy: "سياسة الخصوصية",
+    privacy_desc: "الأمان والخصوصية وحماية البيانات",
+    share_app: "مشاركة التطبيق",
+    share_desc: "دعوة الأصدقاء للبث معاً",
+    developer_channel: "قناة المطور",
+    offline_downloads: "التنزيلات دون اتصال",
+    downloads_desc: "مخزن الفيديو المؤقت للحفظ دون اتصال",
+    downloads_empty: "قائمة التنزيلات فارغة",
+    explore_catalog: "استكشاف الدليل",
+    search_results: "نتائج البحث",
+    find_fav: "ابحث عن فيلمك أو عرضك التالي",
+    search_desc: "ابحث عن طريق الكتابة أعلاه أو تصفح الأقسام.",
+    no_matches: "لم يتم العثور على نتائج",
+    auth_profile: "تسجيل الدخول",
+    logout: "تسجيل الخروج",
+    account_type: "نوع الحساب",
+    vip_active: "اشتراك VIP نشط",
+    free_plan: "حساب مجاني",
+    get_vip: "احصل على بطاقة VIP",
+    latest_releases: "أحدث الإصدارات",
+    popular_tv: "مسلسلات تلفزيونية شائعة",
+    recommended: "موصى به لك",
+    play_now: "شاهد الآن",
+    download_video: "تنزيل",
+    watchlist: "قائمتي",
+    seasons: "المواسم",
+    episodes: "الحلقات",
+    delete_account: "حذف الحساب نهائياً",
+    settings_header: "إعدادات النظام",
+    settings_subtitle: "إدارة الأمان، اللغة، المظهر وتنزيلات الفيديو",
+    clear_cache: "مسح التنزيلات المؤقتة",
+    clear_cache_desc: "مسح جميع مقاطع الفيديو المحفوظة دون اتصال",
+    cache_cleared: "تم مسح مخزن التنزيلات المؤقت بنجاح!",
+    notification_permission: "إذن الإشعارات",
+    granted: "مسموح",
+    denied: "مرفوض",
+    default: "الافتراضي",
+    enable_notifications: "تفعيل الإشعارات للتطبيق!",
+    enable_notifications_desc: "احصل على تنبيه فور رفع أفلام وعروض جديدة.",
+    enable_alerts: "تفعيل التنبيهات",
+    no_downloads: "لا توجد تنزيلات دون اتصال لمسحها.",
+    select_language: "اختر لغة النظام",
+    close: "إغلاق",
+    trending_now: "الشائع الآن",
+    search: "البحث",
+    downloads: "التنزيلات"
+  }
+};
+
 export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: propIsAdmin, adminUserIds = [] }) => {
   // Splash & Exit states
   const [isSplashLoading, setIsSplashLoading] = useState(true);
@@ -177,9 +611,207 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
   const [isFarewellScreen, setIsFarewellScreen] = useState(false);
 
   // Navigation & Page State
-  const [activeTab, setActiveTab] = useState<'home' | 'settings' | 'profile'>('home');
+  const [activeTab, setActiveTab] = useState<'home' | 'downloads' | 'search' | 'profile' | 'settings'>('home');
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+
+  // Language translation states
+  const [currentLanguage, setCurrentLanguage] = useState<'en' | 'es' | 'fr' | 'hi' | 'ru' | 'ar'>(() => {
+    try {
+      const saved = localStorage.getItem('movietube_language');
+      return (saved as any) || 'en';
+    } catch {
+      return 'en';
+    }
+  });
+  const [showLanguageModal, setShowLanguageModal] = useState(false);
+
+  const t = useCallback((key: string): string => {
+    const dict = TRANSLATIONS[currentLanguage] || TRANSLATIONS['en'];
+    return dict[key] || TRANSLATIONS['en'][key] || key;
+  }, [currentLanguage]);
+
+  useEffect(() => {
+    localStorage.setItem('movietube_language', currentLanguage);
+  }, [currentLanguage]);
+
+  // Download Management State
+  const [downloadTasks, setDownloadTasks] = useState<any[]>(() => {
+    try {
+      const saved = localStorage.getItem('movietube_downloads');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  // Background download tasks persistence
+  useEffect(() => {
+    localStorage.setItem('movietube_downloads', JSON.stringify(downloadTasks));
+  }, [downloadTasks]);
+
+  // --- Image 3 & Image 4 States ---
+  const [notifications, setNotifications] = useState<InAppNotification[]>([]);
+  const [showNotificationsModal, setShowNotificationsModal] = useState(false);
+  const [showPostMovieModal, setShowPostMovieModal] = useState(false);
+  const [myPostedMovieIds, setMyPostedMovieIds] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem('movietube_my_posted_movies');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('movietube_my_posted_movies', JSON.stringify(myPostedMovieIds));
+    } catch (e) {
+      console.error(e);
+    }
+  }, [myPostedMovieIds]);
+
+  const [postTitle, setPostTitle] = useState('');
+  const [postCategory, setPostCategory] = useState('Hollywood');
+  const [postLanguage, setPostLanguage] = useState('English');
+  const [postPoster, setPostPoster] = useState('');
+  const [postStreamUrl, setPostStreamUrl] = useState('');
+  const [postYear, setPostYear] = useState('2026');
+  const [postRating, setPostRating] = useState('8.5');
+  const [postStoryline, setPostStoryline] = useState('');
+  const [postTrailer, setPostTrailer] = useState('');
+  const [postAccess, setPostAccess] = useState<'free' | 'vip'>('free');
+
+  const addInAppNotification = (title: string, description: string, type: 'system' | 'user_posted' = 'system') => {
+    const newNotif: InAppNotification = {
+      id: Math.random().toString(36).substring(2, 9),
+      title,
+      description,
+      timestamp: Date.now(),
+      type
+    };
+    setNotifications(prev => [newNotif, ...prev]);
+  };
+
+  const getLatestMedia = () => {
+    const allMedia = [...moviesList, ...serialsList];
+    if (allMedia.length === 0) return null;
+    return [...allMedia].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))[0];
+  };
+
+  const handlePostMovie = async () => {
+    if (!postTitle.trim()) {
+      showToast('Please enter a movie title', 'error');
+      return;
+    }
+    
+    const moviePoster = postPoster.trim() || 'https://images.unsplash.com/photo-1536440136628-849c177e76a1?w=500&auto=format&fit=crop&q=60';
+    const movieStreamUrl = postStreamUrl.trim() || 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4';
+
+    const newMovieId = `user-movie-${Math.random().toString(36).substring(2, 9)}`;
+    const newMovieObj: any = {
+      id: newMovieId,
+      title: postTitle,
+      poster: moviePoster,
+      backdrop: moviePoster,
+      year: postYear || '2026',
+      category: postCategory,
+      language: postLanguage,
+      rating: postRating || '8.5',
+      storyline: postStoryline || 'A custom-shared movie posted by a user.',
+      trailer: postTrailer || 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+      access: postAccess,
+      streamUrl: movieStreamUrl,
+      createdAt: Date.now(),
+      uploadedBy: currentUser?.email || currentUser?.id || 'guest_user',
+      isApproved: true,
+      links: {
+        quality1080: movieStreamUrl
+      }
+    };
+
+    try {
+      const newRef = push(moviesRef);
+      const dbId = newRef.key || newMovieId;
+      newMovieObj.id = dbId;
+      await set(newRef, newMovieObj);
+      
+      setMyPostedMovieIds(prev => [...prev, dbId]);
+      
+      setPostTitle('');
+      setPostPoster('');
+      setPostStreamUrl('');
+      setPostStoryline('');
+      setPostTrailer('');
+      setShowPostMovieModal(false);
+
+      addInAppNotification(
+        'New Movie Posted! 🍿',
+        `"${newMovieObj.title}" has been successfully posted to the MovieTube catalog!`,
+        'user_posted'
+      );
+      
+      showToast('Movie posted successfully!', 'success');
+    } catch (error) {
+      console.error('Firebase write blocked, saving to local state instead:', error);
+      const fallbackId = newMovieObj.id;
+      setMoviesList(prev => [newMovieObj, ...prev]);
+      setMyPostedMovieIds(prev => [...prev, fallbackId]);
+      
+      setPostTitle('');
+      setPostPoster('');
+      setPostStreamUrl('');
+      setPostStoryline('');
+      setPostTrailer('');
+      setShowPostMovieModal(false);
+
+      addInAppNotification(
+        'New Movie Posted! 🍿',
+        `"${newMovieObj.title}" has been posted to your personal streaming space!`,
+        'user_posted'
+      );
+
+      showToast('Movie shared to your space successfully!', 'success');
+    }
+  };
+
+  // Background download progress simulator
+  useEffect(() => {
+    const downloadingTasks = downloadTasks.filter(t => t.status === 'downloading');
+    if (downloadingTasks.length === 0) return;
+
+    const interval = setInterval(() => {
+      setDownloadTasks(prev => {
+        let changed = false;
+        const next = prev.map(task => {
+          if (task.status === 'downloading') {
+            changed = true;
+            const step = Math.floor(Math.random() * 15) + 8; // 8-23% progress step
+            const nextProgress = Math.min(100, task.progress + step);
+            const speeds = ['3.5 MB/s', '4.2 MB/s', '5.1 MB/s', '2.8 MB/s', '4.0 MB/s'];
+            const randomSpeed = speeds[Math.floor(Math.random() * speeds.length)];
+
+            return {
+              ...task,
+              progress: nextProgress,
+              speed: nextProgress === 100 ? undefined : randomSpeed,
+              status: nextProgress === 100 ? 'completed' : 'downloading'
+            };
+          }
+          return task;
+        });
+        if (changed) {
+          return next;
+        }
+        return prev;
+      });
+    }, 1500);
+
+    return () => clearInterval(interval);
+  }, [downloadTasks]);
+
+  // Home filter state matching Image 2 category chips
+  const [homeFilter, setHomeFilter] = useState('All');
 
   // Recent Searches Feature state & local persistence
   const [recentSearchQueries, setRecentSearchQueries] = useState<string[]>(() => {
@@ -725,7 +1357,10 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
     // 1. Always show standard in-app toast
     showToast(body, 'success');
 
-    // 2. Show native system notification if user is not active or tab is hidden
+    // 2. Add to in-app notification center state
+    addInAppNotification(displayTitle, body, 'system');
+
+    // 3. Show native system notification if user is not active or tab is hidden
     if ('Notification' in window && Notification.permission === 'granted') {
       if (navigator.serviceWorker && navigator.serviceWorker.controller) {
         navigator.serviceWorker.ready.then((registration) => {
@@ -1395,6 +2030,36 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
       }
       setShowDownloadModal(true);
     }
+  };
+
+  const handleAddDownload = (item: any, quality: string, playUrl: string) => {
+    const mediaId = item.id || 'unknown';
+    const taskId = `${mediaId}-${quality}`;
+
+    // Check if already exists
+    if (downloadTasks.some((d: any) => d.id === taskId)) {
+      showToast('This video is already in your downloads list.', 'success');
+      setShowDownloadModal(false);
+      return;
+    }
+
+    const newTask = {
+      id: taskId,
+      mediaId: mediaId,
+      title: item.title,
+      poster: item.poster,
+      progress: 0,
+      status: 'downloading',
+      quality: quality,
+      speed: '0.0 MB/s',
+      size: quality === '1080p' ? '1.2 GB' : quality === '720p' ? '750 MB' : '450 MB',
+      playUrl: playUrl,
+      subtitles: item.subtitles || []
+    };
+
+    setDownloadTasks((prev: any) => [newTask, ...prev]);
+    showToast(`Downloading ${item.title} (${quality}) offline...`, 'success');
+    setShowDownloadModal(false);
   };
 
   const getProgressUserId = () => {
@@ -2272,6 +2937,19 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
         </div>
 
         <div className="flex items-center gap-2">
+          {/* Notification bell button */}
+          <button
+            onClick={() => setShowNotificationsModal(true)}
+            className={`relative w-9.5 h-9.5 rounded-full flex items-center justify-center border transition hover:border-red-600/30 cursor-pointer ${isDarkMode ? 'bg-neutral-900 border-neutral-800 text-white' : 'bg-neutral-100 border-neutral-250 text-neutral-800'}`}
+          >
+            <Bell className="w-4 h-4" />
+            {notifications.length > 0 && (
+              <span className="absolute -top-1 -right-1 min-w-[15px] h-3.5 px-1 bg-red-600 text-white text-[8px] font-black rounded-full flex items-center justify-center animate-pulse">
+                {notifications.length}
+              </span>
+            )}
+          </button>
+
           <button
             onClick={() => setSearchOpen(true)}
             className={`w-9.5 h-9.5 rounded-full flex items-center justify-center border transition hover:border-red-600/30 cursor-pointer ${isDarkMode ? 'bg-neutral-900 border-neutral-800 text-white' : 'bg-neutral-100 border-neutral-250 text-neutral-800'}`}
@@ -2302,9 +2980,9 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
               <BellRing className="w-4 h-4 animate-bounce" />
             </div>
             <div>
-              <p className="font-semibold text-xs text-red-500">Enable Desktop Notifications!</p>
+              <p className="font-semibold text-xs text-red-500">{t('enable_notifications')}</p>
               <p className="text-neutral-400 text-[11px] mt-0.5">
-                Get notified instantly on your device when new movies or episodes are uploaded, even when you're not active on the app.
+                {t('enable_notifications_desc')}
               </p>
             </div>
           </div>
@@ -2313,7 +2991,7 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
               onClick={requestNotificationPermission}
               className="bg-red-650 hover:bg-red-750 text-white font-bold px-3 py-1.5 rounded-lg transition text-[11px] cursor-pointer shadow flex items-center gap-1"
             >
-              <Bell className="w-3.5 h-3.5" /> Enable Alerts
+              <Bell className="w-3.5 h-3.5" /> {t('enable_alerts')}
             </button>
             <button
               onClick={() => setNotificationPermissionStatus('dismissed')}
@@ -2534,429 +3212,1084 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
       {/* ---------------- 1. HOME SCREEN ---------------- */}
       {activeTab === 'home' && (
         <div className="space-y-6 animate-fade-in">
-          {/* Dynamic Global Announcement alert Notice Banner */}
-          {announcement.active && announcement.title && !isAnnouncementDismissed && (
-            <div className={`p-5 rounded-3xl border relative transition-all duration-300 ${
-              announcement.type === 'popup'
-                ? 'bg-gradient-to-r from-red-950/75 to-orange-950/75 border-red-500/35 text-white'
-                : 'bg-neutral-900 border-neutral-850 text-neutral-300'
-            }`}>
-              <button
-                onClick={() => setIsAnnouncementDismissed(true)}
-                className="absolute top-4 right-4 w-6 h-6 bg-black/40 hover:bg-black/60 rounded-full flex items-center justify-center text-white text-xs cursor-pointer transition"
-                title="Dismiss Alert"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-
-              <div className="flex items-start gap-3.5 pr-6">
-                <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-white shrink-0 ${
-                  announcement.type === 'popup' ? 'bg-red-650' : 'bg-neutral-800'
-                }`}>
-                  <Bell className="w-5 h-5 animate-bounce" />
-                </div>
-                <div className="space-y-1">
-                  <h3 className="font-extrabold text-sm text-white flex items-center gap-2">
-                    {announcement.title}
-                  </h3>
-                  <p className="text-xs leading-relaxed opacity-90">{announcement.message}</p>
-                  {announcement.actionUrl && (
-                    <div className="pt-2">
-                      <a
-                        href={announcement.actionUrl}
-                        target="_blank"
-                        referrerPolicy="no-referrer"
-                        className={`inline-flex items-center gap-1.5 h-8 px-4 rounded-lg font-black text-[11px] uppercase tracking-wider transition ${
-                          announcement.type === 'popup' 
-                            ? 'bg-white text-red-700 hover:bg-neutral-100' 
-                            : 'bg-red-650 text-white hover:bg-red-600'
-                        }`}
-                      >
-                        Learn More <ChevronRight className="w-3.5 h-3.5" />
-                      </a>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-          )}
-
+          
           {/* Featured Hero Slides */}
           {featuredMedia.length > 0 && activeSlideItem && (
-            <div
-              onClick={() => triggerMediaDetails(activeSlideItem)}
-              className="relative w-full aspect-video md:max-h-[360px] bg-neutral-900 overflow-hidden cursor-pointer"
-            >
-              <img
-                src={activeSlideItem.backdrop || activeSlideItem.poster}
-                alt={activeSlideItem.title}
-                className="w-full h-full object-cover opacity-85 hover:opacity-100 transition duration-500"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black via-black/15 to-transparent" />
-              
-              <div className="absolute bottom-4 left-4 right-4 z-10 space-y-2">
-                <h1 className="text-lg md:text-2xl font-black text-white drop-shadow">{activeSlideItem.title}</h1>
-                <div className="flex items-center gap-3 text-xs text-neutral-300 drop-shadow">
-                  <span className="font-bold flex items-center gap-1 text-amber-400">
-                    <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                    {activeSlideItem.rating || 'N/A'}
-                  </span>
-                  <span>{activeSlideItem.year}</span>
-                  <span className="bg-neutral-850 px-2 py-0.5 rounded text-[10px] uppercase font-bold text-neutral-400">
-                    {activeSlideItem.language}
-                  </span>
-                  {activeSlideItem.access === 'vip' && (
-                    <span className="bg-gradient-to-r from-amber-500 to-orange-500 text-white text-[9px] px-2 py-0.5 rounded font-black flex items-center gap-0.5 shadow-md shadow-orange-950/20">
-                      <Crown className="w-2.5 h-2.5" /> VIP
-                    </span>
-                  )}
+            <div className="px-4">
+              <div
+                onClick={() => triggerMediaDetails(activeSlideItem)}
+                className="relative w-full aspect-video md:max-h-[360px] bg-neutral-900 overflow-hidden cursor-pointer rounded-3xl border border-neutral-850 shadow-xl"
+              >
+                <img
+                  src={activeSlideItem.backdrop || activeSlideItem.poster}
+                  alt={activeSlideItem.title}
+                  className="w-full h-full object-cover opacity-85 hover:opacity-100 transition duration-500"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent" />
+                
+                {/* Slide Number / Index */}
+                <div className="absolute top-4 left-4 bg-black/60 backdrop-blur-xs px-3 py-1 rounded-full text-xs font-mono font-bold text-white">
+                  0{currentSlide + 1}
+                </div>
+
+                <div className="absolute bottom-4 left-4 right-4 z-10 space-y-3">
+                  <div className="space-y-1">
+                    <h1 className="text-xl md:text-3xl font-black text-white drop-shadow-md tracking-tight uppercase">
+                      {activeSlideItem.title}
+                    </h1>
+                    <div className="flex flex-wrap items-center gap-2 text-[11px] text-neutral-300 drop-shadow">
+                      <span className="bg-neutral-950/60 backdrop-blur-xs px-2 py-0.5 rounded text-neutral-300 font-bold">
+                        { 'seasons' in activeSlideItem ? 'Series' : 'Movies' }
+                      </span>
+                      <span className="font-bold flex items-center gap-0.5 text-amber-400 bg-neutral-950/60 backdrop-blur-xs px-2 py-0.5 rounded">
+                        <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+                        {activeSlideItem.rating || 'N/A'}
+                      </span>
+                      <span className="bg-neutral-950/60 backdrop-blur-xs px-2 py-0.5 rounded">
+                        {activeSlideItem.year}
+                      </span>
+                      <span className="bg-neutral-950/60 backdrop-blur-xs px-2 py-0.5 rounded uppercase font-bold text-neutral-400">
+                        {activeSlideItem.language || 'IN'}
+                      </span>
+                      {activeSlideItem.access === 'vip' && (
+                        <span className="bg-gradient-to-r from-amber-500 to-orange-500 text-white text-[9px] px-2 py-0.5 rounded font-black flex items-center gap-0.5 shadow">
+                          <Crown className="w-2.5 h-2.5" /> VIP
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Hero Action Buttons matching Image 2 */}
+                  <div className="flex items-center gap-2.5 pt-1" onClick={(e) => e.stopPropagation()}>
+                    <button
+                      onClick={() => evaluateAccessAndLaunchDownload(activeSlideItem)}
+                      className="h-9 px-5 bg-white text-black hover:bg-neutral-200 font-extrabold text-xs rounded-full flex items-center gap-1.5 cursor-pointer shadow transition animate-pulse"
+                    >
+                      <Play className="w-3.5 h-3.5 fill-black text-black" /> Play
+                    </button>
+                    <button
+                      onClick={() => triggerMediaDetails(activeSlideItem)}
+                      className="h-9 px-4 bg-black/60 hover:bg-black/80 text-white font-extrabold text-xs rounded-full flex items-center gap-1.5 cursor-pointer border border-neutral-800 backdrop-blur-xs shadow transition"
+                    >
+                      <Info className="w-3.5 h-3.5" /> Info
+                    </button>
+                  </div>
                 </div>
               </div>
 
-              {/* Slider Dots indicators */}
-              <div className="absolute bottom-4 right-4 flex gap-1.5">
+              {/* Centered Dots Indicators underneath hero slide */}
+              <div className="flex justify-center items-center gap-1.5 mt-3">
                 {featuredMedia.map((_, i) => (
                   <div
                     key={i}
-                    className={`h-2 rounded-full transition-all duration-300 ${i === currentSlide ? 'w-5 bg-red-650' : 'w-2 bg-neutral-600/50'}`}
+                    onClick={() => setCurrentSlide(i)}
+                    className={`h-1.5 rounded-full cursor-pointer transition-all duration-300 ${
+                      i === currentSlide ? 'w-6 bg-red-600' : 'w-1.5 bg-neutral-700 hover:bg-neutral-500'
+                    }`}
                   />
                 ))}
               </div>
             </div>
           )}
 
-          {/* Dynamic Category Scrolling Rows (Combined Movies and Serials) */}
-          <div className="space-y-6">
-            {categoriesList.map((cat) => {
-              const catMovies = moviesList.filter((m) => m.category === cat.name);
-              const catSerials = serialsList.filter((s) => s.category === cat.name);
-              const combinedList = [...catMovies, ...catSerials].sort((a, b) => b.createdAt - a.createdAt);
+          {/* 🎬 New Movie Added Announcement Ticker Banner */}
+          {(() => {
+            const latestMedia = getLatestMedia();
+            if (!latestMedia) return null;
 
-              if (combinedList.length === 0) return null;
-
-              return (
-                <div key={cat.id} className="space-y-3">
-                  <div className="px-4 flex items-center justify-between">
-                    <h2 className="font-extrabold text-sm md:text-base flex items-center gap-1.5">
-                      <span className="w-1.5 h-5 bg-red-650 rounded-full" />
-                      {cat.name}
-                    </h2>
+            return (
+              <div className="px-4">
+                <div
+                  onClick={() => triggerMediaDetails(latestMedia)}
+                  className="p-3 bg-neutral-900 border border-neutral-850 hover:border-red-600/30 rounded-2xl flex items-center justify-between text-xs text-white cursor-pointer hover:bg-neutral-900/80 transition duration-300 shadow"
+                >
+                  <div className="flex items-center gap-2 truncate">
+                    <span className="flex-shrink-0 animate-bounce text-sm">🎬</span>
+                    <span className="font-extrabold text-red-500">New Movie Added! 🍿:</span>
+                    <span className="truncate text-neutral-200 font-medium">{latestMedia.title} is now available. Watch now</span>
                   </div>
+                  <ChevronRight className="w-4 h-4 text-neutral-400 shrink-0" />
+                </div>
+              </div>
+            );
+          })()}
 
-                  <div className="flex gap-4 overflow-x-auto px-4 pb-2 scroll-smooth no-scrollbar select-none">
-                    {combinedList.map((item) => (
+          {/* Category Filters row matching Image 2 */}
+          <div className="px-4 flex gap-2 overflow-x-auto no-scrollbar pb-1 select-none">
+            {['All', 'Hollywood', 'Bollywood', 'South India', '18+'].map((cat) => (
+              <button
+                key={cat}
+                onClick={() => setHomeFilter(cat)}
+                className={`px-4 py-1.5 text-xs rounded-full font-extrabold shrink-0 cursor-pointer transition-all duration-300 ${
+                  homeFilter === cat
+                    ? 'bg-red-600 text-white shadow shadow-red-950/20'
+                    : 'bg-neutral-900 hover:bg-neutral-850 border border-neutral-850 text-neutral-400'
+                }`}
+              >
+                {cat}
+              </button>
+            ))}
+          </div>
+
+          {/* Dynamic Filtered Items View */}
+          {homeFilter !== 'All' ? (
+            <div className="space-y-4 px-4 pb-12">
+              <h2 className="font-extrabold text-sm flex items-center gap-1.5 text-white">
+                <span className="w-1.5 h-4 bg-red-600 rounded-full" />
+                {homeFilter} Catalog
+              </h2>
+
+              {(() => {
+                const filteredMovies = moviesList.filter(m => m.category?.toLowerCase() === homeFilter.toLowerCase());
+                const filteredSerials = serialsList.filter(s => s.category?.toLowerCase() === homeFilter.toLowerCase());
+                const filteredList = [...filteredMovies, ...filteredSerials];
+
+                if (filteredList.length === 0) {
+                  return (
+                    <div className="py-16 text-center text-neutral-500 space-y-1.5">
+                      <Film className="w-10 h-10 mx-auto opacity-30" />
+                      <p className="text-xs">No media published under {homeFilter} yet.</p>
+                    </div>
+                  );
+                }
+
+                return (
+                  <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-3.5">
+                    {filteredList.map((item) => (
+                      <div
+                        key={item.id}
+                        onClick={() => triggerMediaDetails(item)}
+                        className="cursor-pointer space-y-1.5 relative group"
+                      >
+                        <div className="aspect-[2/3] bg-neutral-950 border border-neutral-850 rounded-2xl overflow-hidden shadow relative">
+                          <img src={item.poster} className="w-full h-full object-cover group-hover:scale-105 transition duration-300" referrerPolicy="no-referrer" />
+                          <div className="absolute top-1.5 right-1.5 bg-black/75 backdrop-blur-xs px-1.5 py-0.5 rounded-md flex items-center gap-0.5 text-[8px] font-black text-amber-400 shadow">
+                            <Star className="w-2.5 h-2.5 fill-amber-400 text-amber-400" />
+                            <span>{item.rating || 'N/A'}</span>
+                          </div>
+                          {item.access === 'vip' && (
+                            <span className="absolute bottom-1.5 left-1.5 bg-gradient-to-r from-amber-500 to-orange-500 text-white text-[8px] px-1.5 py-0.5 rounded-md font-extrabold flex items-center gap-0.5 shadow">
+                              <Crown className="w-2 h-2" /> VIP
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-xs font-bold text-white line-clamp-1">{item.title}</div>
+                        <div className="text-[10px] text-neutral-500">{item.year}</div>
+                      </div>
+                    ))}
+                  </div>
+                );
+              })()}
+            </div>
+          ) : (
+            <>
+              {/* 🎬 RECENTLY ADDED (With customized stars & NEW badges matching Image 2) */}
+              <div className="space-y-3">
+                <div className="px-4">
+                  <h2 className="font-extrabold text-sm flex items-center gap-1.5 text-white">
+                    <span className="w-1.5 h-4.5 bg-red-600 rounded-full" />
+                    RECENTLY ADDED
+                  </h2>
+                </div>
+
+                <div className="flex gap-4 overflow-x-auto px-4 pb-2 scroll-smooth no-scrollbar select-none">
+                  {[...moviesList, ...serialsList]
+                    .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
+                    .slice(0, 6)
+                    .map((item) => (
                       <div
                         key={item.id}
                         onClick={() => triggerMediaDetails(item)}
                         className="w-28 md:w-34 flex-shrink-0 cursor-pointer relative"
                       >
-                        <div className="aspect-[2/3] bg-neutral-900 border border-neutral-800 rounded-2xl overflow-hidden shadow-md group relative">
-                          <img src={item.poster} className="w-full h-full object-cover group-hover:scale-105 transition" />
-                          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition" />
+                        <div className="aspect-[2/3] bg-neutral-900 border border-neutral-850 rounded-2xl overflow-hidden shadow-md group relative">
+                          <img src={item.poster} className="w-full h-full object-cover group-hover:scale-105 transition duration-300" referrerPolicy="no-referrer" />
+                          
+                          {/* Rating Top Right */}
+                          <div className="absolute top-1.5 right-1.5 bg-black/75 backdrop-blur-xs px-1.5 py-0.5 rounded-md flex items-center gap-0.5 text-[8.5px] font-black text-amber-400 shadow">
+                            <Star className="w-2.5 h-2.5 fill-amber-400 text-amber-400 animate-pulse" />
+                            <span>{item.rating || '0.0'}</span>
+                          </div>
+
+                          {/* Red NEW Badge Bottom Left */}
+                          <span className="absolute bottom-1.5 left-1.5 bg-red-600 text-white text-[8px] font-extrabold px-1.5 py-0.5 rounded-md shadow uppercase">
+                            NEW
+                          </span>
                         </div>
-                        <div className="mt-1.5 text-xs font-bold line-clamp-1">{item.title}</div>
+                        <div className="mt-1.5 text-xs font-bold text-white line-clamp-1">{item.title}</div>
                         <div className="text-[10px] text-neutral-500 mt-0.5 flex items-center gap-1.5">
-                          <span>{item.year || item.language}</span>
+                          <span>{item.year || '2026'}</span>
                           <span>•</span>
                           {'seasons' in item ? <Tv className="w-3 h-3 text-violet-500 inline-block" /> : <Film className="w-3 h-3 text-red-500 inline-block" />}
                         </div>
+                      </div>
+                    ))}
+                </div>
+              </div>
 
-                        {item.access === 'vip' && (
-                          <span className="absolute top-1.5 right-1.5 bg-gradient-to-r from-amber-500 to-orange-500 text-white text-[8px] px-1.5 py-0.5 rounded-md font-extrabold flex items-center gap-0.5 shadow">
+              {/* 🔥 TRENDING NOW */}
+              <div className="space-y-3">
+                <div className="px-4">
+                  <h2 className="font-extrabold text-sm flex items-center gap-1.5 text-white">
+                    <span className="w-1.5 h-4.5 bg-amber-500 rounded-full" />
+                    TRENDING NOW
+                  </h2>
+                </div>
+
+                <div className="flex gap-4 overflow-x-auto px-4 pb-2 scroll-smooth no-scrollbar select-none">
+                  {[...moviesList, ...serialsList]
+                    .sort((a, b) => Number(b.rating || 0) - Number(a.rating || 0))
+                    .slice(0, 6)
+                    .map((item) => (
+                      <div
+                        key={item.id}
+                        onClick={() => triggerMediaDetails(item)}
+                        className="w-28 md:w-34 flex-shrink-0 cursor-pointer relative"
+                      >
+                        <div className="aspect-[2/3] bg-neutral-900 border border-neutral-850 rounded-2xl overflow-hidden shadow-md group relative">
+                          <img src={item.poster} className="w-full h-full object-cover group-hover:scale-105 transition duration-300" referrerPolicy="no-referrer" />
+                          
+                          {/* Rating Top Right */}
+                          <div className="absolute top-1.5 right-1.5 bg-black/75 backdrop-blur-xs px-1.5 py-0.5 rounded-md flex items-center gap-0.5 text-[8.5px] font-black text-amber-400 shadow">
+                            <Star className="w-2.5 h-2.5 fill-amber-400 text-amber-400" />
+                            <span>{item.rating || '0.0'}</span>
+                          </div>
+
+                          {item.access === 'vip' && (
+                            <span className="absolute bottom-1.5 left-1.5 bg-gradient-to-r from-amber-500 to-orange-500 text-white text-[8px] px-1.5 py-0.5 rounded-md font-extrabold flex items-center gap-0.5 shadow">
+                              <Crown className="w-2 h-2" /> VIP
+                            </span>
+                          )}
+                        </div>
+                        <div className="mt-1.5 text-xs font-bold text-white line-clamp-1">{item.title}</div>
+                        <div className="text-[10px] text-neutral-500 mt-0.5 flex items-center gap-1.5">
+                          <span>{item.year || '2026'}</span>
+                          <span>•</span>
+                          {'seasons' in item ? <Tv className="w-3 h-3 text-violet-500 inline-block" /> : <Film className="w-3 h-3 text-red-500 inline-block" />}
+                        </div>
+                      </div>
+                    ))}
+                </div>
+              </div>
+
+              {/* Dynamic Category Scrolling Rows (Combined Movies and Serials) */}
+              <div className="space-y-6">
+                {categoriesList.map((cat) => {
+                  const catMovies = moviesList.filter((m) => m.category === cat.name);
+                  const catSerials = serialsList.filter((s) => s.category === cat.name);
+                  const combinedList = [...catMovies, ...catSerials].sort((a, b) => b.createdAt - a.createdAt);
+
+                  if (combinedList.length === 0) return null;
+
+                  return (
+                    <div key={cat.id} className="space-y-3">
+                      <div className="px-4 flex items-center justify-between">
+                        <h2 className="font-extrabold text-sm md:text-base flex items-center gap-1.5">
+                          <span className="w-1.5 h-5 bg-red-650 rounded-full" />
+                          {cat.name}
+                        </h2>
+                      </div>
+
+                      <div className="flex gap-4 overflow-x-auto px-4 pb-2 scroll-smooth no-scrollbar select-none">
+                        {combinedList.map((item) => (
+                          <div
+                            key={item.id}
+                            onClick={() => triggerMediaDetails(item)}
+                            className="w-28 md:w-34 flex-shrink-0 cursor-pointer relative"
+                          >
+                            <div className="aspect-[2/3] bg-neutral-900 border border-neutral-800 rounded-2xl overflow-hidden shadow-md group relative">
+                              <img src={item.poster} className="w-full h-full object-cover group-hover:scale-105 transition duration-300" referrerPolicy="no-referrer" />
+                              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition" />
+                            </div>
+                            <div className="mt-1.5 text-xs font-bold text-white line-clamp-1">{item.title}</div>
+                            <div className="text-[10px] text-neutral-500 mt-0.5 flex items-center gap-1.5">
+                              <span>{item.year || item.language}</span>
+                              <span>•</span>
+                              {'seasons' in item ? <Tv className="w-3 h-3 text-violet-500 inline-block" /> : <Film className="w-3 h-3 text-red-500 inline-block" />}
+                            </div>
+
+                            {item.access === 'vip' && (
+                              <span className="absolute top-1.5 right-1.5 bg-gradient-to-r from-amber-500 to-orange-500 text-white text-[8px] px-1.5 py-0.5 rounded-md font-extrabold flex items-center gap-0.5 shadow">
+                                <Crown className="w-2 h-2" /> VIP
+                              </span>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* All Movies Grid */}
+              <div className="space-y-3 px-4">
+                <h2 className="font-extrabold text-sm md:text-base flex items-center gap-1.5">
+                  <span className="w-1.5 h-5 bg-red-650 rounded-full" />
+                  All Movies Catalog
+                </h2>
+
+                {moviesList.length === 0 ? (
+                  <div className="py-12 text-center text-neutral-500">
+                    <Film className="w-10 h-10 mx-auto opacity-30 mb-2" />
+                    <p className="text-xs">No movies yet configured in DB.</p>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-3.5">
+                    {moviesList.map((movie) => (
+                      <div
+                        key={movie.id}
+                        onClick={() => triggerMediaDetails(movie)}
+                        className="cursor-pointer space-y-1.5 relative group"
+                      >
+                        <div className="aspect-[2/3] bg-neutral-950 border border-neutral-800 rounded-2xl overflow-hidden shadow">
+                          <img src={movie.poster} className="w-full h-full object-cover group-hover:scale-105 transition duration-300" referrerPolicy="no-referrer" />
+                        </div>
+                        <div className="text-xs font-bold text-white line-clamp-1">{movie.title}</div>
+                        <div className="text-[10px] text-neutral-500">{movie.year} • {movie.language}</div>
+
+                        {movie.access === 'vip' && (
+                          <span className="absolute top-1.5 right-1.5 bg-gradient-to-r from-amber-500 to-orange-500 text-white text-[8px] px-1.5 py-0.5 rounded-md font-black flex items-center gap-0.5">
                             <Crown className="w-2 h-2" /> VIP
                           </span>
                         )}
                       </div>
                     ))}
                   </div>
-                </div>
-              );
-            })}
-          </div>
-
-          {/* All Movies Grid */}
-          <div className="space-y-3 px-4">
-            <h2 className="font-extrabold text-sm md:text-base flex items-center gap-1.5">
-              <span className="w-1.5 h-5 bg-red-650 rounded-full" />
-              All Movies Catalog
-            </h2>
-
-            {moviesList.length === 0 ? (
-              <div className="py-12 text-center text-neutral-500">
-                <Film className="w-10 h-10 mx-auto opacity-30 mb-2" />
-                <p className="text-xs">No movies yet configured in DB.</p>
+                )}
               </div>
-            ) : (
-              <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-3.5">
-                {moviesList.map((movie) => (
-                  <div
-                    key={movie.id}
-                    onClick={() => triggerMediaDetails(movie)}
-                    className="cursor-pointer space-y-1.5 relative group"
-                  >
-                    <div className="aspect-[2/3] bg-neutral-950 border border-neutral-800 rounded-2xl overflow-hidden shadow">
-                      <img src={movie.poster} className="w-full h-full object-cover group-hover:scale-105 transition" />
-                    </div>
-                    <div className="text-xs font-bold line-clamp-1">{movie.title}</div>
-                    <div className="text-[10px] text-neutral-500">{movie.year} • {movie.language}</div>
 
-                    {movie.access === 'vip' && (
-                      <span className="absolute top-1.5 right-1.5 bg-gradient-to-r from-amber-500 to-orange-500 text-white text-[8px] px-1.5 py-0.5 rounded-md font-black flex items-center gap-0.5">
-                        <Crown className="w-2 h-2" /> VIP
-                      </span>
-                    )}
+              {/* All TV Serials Grid */}
+              <div className="space-y-3 px-4 pb-12">
+                <h2 className="font-extrabold text-sm md:text-base flex items-center gap-1.5">
+                  <span className="w-1.5 h-5 bg-violet-650 rounded-full" />
+                  All TV Serials
+                </h2>
+
+                {serialsList.length === 0 ? (
+                  <div className="py-12 text-center text-neutral-500">
+                    <Tv className="w-10 h-10 mx-auto opacity-30 mb-2" />
+                    <p className="text-xs">No TV serials yet configured in DB.</p>
                   </div>
-                ))}
-              </div>
-            )}
-          </div>
+                ) : (
+                  <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-3.5">
+                    {serialsList.map((serial) => (
+                      <div
+                        key={serial.id}
+                        onClick={() => triggerMediaDetails(serial)}
+                        className="cursor-pointer space-y-1.5 relative group"
+                      >
+                        <div className="aspect-[2/3] bg-neutral-950 border border-neutral-800 rounded-2xl overflow-hidden shadow">
+                          <img src={serial.poster} className="w-full h-full object-cover group-hover:scale-105 transition duration-300" referrerPolicy="no-referrer" />
+                        </div>
+                        <div className="text-xs font-bold text-white line-clamp-1">{serial.title}</div>
+                        <div className="text-[10px] text-neutral-500">{serial.year} • S{(serial.seasons || []).length} Seasons</div>
 
-          {/* All TV Serials Grid */}
-          <div className="space-y-3 px-4 pb-12">
-            <h2 className="font-extrabold text-sm md:text-base flex items-center gap-1.5">
-              <span className="w-1.5 h-5 bg-violet-650 rounded-full" />
-              All TV Serials
-            </h2>
-
-            {serialsList.length === 0 ? (
-              <div className="py-12 text-center text-neutral-500">
-                <Tv className="w-10 h-10 mx-auto opacity-30 mb-2" />
-                <p className="text-xs">No TV serials yet configured in DB.</p>
-              </div>
-            ) : (
-              <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-3.5">
-                {serialsList.map((serial) => (
-                  <div
-                    key={serial.id}
-                    onClick={() => triggerMediaDetails(serial)}
-                    className="cursor-pointer space-y-1.5 relative group"
-                  >
-                    <div className="aspect-[2/3] bg-neutral-950 border border-neutral-800 rounded-2xl overflow-hidden shadow">
-                      <img src={serial.poster} className="w-full h-full object-cover group-hover:scale-105 transition" />
-                    </div>
-                    <div className="text-xs font-bold line-clamp-1">{serial.title}</div>
-                    <div className="text-[10px] text-neutral-500">{serial.year} • S{(serial.seasons || []).length} Seasons</div>
-
-                    {serial.access === 'vip' && (
-                      <span className="absolute top-1.5 right-1.5 bg-gradient-to-r from-amber-500 to-orange-500 text-white text-[8px] px-1.5 py-0.5 rounded-md font-black flex items-center gap-0.5">
-                        <Crown className="w-2 h-2" /> VIP
-                      </span>
-                    )}
+                        {serial.access === 'vip' && (
+                          <span className="absolute top-1.5 right-1.5 bg-gradient-to-r from-amber-500 to-orange-500 text-white text-[8px] px-1.5 py-0.5 rounded-md font-black flex items-center gap-0.5">
+                            <Crown className="w-2 h-2" /> VIP
+                          </span>
+                        )}
+                      </div>
+                    ))}
                   </div>
-                ))}
+                )}
               </div>
-            )}
-          </div>
+            </>
+          )}
 
         </div>
       )}
 
-
-      {/* ---------------- 2. SETTINGS SCREEN ---------------- */}
-      {activeTab === 'settings' && (
-        <div className="max-w-2xl mx-auto p-4 space-y-6">
+                 {/* ---------------- 2. DOWNLOADS SCREEN ---------------- */}
+      {activeTab === 'downloads' && (
+        <div className="max-w-md mx-auto p-4 space-y-6 animate-fade-in">
           <div className="space-y-1">
-            <h1 className="text-xl font-extrabold tracking-tight">Ecosystem Settings</h1>
-            <p className="text-xs text-neutral-400">Configure visual themes and account constraints</p>
+            <h1 className="text-xl font-black tracking-tight text-white flex items-center gap-2">
+              <Download className="w-5.5 h-5.5 text-red-500" />
+              OFFLINE DOWNLOADS
+            </h1>
+            <p className="text-[10px] text-neutral-400 font-medium uppercase tracking-wider">Your saved offline video cache</p>
           </div>
 
-          {/* Theme card */}
-          <div className={`border rounded-2xl p-4 space-y-4 ${isDarkMode ? 'bg-neutral-900/40 border-neutral-850' : 'bg-white border-neutral-250 shadow-sm'}`}>
-            <h3 className="text-xs font-bold uppercase tracking-wider text-neutral-400 pb-1 border-b border-neutral-850/10">Appearance</h3>
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${isDarkMode ? 'bg-indigo-650/10 text-indigo-400' : 'bg-indigo-50 text-indigo-600'}`}>
-                  {isDarkMode ? <Moon className="w-5 h-5" /> : <Sun className="w-5 h-5" />}
-                </div>
-                <div>
-                  <div className="font-bold text-sm">Dark Theme Mode</div>
-                  <div className="text-[11px] text-neutral-500">Render night ambient color grades</div>
-                </div>
+          {downloadTasks.length === 0 ? (
+            <div className="py-24 text-center text-neutral-600 space-y-4">
+              <div className="w-16 h-16 bg-neutral-900 rounded-full flex items-center justify-center mx-auto border border-neutral-850">
+                <Download className="w-7 h-7 text-neutral-500 opacity-30" />
+              </div>
+              <div className="space-y-1">
+                <p className="text-sm font-extrabold text-white">Your offline list is empty</p>
+                <p className="text-xs text-neutral-500 max-w-xs mx-auto leading-relaxed">
+                  Go to the Home tab, pick a video, click play, and select a stream quality to save it for offline playback!
+                </p>
               </div>
               <button
-                onClick={handleToggleTheme}
-                className="w-13 h-7 bg-neutral-950 border border-neutral-800 rounded-full p-1 relative transition flex items-center cursor-pointer"
+                onClick={() => setActiveTab('home')}
+                className="px-5 h-9 bg-red-600 hover:bg-red-500 text-white font-extrabold text-xs rounded-xl cursor-pointer transition"
               >
-                <div className={`w-5 h-5 rounded-full bg-red-600 shadow transition-all ${isDarkMode ? 'translate-x-6' : 'translate-x-0'}`} />
+                Explore Catalog
               </button>
             </div>
-          </div>
+          ) : (
+            <div className="space-y-3.5">
+              {downloadTasks.map((task: any) => (
+                <div
+                  key={task.id}
+                  className="p-3 rounded-2xl bg-neutral-900 border border-neutral-850 flex items-center gap-3.5"
+                >
+                  <img src={task.poster} className="w-12 h-18 object-cover rounded-xl shrink-0" referrerPolicy="no-referrer" />
+                  
+                  <div className="flex-1 min-w-0 space-y-1.5">
+                    <div>
+                      <div className="font-extrabold text-xs text-white truncate">{task.title}</div>
+                      <div className="text-[9.5px] text-neutral-400 font-bold mt-0.5 flex items-center gap-1.5 uppercase">
+                        <span className="bg-neutral-800 px-1.5 py-0.5 rounded text-[8.5px] text-neutral-300 font-black">{task.quality}</span>
+                        <span>•</span>
+                        <span>{task.size}</span>
+                      </div>
+                    </div>
 
-          {/* Security App Lock */}
-          <div className={`border rounded-2xl p-4 space-y-4 ${isDarkMode ? 'bg-neutral-900/40 border-neutral-850' : 'bg-white border-neutral-250 shadow-sm'}`}>
-            <h3 className="text-xs font-bold uppercase tracking-wider text-neutral-400 pb-1 border-b border-neutral-850/10">Security Guard</h3>
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${appLockPin ? 'bg-red-650/10 text-red-500' : 'bg-neutral-850 text-neutral-500'}`}>
-                  <Lock className="w-5 h-5" />
-                </div>
-                <div>
-                  <div className="font-bold text-sm">PIN Authentication Gate</div>
-                  <div className="text-[11px] text-neutral-500">Require 4-digit PIN lock on launcher</div>
-                </div>
-              </div>
-              <button
-                onClick={handleToggleAppLock}
-                className={`text-[10px] font-bold px-3 py-1.5 rounded-lg border cursor-pointer transition ${
-                  appLockPin
-                    ? 'border-emerald-500 bg-emerald-500/10 text-emerald-500'
-                    : 'border-neutral-800 bg-neutral-950 text-neutral-400'
-                }`}
-              >
-                {appLockPin ? 'ACTIVE' : 'INACTIVE'}
-              </button>
-            </div>
-          </div>
+                    {task.status === 'downloading' ? (
+                      <div className="space-y-1">
+                        <div className="flex justify-between text-[9px] font-mono text-neutral-400">
+                          <span>Downloading ({task.progress}%)</span>
+                          <span>{task.speed || '0.0 MB/s'}</span>
+                        </div>
+                        <div className="w-full h-1 bg-neutral-800 rounded-full overflow-hidden">
+                          <div
+                            className="h-full bg-red-600 transition-all duration-300"
+                            style={{ width: `${task.progress}%` }}
+                          />
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="flex items-center gap-1.5 text-[9px] font-black text-emerald-400 uppercase">
+                        <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                        <span>Ready Offline</span>
+                      </div>
+                    )}
+                  </div>
 
-          {/* Policies & Dev info */}
-          <div className={`border rounded-2xl p-4 space-y-4.5 ${isDarkMode ? 'bg-neutral-900/40 border-neutral-850' : 'bg-white border-neutral-250 shadow-sm'}`}>
-            <h3 className="text-xs font-bold uppercase tracking-wider text-neutral-400 pb-1 border-b border-neutral-850/10">Information</h3>
-            
-            <div
-              onClick={() => setShowPolicyPage(true)}
-              className="flex items-center justify-between cursor-pointer group"
-            >
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 bg-emerald-500/10 text-emerald-500 rounded-xl flex items-center justify-center">
-                  <Shield className="w-5 h-5" />
-                </div>
-                <div>
-                  <div className="font-bold text-sm">Privacy Policy</div>
-                  <div className="text-[11px] text-neutral-500">Review security integrity commitments</div>
-                </div>
-              </div>
-              <ChevronRight className="w-4 h-4 text-neutral-400 group-hover:translate-x-0.5 transition" />
-            </div>
+                  {/* Actions on the task card */}
+                  <div className="flex flex-col gap-2">
+                    {task.status === 'completed' ? (
+                      <button
+                        onClick={() => triggerPlayMediaLink(task.title + ` [${task.quality}]`, task.playUrl, task.subtitles, { id: task.mediaId, type: 'movie', title: task.title })}
+                        className="w-8.5 h-8.5 bg-red-600 hover:bg-red-500 text-white rounded-full flex items-center justify-center shadow cursor-pointer hover:scale-105 active:scale-95 transition"
+                        title="Play Offline Video"
+                      >
+                        <Play className="w-3.5 h-3.5 ml-0.5 fill-white text-white" />
+                      </button>
+                    ) : (
+                      <div className="w-8.5 h-8.5 bg-neutral-800 text-neutral-400 rounded-full flex items-center justify-center animate-spin">
+                        <div className="w-3 h-3 border-2 border-red-600 border-t-transparent rounded-full" />
+                      </div>
+                    )}
 
-            {/* Developer Card (Mandated Telegram Link preserved exact!) */}
-            <div
-              onClick={() => window.open(ownerLinks.telegramChannel || 'https://t.me/MovieTubeFreee', '_blank')}
-              className="flex items-center justify-between cursor-pointer group pt-1"
-            >
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 bg-neutral-950 border border-neutral-800 text-white rounded-xl flex items-center justify-center">
-                  <span className="font-black text-sm italic">MT</span>
+                    <button
+                      onClick={() => {
+                        setDownloadTasks((prev: any) => prev.filter((t: any) => t.id !== task.id));
+                        showToast(`Deleted ${task.title} from offline cache.`, 'success');
+                      }}
+                      className="w-8.5 h-8.5 bg-neutral-800/60 hover:bg-neutral-800 text-neutral-400 hover:text-red-500 rounded-full flex items-center justify-center cursor-pointer transition"
+                      title="Delete Video"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 </div>
-                <div>
-                  <div className="font-bold text-sm">Developer Channel</div>
-                  <div className="text-[11px] text-neutral-500">{ownerLinks.telegramChannel || 'https://t.me/MovieTubeFreee'}</div>
-                </div>
-              </div>
-              <MessageCircle className="w-4.5 h-4.5 text-blue-500" />
+              ))}
             </div>
-          </div>
+          )}
         </div>
       )}
 
 
-      {/* ---------------- 3. PROFILE SCREEN ---------------- */}
-      {activeTab === 'profile' && (
-        <div className="max-w-md mx-auto p-4 space-y-6">
-          <div className={`border rounded-3xl p-6 text-center space-y-4 shadow ${isDarkMode ? 'bg-neutral-900/40 border-neutral-800' : 'bg-white border-neutral-200'}`}>
-            <div className="relative w-20 h-20 mx-auto rounded-full bg-neutral-950 border-2 border-red-600/30 flex items-center justify-center text-neutral-400">
-              {currentUser?.profileImage ? (
-                <img src={currentUser.profileImage} className="w-full h-full rounded-full object-cover" />
-              ) : (
-                <UserIcon className="w-7 h-7" />
-              )}
-            </div>
-
-            <div className="space-y-1">
-              <h2 className="text-xl font-extrabold tracking-tight">{currentUser?.name || 'Guest User'}</h2>
-              <p className="text-xs text-neutral-400">{currentUser?.email || 'Standalone Sandbox Access'}</p>
-            </div>
-
-            <div className="pt-2 flex justify-center">
-              {currentUser?.isVip && currentUser.vipExpiry && currentUser.vipExpiry > Date.now() ? (
-                <span className="inline-flex items-center gap-1.5 bg-gradient-to-r from-amber-500 to-orange-600 text-white text-xs px-4 py-1.5 rounded-full font-bold shadow-md shadow-orange-950/20 animate-pulse">
-                  <Crown className="w-4 h-4" /> VIP PREMIUM ACTIVE
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1 px-4 py-1.5 bg-neutral-950 border border-neutral-800 text-neutral-400 text-xs rounded-full font-bold tracking-wide uppercase">
-                  FREE TIERS PLAN
-                </span>
-              )}
-            </div>
+      {/* ---------------- 3. SEARCH SCREEN ---------------- */}
+      {activeTab === 'search' && (
+        <div className="max-w-2xl mx-auto p-4 space-y-6 animate-fade-in">
+          <div className="space-y-1">
+            <h1 className="text-xl font-black tracking-tight text-white flex items-center gap-2">
+              <Search className="w-5.5 h-5.5 text-red-500" />
+              CATALOG SEARCH
+            </h1>
+            <p className="text-[10px] text-neutral-400 font-medium uppercase tracking-wider">Search across movies, series, and categories</p>
           </div>
 
-          {/* VIP Days Stat */}
-          {currentUser?.isVip && currentUser.vipExpiry && currentUser.vipExpiry > Date.now() && (
-            <div className="grid grid-cols-2 gap-3.5">
-              <div className="p-4 rounded-2xl bg-neutral-900/40 border border-neutral-800 text-center">
-                <div className="text-2xl font-black text-amber-500">
-                  {Math.max(0, Math.ceil((currentUser.vipExpiry - Date.now()) / (1000 * 60 * 60 * 24)))}
+          {/* Styled search input block */}
+          <div className="relative">
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search movies, series, categories, actors..."
+              className="w-full h-12 pl-11 pr-11 bg-neutral-900 border border-neutral-850 hover:border-neutral-805 focus:border-red-600/55 text-white placeholder-neutral-500 text-xs rounded-2xl focus:outline-none transition-all shadow"
+            />
+            <Search className="absolute left-4 top-4 w-4.5 h-4.5 text-neutral-500" />
+            {searchQuery && (
+              <button
+                onClick={() => setSearchQuery('')}
+                className="absolute right-4 top-3.5 w-5 h-5 bg-neutral-850 hover:bg-neutral-800 text-neutral-400 rounded-full flex items-center justify-center cursor-pointer"
+              >
+                <X className="w-3 h-3" />
+              </button>
+            )}
+          </div>
+
+          {/* Results/Recent sections */}
+          {!searchQuery.trim() ? (
+            <div className="space-y-6">
+              {/* Recent searches history tags */}
+              {recentSearchQueries.length > 0 && (
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between text-xs font-extrabold uppercase tracking-wider text-neutral-400">
+                    <span>Recent Searches</span>
+                    <button
+                      onClick={clearRecentQueries}
+                      className="text-[10px] text-red-500 hover:underline cursor-pointer font-bold"
+                    >
+                      Clear All
+                    </button>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {recentSearchQueries.map((q, idx) => (
+                      <span
+                        key={idx}
+                        onClick={() => setSearchQuery(q)}
+                        className="px-3 py-1.5 bg-neutral-900 border border-neutral-850 hover:border-neutral-805 text-xs text-neutral-300 rounded-xl cursor-pointer transition duration-205"
+                      >
+                        {q}
+                      </span>
+                    ))}
+                  </div>
                 </div>
-                <div className="text-[10px] text-neutral-500 font-semibold uppercase tracking-wider mt-1">Days Remaining</div>
-              </div>
-              <div className="p-4 rounded-2xl bg-neutral-900/40 border border-neutral-800 text-center">
-                <div className="text-2xl font-black text-rose-500 truncate px-1">
-                  {currentUser.vipPlan || 'VIP Pass'}
+              )}
+
+              {/* Clicked movies history list */}
+              {recentMovies.length > 0 && (
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between text-xs font-extrabold uppercase tracking-wider text-neutral-400">
+                    <span>Recently Opened Items</span>
+                    <button
+                      onClick={clearRecentMovies}
+                      className="text-[10px] text-red-500 hover:underline cursor-pointer font-bold"
+                    >
+                      Clear All
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {recentMovies.slice(0, 4).map((item) => (
+                      <div
+                        key={item.id}
+                        onClick={() => triggerMediaDetails(item)}
+                        className="p-2.5 rounded-2xl bg-neutral-900 border border-neutral-850 flex items-center gap-3 cursor-pointer hover:border-neutral-805 transition relative group"
+                      >
+                        <img src={item.poster} className="w-10 h-15 object-cover rounded-xl shrink-0" referrerPolicy="no-referrer" />
+                        <div className="flex-1 min-w-0">
+                          <div className="font-extrabold text-xs text-white truncate">{item.title}</div>
+                          <div className="text-[10px] text-neutral-500 mt-1">{item.year} • {item.category}</div>
+                        </div>
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            removeRecentMovie(item.id);
+                          }}
+                          className="p-1 text-neutral-500 hover:text-red-500 cursor-pointer"
+                          title="Remove from history"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
                 </div>
-                <div className="text-[10px] text-neutral-500 font-semibold uppercase tracking-wider mt-1">Program tier</div>
+              )}
+
+              {recentSearchQueries.length === 0 && recentMovies.length === 0 && (
+                <div className="py-20 text-center text-neutral-600 space-y-2">
+                  <Search className="w-12 h-12 mx-auto opacity-30 text-neutral-500" />
+                  <p className="text-sm font-extrabold text-white">Find your next favorite show</p>
+                  <p className="text-xs text-neutral-500 max-w-xs mx-auto leading-relaxed">
+                    Search by typing above or tapping categories to discover movies and serials instantaneously.
+                  </p>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="space-y-4">
+              <h2 className="font-extrabold text-xs uppercase tracking-wider text-neutral-400">
+                Search Results ({getSearchResults().length})
+              </h2>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {getSearchResults().map((item) => (
+                  <div
+                    key={item.id}
+                    onClick={() => {
+                      if (searchQuery.trim()) {
+                        addRecentSearchQuery(searchQuery.trim());
+                      }
+                      addRecentMovie(item);
+                      triggerMediaDetails(item);
+                    }}
+                    className="flex items-center gap-3.5 p-3 bg-neutral-900/80 border border-neutral-850 rounded-2xl cursor-pointer hover:border-neutral-805 active:scale-98 transition"
+                  >
+                    <img src={item.poster} className="w-11 h-16 object-cover rounded-xl border border-neutral-850 shrink-0" referrerPolicy="no-referrer" />
+                    <div className="flex-1 min-w-0">
+                      <div className="font-extrabold text-xs text-white truncate">{item.title}</div>
+                      <div className="text-[10px] text-neutral-500 mt-1 flex items-center gap-1.5">
+                        <span>{item.year}</span>
+                        <span>•</span>
+                        <span className="capitalize">{item.category}</span>
+                      </div>
+                    </div>
+                    {item.access === 'vip' && (
+                      <span className="bg-gradient-to-r from-amber-500 to-orange-600 text-white text-[8px] px-1.5 py-0.5 rounded-md font-black flex items-center gap-0.5 shrink-0">
+                        <Crown className="w-2.5 h-2.5" /> VIP
+                      </span>
+                    )}
+                  </div>
+                ))}
+
+                {getSearchResults().length === 0 && (
+                  <div className="col-span-full py-16 text-center text-neutral-500 space-y-1.5">
+                    <Film className="w-12 h-12 mx-auto opacity-30" />
+                    <p className="text-xs">No matches found for "{searchQuery}"</p>
+                  </div>
+                )}
               </div>
             </div>
           )}
+        </div>
+      )}
 
-          {/* Navigation/Action items list */}
+
+      {/* ---------------- 3. SETTINGS SCREEN ---------------- */}
+      {activeTab === 'settings' && (
+        <div className="max-w-md mx-auto p-4 space-y-6 animate-fade-in font-sans">
+          
+          {/* Settings Title Header */}
+          <div className="p-5.5 rounded-3xl bg-neutral-900 border border-neutral-850 space-y-4 shadow-xl flex items-center gap-4">
+            <div className="w-12 h-12 bg-gradient-to-br from-red-650 to-red-850 rounded-2xl flex items-center justify-center text-white text-lg shadow-md shrink-0">
+              <Settings className="w-6 h-6 text-white" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <h1 className="text-sm font-black tracking-wider text-white uppercase">{t('settings_header')}</h1>
+              <p className="text-[10px] text-neutral-500">{t('settings_subtitle')}</p>
+            </div>
+          </div>
+
+          {/* List of Settings Options */}
           <div className="space-y-4">
-            <button
-              onClick={() => {
-                setShowPaymentPage(true);
-              }}
-              className="w-full h-12.5 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-white font-extrabold text-sm flex items-center justify-center gap-2 tracking-wide cursor-pointer shadow-lg shadow-orange-950/20"
-            >
-              <Crown className="w-4.5 h-4.5" /> Upgrade to VIP Premium
-            </button>
-
-            {/* Promo Code Claim Box directly inside Profile */}
-            <div className={`p-5.5 border rounded-2xl space-y-3.5 shadow-sm ${isDarkMode ? 'bg-neutral-950 border-neutral-850' : 'bg-neutral-50/50 border-neutral-200'}`}>
-              <div className="flex items-center gap-1.5 text-xs font-black text-amber-500 uppercase tracking-wider">
-                <Gift className="w-4 h-4 text-amber-500 animate-pulse" />
-                <span>Claim Promo / Gift Coupon</span>
-              </div>
-              <p className="text-[10px] text-neutral-400 leading-normal">
-                If you have a VIP promotional code, redeem it below to activate passive premium features immediately.
-              </p>
+            <div className="border rounded-3xl overflow-hidden divide-y bg-neutral-900 border-neutral-850 divide-neutral-850/60 font-sans">
               
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={couponInputCode}
-                  onChange={(e) => setCouponInputCode(e.target.value)}
-                  placeholder="e.g. ULTRA50"
-                  className="flex-1 h-10 px-3.5 bg-neutral-950 border border-neutral-800 focus:border-amber-500/40 rounded-xl text-white text-xs uppercase font-mono tracking-wider focus:outline-none placeholder:text-neutral-600"
-                />
+              {/* Option: Language */}
+              <div 
+                onClick={() => setShowLanguageModal(true)}
+                className="p-4 flex items-center justify-between cursor-pointer hover:bg-neutral-800/10 transition group"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-xl bg-teal-500/10 text-teal-500 flex items-center justify-center">
+                    <Globe className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <span className="text-xs font-extrabold text-white block">{t('system_language')}</span>
+                    <span className="text-[10px] text-neutral-500">{t('language_desc')}</span>
+                  </div>
+                </div>
+                <div className="flex items-center gap-1">
+                  <span className="text-[10px] font-black text-neutral-400 uppercase tracking-wider group-hover:text-white transition">
+                    {LANGUAGES_LIST.find(l => l.code === currentLanguage)?.nativeName || 'English'}
+                  </span>
+                  <ChevronRight className="w-3.5 h-3.5 text-neutral-500 group-hover:translate-x-0.5 transition" />
+                </div>
+              </div>
+
+              {/* Option: App Theme */}
+              <div className="p-4 flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className={`w-9 h-9 rounded-xl flex items-center justify-center ${isDarkMode ? 'bg-indigo-500/10 text-indigo-400' : 'bg-indigo-50 text-indigo-600'}`}>
+                    {isDarkMode ? <Moon className="w-5 h-5" /> : <Sun className="w-5 h-5" />}
+                  </div>
+                  <div>
+                    <span className="text-xs font-extrabold text-white block">{t('app_theme')}</span>
+                    <span className="text-[10px] text-neutral-500">{isDarkMode ? t('dark_active') : t('light_active')}</span>
+                  </div>
+                </div>
                 <button
-                  type="button"
-                  onClick={handleClaimCoupon}
-                  disabled={isClaimingCoupon}
-                  className="px-4 h-10 bg-amber-500 hover:bg-amber-600 disabled:bg-neutral-850 text-black font-extrabold text-xs rounded-xl cursor-pointer transition flex items-center justify-center min-w-[80px]"
+                  onClick={handleToggleTheme}
+                  className="w-11 h-6 bg-neutral-950 border border-neutral-800 rounded-full p-0.5 relative transition flex items-center cursor-pointer"
                 >
-                  {isClaimingCoupon ? (
-                    <span className="w-4 h-4 border-2 border-black border-t-transparent rounded-full animate-spin"></span>
-                  ) : (
-                    'Claim'
-                  )}
+                  <div className={`w-4 h-4 rounded-full bg-red-650 shadow transition-all ${isDarkMode ? 'translate-x-5' : 'translate-x-0'}`} />
                 </button>
+              </div>
+
+              {/* Option: App Lock */}
+              <div className="p-4 flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className={`w-9 h-9 rounded-xl flex items-center justify-center ${appLockPin ? 'bg-red-500/10 text-red-500' : 'bg-neutral-800 text-neutral-500'}`}>
+                    <Lock className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <span className="text-xs font-extrabold text-white block">{t('app_lock')}</span>
+                    <span className="text-[10px] text-neutral-500">{appLockPin ? t('active_guard') : t('inactive')}</span>
+                  </div>
+                </div>
+                <button
+                  onClick={handleToggleAppLock}
+                  className="w-11 h-6 bg-neutral-950 border border-neutral-800 rounded-full p-0.5 relative transition flex items-center cursor-pointer"
+                >
+                  <div className={`w-4 h-4 rounded-full shadow transition-all ${appLockPin ? 'translate-x-5 bg-red-655' : 'translate-x-0 bg-neutral-600'}`} />
+                </button>
+              </div>
+
+              {/* Option: Notifications */}
+              <div 
+                onClick={requestNotificationPermission}
+                className="p-4 flex items-center justify-between cursor-pointer hover:bg-neutral-800/10 transition group"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-xl bg-rose-500/10 text-rose-500 flex items-center justify-center relative">
+                    <Bell className="w-5 h-5" />
+                    {notificationPermissionStatus === 'default' && (
+                      <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-red-600 rounded-full animate-ping" />
+                    )}
+                    {notificationPermissionStatus === 'default' && (
+                      <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-red-600 rounded-full" />
+                    )}
+                  </div>
+                  <div>
+                    <span className="text-xs font-extrabold text-white block">{t('system_notifications')}</span>
+                    <span className="text-[10px] text-neutral-500">{t('notifications_desc')}</span>
+                  </div>
+                </div>
+                <div className="flex items-center gap-1 text-[10px] font-black text-neutral-400 uppercase tracking-wider group-hover:text-white transition">
+                  <span>{t('notification_permission')}: {t(notificationPermissionStatus)}</span>
+                  <ChevronRight className="w-3.5 h-3.5 text-neutral-500 group-hover:translate-x-0.5 transition" />
+                </div>
+              </div>
+
+              {/* Option: Clear Cache / Downloads */}
+              <div 
+                onClick={() => {
+                  if (downloadTasks.length === 0) {
+                    showToast(t('no_downloads'), 'error');
+                  } else {
+                    setDownloadTasks([]);
+                    localStorage.removeItem('movietube_downloads');
+                    showToast(t('cache_cleared'), 'success');
+                  }
+                }}
+                className="p-4 flex items-center justify-between cursor-pointer hover:bg-neutral-800/10 transition group"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-xl bg-orange-500/10 text-orange-500 flex items-center justify-center">
+                    <Trash2 className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <span className="text-xs font-extrabold text-white block">{t('clear_cache')}</span>
+                    <span className="text-[10px] text-neutral-500">{t('clear_cache_desc')}</span>
+                  </div>
+                </div>
+                <div className="flex items-center gap-1">
+                  <span className="text-[10px] font-black text-neutral-500 bg-neutral-950 px-2 py-0.5 rounded border border-neutral-850 font-sans">
+                    {downloadTasks.length} ITEMS
+                  </span>
+                  <ChevronRight className="w-3.5 h-3.5 text-neutral-500 group-hover:translate-x-0.5 transition" />
+                </div>
+              </div>
+
+              {/* Option: Share Application */}
+              <div 
+                onClick={() => {
+                  if (navigator.share) {
+                    navigator.share({ title: 'MovieTube', url: window.location.href }).catch(() => {});
+                  } else {
+                    navigator.clipboard.writeText(window.location.href);
+                    showToast('Share link copied to clipboard!', 'success');
+                  }
+                }}
+                className="p-4 flex items-center justify-between cursor-pointer hover:bg-neutral-800/10 transition group"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-xl bg-blue-500/10 text-blue-500 flex items-center justify-center">
+                    <Share2 className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <span className="text-xs font-extrabold text-white block">{t('share_app')}</span>
+                    <span className="text-[10px] text-neutral-500">{t('share_desc')}</span>
+                  </div>
+                </div>
+                <ChevronRight className="w-4 h-4 text-neutral-500 group-hover:translate-x-0.5 transition" />
+              </div>
+
+              {/* Developer Telegram Channel Link */}
+              <div 
+                onClick={() => window.open(ownerLinks.telegramChannel || 'https://t.me/MovieTubeFreee', '_blank')}
+                className="p-4 flex items-center justify-between cursor-pointer hover:bg-neutral-800/10 transition group"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-xl bg-sky-500/10 text-sky-500 flex items-center justify-center">
+                    <MessageCircle className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <span className="text-xs font-extrabold text-white block">{t('developer_channel')}</span>
+                    <span className="text-[10px] text-neutral-500">{ownerLinks.telegramChannel || 'https://t.me/MovieTubeFreee'}</span>
+                  </div>
+                </div>
+                <ChevronRight className="w-4 h-4 text-neutral-400 group-hover:translate-x-0.5 transition" />
+              </div>
+
+              {/* Option: Help Center */}
+              <div 
+                onClick={() => showToast('Help Center is online via developer Telegram channel.', 'success')}
+                className="p-4 flex items-center justify-between cursor-pointer hover:bg-neutral-800/10 transition group"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-xl bg-violet-500/10 text-violet-500 flex items-center justify-center">
+                    <HelpCircle className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <span className="text-xs font-extrabold text-white block">{t('help_center')}</span>
+                    <span className="text-[10px] text-neutral-500">{t('help_desc')}</span>
+                  </div>
+                </div>
+                <ChevronRight className="w-4 h-4 text-neutral-500 group-hover:translate-x-0.5 transition" />
+              </div>
+
+              {/* Option: Privacy Policy */}
+              <div 
+                onClick={() => setShowPolicyPage(true)}
+                className="p-4 flex items-center justify-between cursor-pointer hover:bg-neutral-800/10 transition group"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-500 flex items-center justify-center">
+                    <Shield className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <span className="text-xs font-extrabold text-white block">{t('privacy_policy')}</span>
+                    <span className="text-[10px] text-neutral-500">{t('privacy_desc')}</span>
+                  </div>
+                </div>
+                <ChevronRight className="w-4 h-4 text-neutral-500 group-hover:translate-x-0.5 transition" />
+              </div>
+
+              {/* Option: Exit Application */}
+              <div 
+                onClick={() => setShowExitModal(true)}
+                className="p-4 flex items-center justify-between cursor-pointer hover:bg-red-550/10 transition group text-red-500"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-xl bg-red-500/10 text-red-500 flex items-center justify-center">
+                    <Power className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <span className="text-xs font-extrabold text-white block">{t('exit') || 'Exit Application'}</span>
+                    <span className="text-[10px] text-neutral-500">Safely close and lock the streaming workspace</span>
+                  </div>
+                </div>
+                <ChevronRight className="w-4 h-4 text-red-500 group-hover:translate-x-0.5 transition" />
+              </div>
+
+            </div>
+            
+            {/* Short human signature at the bottom of settings page */}
+            <p className="text-[9px] text-neutral-600 tracking-widest text-center mt-6 uppercase font-black">NJUL G Series v2.0 • Secured</p>
+          </div>
+        </div>
+      )}
+
+
+      {/* ---------------- 4. PROFILE SCREEN ---------------- */}
+      {activeTab === 'profile' && (
+        <div className="max-w-md mx-auto p-4 space-y-6 animate-fade-in">
+          
+          {/* User detail card exact design */}
+          <div className="p-5.5 rounded-3xl bg-neutral-900 border border-neutral-850 space-y-4 shadow-xl">
+            <div className="flex items-center gap-4">
+              <div className="relative w-15 h-15 rounded-full bg-neutral-950 border border-neutral-800 flex items-center justify-center text-neutral-400 shrink-0">
+                {currentUser?.profileImage ? (
+                  <img src={currentUser.profileImage} className="w-full h-full rounded-full object-cover" />
+                ) : (
+                  <UserIcon className="w-6 h-6 text-neutral-500" />
+                )}
+                {currentUser?.isVip && (
+                  <div className="absolute -bottom-1 -right-1 w-5 h-5 bg-amber-500 rounded-full flex items-center justify-center shadow border border-neutral-950">
+                    <Crown className="w-3.5 h-3.5 text-black" />
+                  </div>
+                )}
+              </div>
+
+              <div className="flex-1 min-w-0 space-y-0.5">
+                <h2 className="text-sm font-extrabold text-white truncate">{currentUser?.name || 'Guest User'}</h2>
+                <p className="text-[10px] text-neutral-500 truncate">{currentUser?.email || 'Stand-alone Sandbox Access'}</p>
               </div>
             </div>
 
+            {/* Account Status Indicator */}
+            <div className="flex items-center justify-between p-3 bg-neutral-950 border border-neutral-850 rounded-2xl">
+              <div>
+                <span className="text-[9px] font-black text-neutral-500 uppercase tracking-wider block">Account Type</span>
+                {currentUser?.isVip && currentUser.vipExpiry && currentUser.vipExpiry > Date.now() ? (
+                  <span className="text-xs font-black text-amber-500">VIP PREMIUM ACTIVE</span>
+                ) : (
+                  <span className="text-xs font-black text-white">FREE ACCOUNT PLAN</span>
+                )}
+              </div>
+              
+              {currentUser?.isVip && currentUser.vipExpiry && currentUser.vipExpiry > Date.now() ? (
+                <div className="px-3 py-1 bg-amber-500/10 border border-amber-500/20 text-amber-400 font-black text-[9px] rounded-lg">
+                  {Math.max(0, Math.ceil((currentUser.vipExpiry - Date.now()) / (1000 * 60 * 60 * 24)))} Days Left
+                </div>
+              ) : (
+                <button
+                  onClick={() => setShowPaymentPage(true)}
+                  className="px-3.5 py-1.5 bg-red-600 hover:bg-red-500 text-white font-extrabold text-[9.5px] rounded-full cursor-pointer tracking-wider uppercase transition shadow"
+                >
+                  Get VIP Pass
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* List of Options styled exactly like Image 1 */}
+          <div className="space-y-4">
+            <div className="border rounded-3xl overflow-hidden divide-y bg-neutral-900 border-neutral-850 divide-neutral-850/60">
+              
+              {/* Option: View VIP Plans */}
+              <div 
+                onClick={() => setShowPaymentPage(true)}
+                className="p-4 flex items-center justify-between cursor-pointer hover:bg-red-600/5 transition group"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-xl bg-amber-500/10 text-amber-500 flex items-center justify-center">
+                    <Crown className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <span className="text-xs font-extrabold text-white block">View VIP Plans</span>
+                    <span className="text-[10px] text-neutral-500">Upgrade for unbuffered premium access</span>
+                  </div>
+                </div>
+                <ChevronRight className="w-4 h-4 text-neutral-500 group-hover:translate-x-0.5 transition" />
+              </div>
+
+              {/* Option: Post a Movie (Image 4) */}
+              <div 
+                onClick={() => setShowPostMovieModal(true)}
+                className="p-4 flex items-center justify-between cursor-pointer hover:bg-teal-500/5 transition group"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-xl bg-teal-500/10 text-teal-500 flex items-center justify-center animate-pulse">
+                    <Upload className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <span className="text-xs font-extrabold text-white block">Post a Movie to Web</span>
+                    <span className="text-[10px] text-neutral-500">Publish your custom films and streams</span>
+                  </div>
+                </div>
+                <ChevronRight className="w-4 h-4 text-neutral-500 group-hover:translate-x-0.5 transition" />
+              </div>
+
+              {/* Option: Redeem Coupon */}
+              <div className="p-4 space-y-3">
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-xl bg-orange-500/10 text-orange-500 flex items-center justify-center">
+                    <Tag className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <span className="text-xs font-extrabold text-white block">Redeem Gift Code</span>
+                    <span className="text-[10px] text-neutral-500">Apply a promotional or referral pass</span>
+                  </div>
+                </div>
+                <div className="flex gap-2 pt-1">
+                  <input
+                    type="text"
+                    value={couponInputCode}
+                    onChange={(e) => setCouponInputCode(e.target.value)}
+                    placeholder="e.g. GOLDENVIP"
+                    className="flex-1 h-9 px-3 bg-neutral-950 border border-neutral-800 focus:border-amber-500/40 rounded-xl text-white text-xs uppercase font-mono tracking-wider focus:outline-none placeholder:text-neutral-600"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleClaimCoupon}
+                    disabled={isClaimingCoupon}
+                    className="px-4 h-9 bg-amber-500 hover:bg-amber-600 disabled:bg-neutral-850 text-black font-extrabold text-xs rounded-xl cursor-pointer transition flex items-center justify-center min-w-[70px]"
+                  >
+                    {isClaimingCoupon ? (
+                      <span className="w-3.5 h-3.5 border-2 border-black border-t-transparent rounded-full animate-spin"></span>
+                    ) : (
+                      'Apply'
+                    )}
+                  </button>
+                </div>
+              </div>
+
+            </div>
+
+            {/* 🎬 Movies I Posted Section (Image 4) */}
+            <div className="p-5 rounded-3xl bg-neutral-900 border border-neutral-850 space-y-4 shadow-xl">
+              <h3 className="text-xs font-black tracking-wider text-white uppercase flex items-center gap-2">
+                <span className="w-1.5 h-4 bg-teal-500 rounded-full" />
+                Movies I Posted
+              </h3>
+
+              {(() => {
+                const myPostedMoviesList = [...moviesList, ...serialsList].filter(
+                  item => myPostedMovieIds.includes(item.id) || 
+                          item.uploadedBy === (currentUser?.id || 'guest_user') ||
+                          (currentUser?.email && item.uploadedBy === currentUser.email)
+                );
+
+                if (myPostedMoviesList.length === 0) {
+                  return (
+                    <div className="py-6 text-center text-neutral-500 space-y-2">
+                      <Film className="w-8 h-8 mx-auto opacity-35 text-neutral-600" />
+                      <p className="text-[11px] leading-relaxed">
+                        You haven't posted any movies yet.<br />
+                        Tap <strong className="text-teal-400 cursor-pointer underline decoration-dotted" onClick={() => setShowPostMovieModal(true)}>Post a Movie to Web</strong> to start!
+                      </p>
+                    </div>
+                  );
+                }
+
+                return (
+                  <div className="grid grid-cols-3 gap-2.5">
+                    {myPostedMoviesList.map((item) => (
+                      <div
+                        key={item.id}
+                        onClick={() => triggerMediaDetails(item)}
+                        className="cursor-pointer space-y-1 relative group"
+                      >
+                        <div className="aspect-[2/3] bg-neutral-950 border border-neutral-800 rounded-xl overflow-hidden relative">
+                          <img src={item.poster} className="w-full h-full object-cover group-hover:scale-105 transition duration-300" referrerPolicy="no-referrer" />
+                          <span className="absolute bottom-1 right-1 bg-teal-500 text-black text-[7px] font-black px-1 py-0.5 rounded shadow">
+                            MY POST
+                          </span>
+                        </div>
+                        <div className="text-[10px] font-bold text-white line-clamp-1">{item.title}</div>
+                      </div>
+                    ))}
+                  </div>
+                );
+              })()}
+            </div>
+
+            {/* Account controls */}
             {currentUser ? (
               <div className="space-y-3">
                 <button
                   onClick={executeSignOut}
-                  className="w-full h-11 bg-red-650/10 hover:bg-red-650/15 border border-red-500/10 text-red-500 font-bold rounded-2xl text-xs tracking-wider transition cursor-pointer"
+                  className="w-full h-11 bg-neutral-900 hover:bg-neutral-850 border border-neutral-850 text-neutral-400 hover:text-white font-bold rounded-2xl text-xs tracking-wider transition cursor-pointer"
                 >
                   Logout from application profile
                 </button>
 
-                {/* Self Account Deletion Core Option */}
+                {/* Self Account Deletion Option */}
                 <div className="pt-2 border-t border-neutral-800/40 space-y-2">
                   {!confirmDeleteMyProfile ? (
                     <button
                       type="button"
                       onClick={() => setConfirmDeleteMyProfile(true)}
-                      className="w-full h-11 bg-red-600/5 hover:bg-red-600/10 border border-red-500/10 hover:border-red-500/20 text-red-500/80 font-bold rounded-2xl text-xs tracking-wider transition cursor-pointer"
+                      className="w-full h-11 bg-red-650/5 hover:bg-red-650/10 border border-red-500/10 hover:border-red-500/20 text-red-500/80 font-bold rounded-2xl text-xs tracking-wider transition cursor-pointer"
                     >
                       Delete My Account Permanently
                     </button>
@@ -2999,11 +4332,14 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
             ) : (
               <button
                 onClick={() => setAuthMode('login')}
-                className="w-full h-11 bg-red-600 hover:bg-red-500 text-white font-bold rounded-2xl text-xs tracking-wider transition cursor-pointer"
+                className="w-full h-11 bg-red-600 hover:bg-red-500 text-white font-bold rounded-2xl text-xs tracking-wider transition cursor-pointer animate-pulse"
               >
                 Authenticate Profile
               </button>
             )}
+
+            {/* Custom Human Label Brand Signature at the bottom of Profile page */}
+            <p className="text-[10px] text-neutral-600 tracking-wider text-center mt-6 uppercase">NJUL G Series v2.0 • Powered by Firebase</p>
           </div>
         </div>
       )}
@@ -3692,6 +5028,44 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
               </div>
             </div>
 
+            {/* Movies I Posted Row (Image 4) */}
+            {(() => {
+              const myPostedMoviesList = [...moviesList, ...serialsList].filter(
+                item => myPostedMovieIds.includes(item.id) || 
+                        item.uploadedBy === (currentUser?.id || 'guest_user') ||
+                        (currentUser?.email && item.uploadedBy === currentUser.email)
+              );
+
+              if (myPostedMoviesList.length === 0) return null;
+
+              return (
+                <div className="space-y-3 pt-4 border-t border-neutral-900">
+                  <h3 className="font-extrabold text-sm flex items-center gap-1.5">
+                    <span className="w-1.5 h-4 bg-teal-500 rounded-full" />
+                    Movies I Posted
+                  </h3>
+
+                  <div className="flex gap-4 overflow-x-auto pb-2 no-scrollbar">
+                    {myPostedMoviesList.map((sim) => (
+                      <div
+                        key={sim.id}
+                        onClick={() => triggerMediaDetails(sim)}
+                        className="w-24 flex-shrink-0 cursor-pointer space-y-1.5"
+                      >
+                        <div className="relative">
+                          <img src={sim.poster} className="w-full aspect-[2/3] object-cover rounded-xl border border-neutral-800" />
+                          <span className="absolute bottom-1 right-1 bg-teal-500 text-black text-[7px] font-black px-1.5 py-0.5 rounded shadow">
+                            MY POST
+                          </span>
+                        </div>
+                        <div className="text-[11px] font-bold truncate">{sim.title}</div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              );
+            })()}
+
             {/* Dynamic Real-time Commenting space */}
             <div className="space-y-3 border-t border-neutral-900 pt-5">
               <h3 className="font-extrabold text-sm flex items-center gap-1.5">
@@ -3802,6 +5176,13 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
                     </div>
                     <div className="flex gap-2">
                       <button
+                        onClick={() => handleAddDownload(selectedMovie || selectedSerial!, '1080p', selectedMovie?.links?.quality1080 || selectedMovie?.streamUrl!)}
+                        className="w-8.5 h-8.5 bg-neutral-800 hover:bg-red-600 hover:text-white text-neutral-400 rounded-full flex items-center justify-center hover:scale-105 active:scale-95 cursor-pointer transition"
+                        title="Download 1080p Offline"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                      </button>
+                      <button
                         onClick={() => triggerPlayMediaLink(selectedMovie!.title + ' [1080p]', selectedMovie!.links?.quality1080 || selectedMovie!.streamUrl!, selectedMovie!.subtitles, { id: selectedMovie!.id || 'unknown', type: 'movie', title: selectedMovie!.title })}
                         className="w-8.5 h-8.5 bg-red-600 text-white rounded-full flex items-center justify-center hover:scale-105 active:scale-95 cursor-pointer"
                         title="Stream 1080p"
@@ -3821,6 +5202,13 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
                     </div>
                     <div className="flex gap-2">
                       <button
+                        onClick={() => handleAddDownload(selectedMovie || selectedSerial!, '720p', selectedMovie?.links?.quality720!)}
+                        className="w-8.5 h-8.5 bg-neutral-800 hover:bg-orange-600 hover:text-white text-neutral-400 rounded-full flex items-center justify-center hover:scale-105 active:scale-95 cursor-pointer transition"
+                        title="Download 720p Offline"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                      </button>
+                      <button
                         onClick={() => triggerPlayMediaLink(selectedMovie!.title + ' [720p]', selectedMovie!.links!.quality720!, selectedMovie!.subtitles, { id: selectedMovie!.id || 'unknown', type: 'movie', title: selectedMovie!.title })}
                         className="w-8.5 h-8.5 bg-cyan-600 text-white rounded-full flex items-center justify-center hover:scale-105 active:scale-95 cursor-pointer"
                         title="Stream 720p"
@@ -3839,6 +5227,13 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
                       <span className="text-xs text-white font-bold ml-2">Mobile Data Saver Quality</span>
                     </div>
                     <div className="flex gap-2">
+                      <button
+                        onClick={() => handleAddDownload(selectedMovie || selectedSerial!, '480p', selectedMovie?.links?.quality480!)}
+                        className="w-8.5 h-8.5 bg-neutral-800 hover:bg-yellow-600 hover:text-white text-neutral-400 rounded-full flex items-center justify-center hover:scale-105 active:scale-95 cursor-pointer transition"
+                        title="Download 480p Offline"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                      </button>
                       <button
                         onClick={() => triggerPlayMediaLink(selectedMovie!.title + ' [480p]', selectedMovie!.links!.quality480!, selectedMovie!.subtitles, { id: selectedMovie!.id || 'unknown', type: 'movie', title: selectedMovie!.title })}
                         className="w-8.5 h-8.5 bg-teal-600 text-white rounded-full flex items-center justify-center hover:scale-105 active:scale-95 cursor-pointer"
@@ -4260,6 +5655,310 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
         </div>
       )}
 
+      {/* ---------------- SYSTEM LANGUAGE SELECTION OVERLAY MODAL ---------------- */}
+      {showLanguageModal && (
+        <div className="fixed inset-0 z-[120] bg-black/90 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in font-sans">
+          <div className="w-full max-w-xs bg-neutral-900 border border-neutral-850 rounded-3xl p-5.5 space-y-4 shadow-2xl relative">
+            
+            <div className="flex items-center gap-2.5 pb-1 border-b border-neutral-850">
+              <div className="w-8 h-8 rounded-lg bg-teal-500/10 text-teal-500 flex items-center justify-center">
+                <Globe className="w-4 h-4" />
+              </div>
+              <h3 className="text-xs font-black tracking-wider text-white uppercase">{t('select_language')}</h3>
+            </div>
+
+            <div className="grid grid-cols-1 gap-1.5">
+              {LANGUAGES_LIST.map((lang) => (
+                <button
+                  key={lang.code}
+                  onClick={() => {
+                    setCurrentLanguage(lang.code as any);
+                    setShowLanguageModal(false);
+                    // Show a beautiful localized toast alert
+                    const localizedToastMsg = {
+                      en: `Language updated to ${lang.name}!`,
+                      es: `¡Idioma cambiado a ${lang.nativeName}!`,
+                      fr: `Langue mise à jour en ${lang.nativeName}!`,
+                      hi: `भाषा बदलकर ${lang.nativeName} कर दी गई है!`,
+                      ru: `Язык изменен на ${lang.nativeName}!`,
+                      ar: `تم تحديث اللغة إلى ${lang.nativeName}!`
+                    };
+                    showToast(localizedToastMsg[lang.code as keyof typeof localizedToastMsg] || `Language updated to ${lang.name}!`, 'success');
+                  }}
+                  className={`w-full h-11 px-3.5 rounded-xl text-left text-xs font-bold transition flex items-center justify-between cursor-pointer ${
+                    currentLanguage === lang.code
+                      ? 'bg-teal-500/10 text-teal-400 border border-teal-500/20'
+                      : 'bg-neutral-950 border border-neutral-850 hover:bg-neutral-850 text-neutral-400 hover:text-white'
+                  }`}
+                >
+                  <span className="flex items-center gap-2.5">
+                    <span className="text-[10px] uppercase font-black text-neutral-500 tracking-wider">
+                      {lang.code}
+                    </span>
+                    <span>{lang.nativeName} <span className="text-[10px] text-neutral-500 font-medium">({lang.name})</span></span>
+                  </span>
+                  {currentLanguage === lang.code && (
+                    <span className="w-5 h-5 rounded-full bg-teal-500/10 flex items-center justify-center text-teal-400">
+                      <Check className="w-3.5 h-3.5" />
+                    </span>
+                  )}
+                </button>
+              ))}
+            </div>
+
+            <button
+              onClick={() => setShowLanguageModal(false)}
+              className="w-full h-10 bg-neutral-950 hover:bg-neutral-850 border border-neutral-850 text-neutral-400 font-bold text-[10px] uppercase tracking-wider rounded-xl cursor-pointer transition"
+            >
+              {t('close')}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* ---------------- IMAGE 3: IN-APP NOTIFICATIONS OVERLAY MODAL ---------------- */}
+      {showNotificationsModal && (
+        <div className="fixed inset-0 z-[120] bg-black/95 backdrop-blur-md flex items-center justify-center p-4 animate-fade-in font-sans">
+          <div className="w-full max-w-sm bg-neutral-900 border border-neutral-850 rounded-3xl p-5.5 space-y-4 shadow-2xl relative">
+            
+            <div className="flex items-center justify-between pb-2 border-b border-neutral-850">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-lg bg-red-650/10 text-red-500 flex items-center justify-center">
+                  <Bell className="w-4 h-4" />
+                </div>
+                <h3 className="text-xs font-black tracking-wider text-white uppercase">Notifications Centre</h3>
+              </div>
+              {notifications.length > 0 && (
+                <button
+                  onClick={() => setNotifications([])}
+                  className="text-[10px] text-neutral-500 hover:text-red-500 font-bold uppercase transition"
+                >
+                  Clear All
+                </button>
+              )}
+            </div>
+
+            <div className="max-h-72 overflow-y-auto space-y-2 no-scrollbar">
+              {notifications.length === 0 ? (
+                <div className="py-8 text-center text-neutral-500 space-y-2">
+                  <BellOff className="w-8 h-8 mx-auto opacity-30" />
+                  <p className="text-xs">No notifications yet!</p>
+                  <p className="text-[10px] text-neutral-600 max-w-[200px] mx-auto">
+                    Any new movies uploaded to the catalog will show up here in real-time.
+                  </p>
+                </div>
+              ) : (
+                notifications.map((notif) => (
+                  <div
+                    key={notif.id}
+                    className="p-3 bg-neutral-950 border border-neutral-850 rounded-xl space-y-1 relative group"
+                  >
+                    <button
+                      onClick={() => setNotifications(prev => prev.filter(n => n.id !== notif.id))}
+                      className="absolute top-2 right-2 w-5 h-5 rounded-full bg-neutral-900 flex items-center justify-center text-neutral-500 hover:text-white transition opacity-0 group-hover:opacity-100"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                    <div className="flex items-center gap-1.5">
+                      <span className="w-1.5 h-1.5 bg-red-600 rounded-full shrink-0" />
+                      <span className="text-[11px] font-black text-white leading-tight pr-4">
+                        {notif.title}
+                      </span>
+                    </div>
+                    <p className="text-[10px] text-neutral-400 leading-relaxed">
+                      {notif.description}
+                    </p>
+                    <div className="text-[8px] text-neutral-650 font-mono">
+                      {new Date(notif.timestamp).toLocaleTimeString()}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+
+            <button
+              onClick={() => setShowNotificationsModal(false)}
+              className="w-full h-11 bg-neutral-950 hover:bg-neutral-850 border border-neutral-850 text-neutral-400 font-bold text-[10px] uppercase tracking-wider rounded-xl cursor-pointer transition"
+            >
+              {t('close')}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* ---------------- IMAGE 4: POST A MOVIE OVERLAY MODAL ---------------- */}
+      {showPostMovieModal && (
+        <div className="fixed inset-0 z-[120] bg-black/95 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto animate-fade-in font-sans">
+          <div className="w-full max-w-sm bg-neutral-900 border border-neutral-850 rounded-3xl p-5.5 space-y-4 shadow-2xl relative my-auto">
+            
+            <div className="flex items-center gap-2.5 pb-2 border-b border-neutral-850">
+              <div className="w-8 h-8 rounded-lg bg-teal-500/10 text-teal-500 flex items-center justify-center">
+                <Upload className="w-4 h-4" />
+              </div>
+              <div>
+                <h3 className="text-xs font-black tracking-wider text-white uppercase">Post a Movie</h3>
+                <p className="text-[9px] text-neutral-500">Publish custom films to the catalog</p>
+              </div>
+            </div>
+
+            <div className="space-y-3.5 max-h-[350px] overflow-y-auto pr-1 no-scrollbar text-xs">
+              
+              {/* Title Field */}
+              <div className="space-y-1.5">
+                <label className="text-[10px] font-extrabold text-neutral-400 uppercase tracking-wider">Movie Title *</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. Inception Reloaded"
+                  value={postTitle}
+                  onChange={(e) => setPostTitle(e.target.value)}
+                  className="w-full h-10 px-3.5 bg-neutral-950 border border-neutral-850 focus:border-teal-500/40 rounded-xl text-white font-medium focus:outline-none placeholder:text-neutral-600 transition"
+                />
+              </div>
+
+              {/* Grid 1: Category & Language */}
+              <div className="grid grid-cols-2 gap-2.5">
+                <div className="space-y-1.5">
+                  <label className="text-[10px] font-extrabold text-neutral-400 uppercase tracking-wider">Category</label>
+                  <select
+                    value={postCategory}
+                    onChange={(e) => setPostCategory(e.target.value)}
+                    className="w-full h-10 px-3 bg-neutral-950 border border-neutral-850 focus:border-teal-500/40 rounded-xl text-white focus:outline-none transition"
+                  >
+                    <option value="Hollywood">Hollywood</option>
+                    <option value="Bollywood">Bollywood</option>
+                    <option value="South India">South India</option>
+                    <option value="18+">18+</option>
+                  </select>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-[10px] font-extrabold text-neutral-400 uppercase tracking-wider">Language</label>
+                  <select
+                    value={postLanguage}
+                    onChange={(e) => setPostLanguage(e.target.value)}
+                    className="w-full h-10 px-3 bg-neutral-950 border border-neutral-850 focus:border-teal-500/40 rounded-xl text-white focus:outline-none transition"
+                  >
+                    <option value="English">English</option>
+                    <option value="Spanish">Spanish</option>
+                    <option value="French">French</option>
+                    <option value="Hindi">Hindi</option>
+                    <option value="Russian">Russian</option>
+                    <option value="Arabic">Arabic</option>
+                    <option value="Punjabi">Punjabi</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* Grid 2: Year & Rating */}
+              <div className="grid grid-cols-2 gap-2.5">
+                <div className="space-y-1.5">
+                  <label className="text-[10px] font-extrabold text-neutral-400 uppercase tracking-wider">Release Year</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. 2026"
+                    value={postYear}
+                    onChange={(e) => setPostYear(e.target.value)}
+                    className="w-full h-10 px-3.5 bg-neutral-950 border border-neutral-850 focus:border-teal-500/40 rounded-xl text-white font-medium focus:outline-none placeholder:text-neutral-600 transition"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-[10px] font-extrabold text-neutral-400 uppercase tracking-wider">Rating</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. 8.5"
+                    value={postRating}
+                    onChange={(e) => setPostRating(e.target.value)}
+                    className="w-full h-10 px-3.5 bg-neutral-950 border border-neutral-850 focus:border-teal-500/40 rounded-xl text-white font-medium focus:outline-none placeholder:text-neutral-600 transition"
+                  />
+                </div>
+              </div>
+
+              {/* Stream Link URL */}
+              <div className="space-y-1.5">
+                <label className="text-[10px] font-extrabold text-neutral-400 uppercase tracking-wider">Direct Stream Link (MP4/HLS)</label>
+                <input
+                  type="url"
+                  placeholder="e.g. https://domain.com/movie.mp4"
+                  value={postStreamUrl}
+                  onChange={(e) => setPostStreamUrl(e.target.value)}
+                  className="w-full h-10 px-3.5 bg-neutral-950 border border-neutral-850 focus:border-teal-500/40 rounded-xl text-white font-medium focus:outline-none placeholder:text-neutral-600 transition"
+                />
+              </div>
+
+              {/* Poster Image Link URL */}
+              <div className="space-y-1.5">
+                <label className="text-[10px] font-extrabold text-neutral-400 uppercase tracking-wider">Poster Image URL (Optional)</label>
+                <input
+                  type="url"
+                  placeholder="e.g. https://domain.com/poster.jpg"
+                  value={postPoster}
+                  onChange={(e) => setPostPoster(e.target.value)}
+                  className="w-full h-10 px-3.5 bg-neutral-950 border border-neutral-850 focus:border-teal-500/40 rounded-xl text-white font-medium focus:outline-none placeholder:text-neutral-600 transition"
+                />
+              </div>
+
+              {/* Storyline */}
+              <div className="space-y-1.5">
+                <label className="text-[10px] font-extrabold text-neutral-400 uppercase tracking-wider">Storyline / Description</label>
+                <textarea
+                  placeholder="Tell us about the plot..."
+                  value={postStoryline}
+                  onChange={(e) => setPostStoryline(e.target.value)}
+                  rows={3}
+                  className="w-full p-3.5 bg-neutral-950 border border-neutral-850 focus:border-teal-500/40 rounded-xl text-white font-medium focus:outline-none placeholder:text-neutral-600 transition resize-none"
+                />
+              </div>
+
+              {/* Trailer Link URL */}
+              <div className="space-y-1.5">
+                <label className="text-[10px] font-extrabold text-neutral-400 uppercase tracking-wider">YouTube Trailer URL</label>
+                <input
+                  type="url"
+                  placeholder="e.g. https://youtube.com/watch?v=..."
+                  value={postTrailer}
+                  onChange={(e) => setPostTrailer(e.target.value)}
+                  className="w-full h-10 px-3.5 bg-neutral-950 border border-neutral-850 focus:border-teal-500/40 rounded-xl text-white font-medium focus:outline-none placeholder:text-neutral-600 transition"
+                />
+              </div>
+
+              {/* Access Level Selector */}
+              <div className="space-y-1.5">
+                <label className="text-[10px] font-extrabold text-neutral-400 uppercase tracking-wider">Access Tier</label>
+                <select
+                  value={postAccess}
+                  onChange={(e) => setPostAccess(e.target.value as any)}
+                  className="w-full h-10 px-3 bg-neutral-950 border border-neutral-850 focus:border-teal-500/40 rounded-xl text-white focus:outline-none transition"
+                >
+                  <option value="free">Free Stream (All users can watch)</option>
+                  <option value="vip">VIP Required (Subscription required)</option>
+                </select>
+              </div>
+
+            </div>
+
+            <div className="flex gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setShowPostMovieModal(false)}
+                className="flex-1 h-11 bg-neutral-950 hover:bg-neutral-850 border border-neutral-850 text-neutral-400 font-bold text-[10px] uppercase tracking-wider rounded-xl cursor-pointer transition"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handlePostMovie}
+                className="flex-1 h-11 bg-teal-500 hover:bg-teal-600 text-black font-black text-[10px] uppercase tracking-widest rounded-xl cursor-pointer transition shadow shadow-teal-950/20"
+              >
+                Publish to Web
+              </button>
+            </div>
+
+          </div>
+        </div>
+      )}
+
       {/* BOTTOM CONTROL NAVIGATION BAR */}
       <nav className={`fixed bottom-0 left-0 right-0 h-18 p-2 z-40 flex items-center justify-center border-t ${
         isDarkMode ? 'bg-[#050505]/95 border-neutral-900/40 backdrop-blur-sm' : 'bg-white/95 border-neutral-200 backdrop-blur-sm shadow'
@@ -4270,46 +5969,77 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
               setActiveTab('home');
               handleCloseDetails();
             }}
-            className={`flex flex-col items-center justify-center gap-1 px-3 py-1.5 rounded-xl cursor-pointer transition ${
+            className={`flex flex-col items-center justify-center gap-1 px-2.5 py-1 rounded-xl cursor-pointer transition ${
               activeTab === 'home' && !selectedMovie && !selectedSerial
-                ? 'bg-red-605/10 text-red-500'
+                ? 'bg-red-650/10 text-red-500'
                 : 'text-neutral-500 hover:text-neutral-400'
             }`}
           >
-            <Film className="w-4.5 h-4.5" />
-            <span className="text-[9px] font-black uppercase tracking-wider">Home</span>
+            <Film className="w-4 h-4" />
+            <span className="text-[8px] font-black uppercase tracking-wider">{t('home')}</span>
           </button>
 
           <button
-            onClick={() => setActiveTab('settings')}
-            className={`flex flex-col items-center justify-center gap-1 px-3 py-1.5 rounded-xl cursor-pointer transition ${
-              activeTab === 'settings'
-                ? 'bg-red-655/10 text-red-500'
+            onClick={() => {
+              setActiveTab('search');
+              handleCloseDetails();
+            }}
+            className={`flex flex-col items-center justify-center gap-1 px-2.5 py-1 rounded-xl cursor-pointer transition ${
+              activeTab === 'search'
+                ? 'bg-red-650/10 text-red-500'
                 : 'text-neutral-500 hover:text-neutral-400'
             }`}
           >
-            <Settings className="w-4.5 h-4.5" />
-            <span className="text-[9px] font-black uppercase tracking-wider">Settings</span>
+            <Search className="w-4 h-4" />
+            <span className="text-[8px] font-black uppercase tracking-wider">{t('search')}</span>
           </button>
 
           <button
-            onClick={() => setActiveTab('profile')}
-            className={`flex flex-col items-center justify-center gap-1 px-3 py-1.5 rounded-xl cursor-pointer transition ${
+            onClick={() => {
+              setActiveTab('downloads');
+              handleCloseDetails();
+            }}
+            className={`flex flex-col items-center justify-center gap-1 px-2.5 py-1 rounded-xl cursor-pointer transition relative ${
+              activeTab === 'downloads'
+                ? 'bg-red-650/10 text-red-500'
+                : 'text-neutral-500 hover:text-neutral-400'
+            }`}
+          >
+            <Download className="w-4 h-4" />
+            {downloadTasks.some(t => t.status === 'downloading') && (
+              <span className="absolute top-1 right-2 w-1.5 h-1.5 bg-red-500 rounded-full animate-ping" />
+            )}
+            <span className="text-[8px] font-black uppercase tracking-wider">{t('downloads')}</span>
+          </button>
+
+          <button
+            onClick={() => {
+              setActiveTab('profile');
+              handleCloseDetails();
+            }}
+            className={`flex flex-col items-center justify-center gap-1 px-2.5 py-1 rounded-xl cursor-pointer transition ${
               activeTab === 'profile'
-                ? 'bg-red-660/10 text-red-500'
+                ? 'bg-red-650/10 text-red-500'
                 : 'text-neutral-500 hover:text-neutral-400'
             }`}
           >
-            <UserIcon className="w-4.5 h-4.5" />
-            <span className="text-[9px] font-black uppercase tracking-wider">Profile</span>
+            <UserIcon className="w-4 h-4" />
+            <span className="text-[8px] font-black uppercase tracking-wider">{t('profile')}</span>
           </button>
 
           <button
-            onClick={() => setShowExitModal(true)}
-            className="flex flex-col items-center justify-center gap-1 px-3 py-1.5 rounded-xl cursor-pointer transition text-neutral-500 hover:text-red-500"
+            onClick={() => {
+              setActiveTab('settings');
+              handleCloseDetails();
+            }}
+            className={`flex flex-col items-center justify-center gap-1 px-2.5 py-1 rounded-xl cursor-pointer transition ${
+              activeTab === 'settings'
+                ? 'bg-red-650/10 text-red-500'
+                : 'text-neutral-500 hover:text-neutral-400'
+            }`}
           >
-            <Power className="w-4.5 h-4.5" />
-            <span className="text-[9px] font-black uppercase tracking-wider">Exit</span>
+            <Settings className="w-4 h-4" />
+            <span className="text-[8px] font-black uppercase tracking-wider">{t('settings')}</span>
           </button>
         </div>
       </nav>

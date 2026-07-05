@@ -4135,23 +4135,6 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
                 <ChevronRight className="w-4 h-4 text-neutral-500 group-hover:translate-x-0.5 transition" />
               </div>
 
-              {/* Option: Post a Movie (Image 4) */}
-              <div 
-                onClick={() => setShowPostMovieModal(true)}
-                className="p-4 flex items-center justify-between cursor-pointer hover:bg-teal-500/5 transition group"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-teal-500/10 text-teal-500 flex items-center justify-center animate-pulse">
-                    <Upload className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <span className="text-xs font-extrabold text-white block">Post a Movie to Web</span>
-                    <span className="text-[10px] text-neutral-500">Publish your custom films and streams</span>
-                  </div>
-                </div>
-                <ChevronRight className="w-4 h-4 text-neutral-500 group-hover:translate-x-0.5 transition" />
-              </div>
-
               {/* Option: Redeem Coupon */}
               <div className="p-4 space-y-3">
                 <div className="flex items-center gap-3">
@@ -4321,19 +4304,37 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
             </div>
 
             {/* General Primary Action Buttons */}
-            <div className="grid grid-cols-2 gap-3.5">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <button
                 onClick={() => handleTrailerLaunch(selectedMovie ? selectedMovie.title : selectedSerial?.title || '', selectedMovie ? selectedMovie.trailer : selectedSerial?.trailer || '')}
-                className="h-12 bg-red-600 hover:bg-red-500 hover:shadow-red-500/10 text-white font-bold rounded-2xl text-xs uppercase tracking-wider cursor-pointer flex items-center justify-center gap-2 shadow"
+                className="h-12 bg-neutral-900 hover:bg-neutral-850 border border-neutral-800 text-neutral-300 font-bold rounded-2xl text-xs uppercase tracking-wider cursor-pointer flex items-center justify-center gap-2 shadow"
               >
-                <PlayCircle className="w-5 h-5" /> Play Trailer Presentation
+                <PlayCircle className="w-5 h-5 text-red-500" /> Play Trailer
               </button>
 
               <button
                 onClick={() => evaluateAccessAndLaunchDownload(selectedMovie || selectedSerial!)}
-                className="h-12 bg-neutral-900 hover:bg-neutral-805 border border-neutral-800 text-neutral-300 font-bold rounded-2xl text-xs uppercase tracking-wider cursor-pointer flex items-center justify-center gap-2"
+                className="h-12 bg-red-600 hover:bg-red-500 hover:shadow-red-500/10 text-white font-bold rounded-2xl text-xs uppercase tracking-wider cursor-pointer flex items-center justify-center gap-2 shadow"
               >
-                <PlayCircle className="w-4.5 h-4.5" /> Watch / Stream Online
+                <Play className="w-4.5 h-4.5" /> Watch Online
+              </button>
+
+              <button
+                onClick={() => {
+                  const item = selectedMovie || selectedSerial;
+                  if (item) {
+                    const isVipReq = item.access === 'vip';
+                    const hasVipPass = currentUser?.isVip && currentUser.vipExpiry && currentUser.vipExpiry > Date.now();
+                    if (isVipReq && !hasVipPass) {
+                      setShowVipModal(true);
+                    } else {
+                      setShowDownloadModal(true);
+                    }
+                  }
+                }}
+                className="h-12 bg-neutral-900 hover:bg-neutral-850 border border-neutral-800 text-teal-400 font-bold rounded-2xl text-xs uppercase tracking-wider cursor-pointer flex items-center justify-center gap-2 shadow"
+              >
+                <Download className="w-4.5 h-4.5 text-teal-400" /> Download Offline
               </button>
             </div>
 

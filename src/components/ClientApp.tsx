@@ -3292,44 +3292,7 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
             </div>
           )}
 
-          {/* 🎬 New Movie Added Announcement Ticker Banner */}
-          {(() => {
-            const latestMedia = getLatestMedia();
-            if (!latestMedia) return null;
 
-            return (
-              <div className="px-4">
-                <div
-                  onClick={() => triggerMediaDetails(latestMedia)}
-                  className="p-3 bg-neutral-900 border border-neutral-850 hover:border-red-600/30 rounded-2xl flex items-center justify-between text-xs text-white cursor-pointer hover:bg-neutral-900/80 transition duration-300 shadow"
-                >
-                  <div className="flex items-center gap-2 truncate">
-                    <span className="flex-shrink-0 animate-bounce text-sm">🎬</span>
-                    <span className="font-extrabold text-red-500">New Movie Added! 🍿:</span>
-                    <span className="truncate text-neutral-200 font-medium">{latestMedia.title} is now available. Watch now</span>
-                  </div>
-                  <ChevronRight className="w-4 h-4 text-neutral-400 shrink-0" />
-                </div>
-              </div>
-            );
-          })()}
-
-          {/* Category Filters row matching Image 2 */}
-          <div className="px-4 flex gap-2 overflow-x-auto no-scrollbar pb-1 select-none">
-            {['All', 'Hollywood', 'Bollywood', 'South India', '18+'].map((cat) => (
-              <button
-                key={cat}
-                onClick={() => setHomeFilter(cat)}
-                className={`px-4 py-1.5 text-xs rounded-full font-extrabold shrink-0 cursor-pointer transition-all duration-300 ${
-                  homeFilter === cat
-                    ? 'bg-red-600 text-white shadow shadow-red-950/20'
-                    : 'bg-neutral-900 hover:bg-neutral-850 border border-neutral-850 text-neutral-400'
-                }`}
-              >
-                {cat}
-              </button>
-            ))}
-          </div>
 
           {/* Dynamic Filtered Items View */}
           {homeFilter !== 'All' ? (
@@ -4093,7 +4056,7 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
             </div>
             
             {/* Short human signature at the bottom of settings page */}
-            <p className="text-[9px] text-neutral-600 tracking-widest text-center mt-6 uppercase font-black">NJUL G Series v2.0 • Secured</p>
+            <p className="text-[9px] text-neutral-600 tracking-widest text-center mt-6 uppercase font-black">MovieTube v2.0 • Secured</p>
           </div>
         </div>
       )}
@@ -4225,53 +4188,7 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
 
             </div>
 
-            {/* 🎬 Movies I Posted Section (Image 4) */}
-            <div className="p-5 rounded-3xl bg-neutral-900 border border-neutral-850 space-y-4 shadow-xl">
-              <h3 className="text-xs font-black tracking-wider text-white uppercase flex items-center gap-2">
-                <span className="w-1.5 h-4 bg-teal-500 rounded-full" />
-                Movies I Posted
-              </h3>
 
-              {(() => {
-                const myPostedMoviesList = [...moviesList, ...serialsList].filter(
-                  item => myPostedMovieIds.includes(item.id) || 
-                          item.uploadedBy === (currentUser?.id || 'guest_user') ||
-                          (currentUser?.email && item.uploadedBy === currentUser.email)
-                );
-
-                if (myPostedMoviesList.length === 0) {
-                  return (
-                    <div className="py-6 text-center text-neutral-500 space-y-2">
-                      <Film className="w-8 h-8 mx-auto opacity-35 text-neutral-600" />
-                      <p className="text-[11px] leading-relaxed">
-                        You haven't posted any movies yet.<br />
-                        Tap <strong className="text-teal-400 cursor-pointer underline decoration-dotted" onClick={() => setShowPostMovieModal(true)}>Post a Movie to Web</strong> to start!
-                      </p>
-                    </div>
-                  );
-                }
-
-                return (
-                  <div className="grid grid-cols-3 gap-2.5">
-                    {myPostedMoviesList.map((item) => (
-                      <div
-                        key={item.id}
-                        onClick={() => triggerMediaDetails(item)}
-                        className="cursor-pointer space-y-1 relative group"
-                      >
-                        <div className="aspect-[2/3] bg-neutral-950 border border-neutral-800 rounded-xl overflow-hidden relative">
-                          <img src={item.poster} className="w-full h-full object-cover group-hover:scale-105 transition duration-300" referrerPolicy="no-referrer" />
-                          <span className="absolute bottom-1 right-1 bg-teal-500 text-black text-[7px] font-black px-1 py-0.5 rounded shadow">
-                            MY POST
-                          </span>
-                        </div>
-                        <div className="text-[10px] font-bold text-white line-clamp-1">{item.title}</div>
-                      </div>
-                    ))}
-                  </div>
-                );
-              })()}
-            </div>
 
             {/* Account controls */}
             {currentUser ? (
@@ -4339,7 +4256,7 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
             )}
 
             {/* Custom Human Label Brand Signature at the bottom of Profile page */}
-            <p className="text-[10px] text-neutral-600 tracking-wider text-center mt-6 uppercase">NJUL G Series v2.0 • Powered by Firebase</p>
+            <p className="text-[10px] text-neutral-600 tracking-wider text-center mt-6 uppercase">MovieTube v2.0 • Powered by Firebase</p>
           </div>
         </div>
       )}
@@ -5028,43 +4945,7 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
               </div>
             </div>
 
-            {/* Movies I Posted Row (Image 4) */}
-            {(() => {
-              const myPostedMoviesList = [...moviesList, ...serialsList].filter(
-                item => myPostedMovieIds.includes(item.id) || 
-                        item.uploadedBy === (currentUser?.id || 'guest_user') ||
-                        (currentUser?.email && item.uploadedBy === currentUser.email)
-              );
 
-              if (myPostedMoviesList.length === 0) return null;
-
-              return (
-                <div className="space-y-3 pt-4 border-t border-neutral-900">
-                  <h3 className="font-extrabold text-sm flex items-center gap-1.5">
-                    <span className="w-1.5 h-4 bg-teal-500 rounded-full" />
-                    Movies I Posted
-                  </h3>
-
-                  <div className="flex gap-4 overflow-x-auto pb-2 no-scrollbar">
-                    {myPostedMoviesList.map((sim) => (
-                      <div
-                        key={sim.id}
-                        onClick={() => triggerMediaDetails(sim)}
-                        className="w-24 flex-shrink-0 cursor-pointer space-y-1.5"
-                      >
-                        <div className="relative">
-                          <img src={sim.poster} className="w-full aspect-[2/3] object-cover rounded-xl border border-neutral-800" />
-                          <span className="absolute bottom-1 right-1 bg-teal-500 text-black text-[7px] font-black px-1.5 py-0.5 rounded shadow">
-                            MY POST
-                          </span>
-                        </div>
-                        <div className="text-[11px] font-bold truncate">{sim.title}</div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              );
-            })()}
 
             {/* Dynamic Real-time Commenting space */}
             <div className="space-y-3 border-t border-neutral-900 pt-5">
@@ -5592,15 +5473,123 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
               <h1 className="text-base font-extrabold text-white">MovieTube Privacy Policy</h1>
             </div>
 
-            <div className="space-y-4 text-xs leading-relaxed text-neutral-400 font-sans">
-              <div className="space-y-1.5">
-                <h3 className="font-extrabold text-sm text-red-500">1. Data Storage Integrity</h3>
-                <p>We process profile identities, credentials, custom names, and proof slips encrypted under Firebase security layers.</p>
+            {/* Header banner matching Image 1 */}
+            <div className="text-center py-4 space-y-3">
+              <div className="flex justify-center">
+                <div className="w-12 h-12 bg-red-650/10 text-red-500 rounded-2xl flex items-center justify-center border border-red-500/10">
+                  <Shield className="w-6 h-6 fill-red-500/20" />
+                </div>
+              </div>
+              <p className="text-[10px] text-neutral-500 font-mono tracking-wider">Last updated: June 2025</p>
+            </div>
+
+            <div className="space-y-6 text-xs leading-relaxed text-neutral-400 font-sans pb-12">
+              {/* 1. INFORMATION WE COLLECT */}
+              <div className="space-y-2">
+                <h3 className="font-black text-sm text-red-500 uppercase tracking-wide">1. Information We Collect</h3>
+                <p className="text-neutral-300">
+                  When you use <strong className="text-white">MovieTube</strong>, we collect the following information to provide and improve our service:
+                </p>
+                <ul className="list-disc pl-5 space-y-1 text-neutral-400">
+                  <li><strong className="text-neutral-300">Email address</strong> (for account creation and login)</li>
+                  <li><strong className="text-neutral-300">Display name</strong> (optional, provided by you)</li>
+                  <li><strong className="text-neutral-300">Device type</strong> (Mobile/Desktop) for analytics</li>
+                  <li><strong className="text-neutral-300">Online/offline status</strong> and last seen timestamp</li>
+                  <li><strong className="text-neutral-300">Comments</strong> you post on content</li>
+                  <li><strong className="text-neutral-300">Redeem code usage history</strong> tied to your account</li>
+                </ul>
               </div>
 
-              <div className="space-y-1.5 animate-pulse">
-                <h3 className="font-extrabold text-sm text-red-500">2. Free VIP Coverage exceptions</h3>
-                <p>We reserve absolute control of hiding static custom target banners configurations for accounts validated under VIP tiers expiration status logs.</p>
+              {/* 2. HOW WE USE YOUR INFORMATION */}
+              <div className="space-y-2">
+                <h3 className="font-black text-sm text-red-500 uppercase tracking-wide">2. How We Use Your Information</h3>
+                <p className="text-neutral-300">
+                  Your data is used solely to operate the <strong className="text-white">MovieTube</strong> platform. Specifically:
+                </p>
+                <ul className="list-disc pl-5 space-y-1 text-neutral-400">
+                  <li>To authenticate and manage your account</li>
+                  <li>To check and grant VIP membership status</li>
+                  <li>To track redeem code activations and prevent misuse</li>
+                  <li>To display your online status (visible to admins only)</li>
+                  <li>To associate your comments with your account</li>
+                </ul>
+              </div>
+
+              {/* 3. DATA STORAGE */}
+              <div className="space-y-2">
+                <h3 className="font-black text-sm text-red-500 uppercase tracking-wide">3. Data Storage</h3>
+                <p className="text-neutral-300">
+                  All user data is securely stored on Google Firebase Realtime Database, which complies with industry-standard security practices. We do not store passwords in plain text — authentication is handled by Firebase Authentication.
+                </p>
+              </div>
+
+              {/* 4. DATA SHARING */}
+              <div className="space-y-2">
+                <h3 className="font-black text-sm text-red-500 uppercase tracking-wide">4. Data Sharing</h3>
+                <p className="text-neutral-300">
+                  We do not sell, trade, or share your personal information with third parties. Your data is never used for advertising purposes. The only third-party service we use is Google Firebase, which processes data under Google's Privacy Policy.
+                </p>
+              </div>
+
+              {/* 5. VIP & PAYMENTS */}
+              <div className="space-y-2">
+                <h3 className="font-black text-sm text-red-500 uppercase tracking-wide">5. VIP & Payments</h3>
+                <p className="text-neutral-300">
+                  <strong className="text-white">MovieTube</strong> uses a coupon/redeem code system for VIP access. No payment or financial information is processed or stored within the app. Purchases are handled externally (via Telegram/WhatsApp with our support team).
+                </p>
+              </div>
+
+              {/* 6. CONTENT USAGE */}
+              <div className="space-y-2">
+                <h3 className="font-black text-sm text-red-500 uppercase tracking-wide">6. Content Usage</h3>
+                <p className="text-neutral-300">
+                  All movies and web series available on <strong className="text-white">MovieTube</strong> are provided for personal viewing only. Users agree not to redistribute, re-upload, or commercially exploit any content available on the platform.
+                </p>
+              </div>
+
+              {/* 7. YOUR RIGHTS */}
+              <div className="space-y-2">
+                <h3 className="font-black text-sm text-red-500 uppercase tracking-wide">7. Your Rights</h3>
+                <p className="text-neutral-300">You have the right to:</p>
+                <ul className="list-disc pl-5 space-y-1 text-neutral-400">
+                  <li>Access the personal data we hold about you</li>
+                  <li>Request deletion of your account and associated data</li>
+                  <li>Update your display name or contact information</li>
+                </ul>
+                <p className="text-neutral-300 mt-2">
+                  To exercise these rights, contact us via Telegram or WhatsApp from the Help Center.
+                </p>
+              </div>
+
+              {/* 8. COOKIES & LOCAL STORAGE */}
+              <div className="space-y-2">
+                <h3 className="font-black text-sm text-red-500 uppercase tracking-wide">8. Cookies & Local Storage</h3>
+                <p className="text-neutral-300">
+                  <strong className="text-white">MovieTube</strong> stores your User ID in your browser's local storage to keep you logged in between sessions. No third-party tracking cookies are used.
+                </p>
+              </div>
+
+              {/* 9. CHANGES TO THIS POLICY */}
+              <div className="space-y-2">
+                <h3 className="font-black text-sm text-red-500 uppercase tracking-wide">9. Changes to This Policy</h3>
+                <p className="text-neutral-300">
+                  We reserve the right to update this Privacy Policy at any time. Continued use of the app after changes constitutes acceptance of the new policy.
+                </p>
+              </div>
+
+              {/* 10. CONTACT US */}
+              <div className="space-y-2">
+                <h3 className="font-black text-sm text-red-500 uppercase tracking-wide">10. Contact Us</h3>
+                <p className="text-neutral-300">
+                  For any privacy-related questions or concerns, please contact our support team via Telegram or WhatsApp (available in Help Center).
+                </p>
+              </div>
+
+              {/* FOOTER SIGNATURE */}
+              <div className="border-t border-neutral-850 pt-4 text-center">
+                <p className="text-[10px] text-neutral-500 tracking-wider">
+                  © 2025 MovieTube · All Rights Reserved
+                </p>
               </div>
             </div>
           </div>

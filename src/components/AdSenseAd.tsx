@@ -19,14 +19,19 @@ export const AdSenseAd: React.FC<AdSenseAdProps> = ({
   const [initKey, setInitKey] = useState(0);
 
   // Extract clean client & slot if rawCode is passed as snippet
-  let activeClient = client;
-  let activeSlot = slot;
+  let activeClient = client.trim();
+  let activeSlot = slot.trim();
 
   if (rawCode) {
     const clientMatch = rawCode.match(/data-ad-client="([^"]+)"/) || rawCode.match(/data-ad-client='([^']+)'/);
     const slotMatch = rawCode.match(/data-ad-slot="([^"]+)"/) || rawCode.match(/data-ad-slot='([^']+)'/);
-    if (clientMatch) activeClient = clientMatch[1];
-    if (slotMatch) activeSlot = slotMatch[1];
+    if (clientMatch) activeClient = clientMatch[1].trim();
+    if (slotMatch) activeSlot = slotMatch[1].trim();
+  }
+
+  // Normalize client ID if it's missing the prefix
+  if (activeClient && !activeClient.startsWith('ca-pub-') && /^\d+$/.test(activeClient)) {
+    activeClient = `ca-pub-${activeClient}`;
   }
 
   // Remount the ad unit when configuration changes

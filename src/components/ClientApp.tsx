@@ -1621,10 +1621,26 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
   // Dynamic AdSense script loader using configured Publisher Client ID
   useEffect(() => {
     if (adsSettings?.adsenseEnabled && adsSettings?.adsenseClient) {
-      const client = adsSettings.adsenseClient.trim();
+      let client = adsSettings.adsenseClient.trim();
+      // Normalize client ID if user only entered the numeric ID
+      if (client && !client.startsWith('ca-pub-') && /^\d+$/.test(client)) {
+        client = `ca-pub-${client}`;
+      }
+
       const scriptId = 'dynamic-adsense-script';
       const expectedSrc = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${client}`;
       
+      // Update google-adsense-account meta tag for verified domain ownership
+      let meta = document.querySelector('meta[name="google-adsense-account"]') as HTMLMetaElement;
+      if (meta) {
+        meta.content = client;
+      } else {
+        meta = document.createElement('meta');
+        meta.name = 'google-adsense-account';
+        meta.content = client;
+        document.head.appendChild(meta);
+      }
+
       let existingScript = document.getElementById(scriptId) as HTMLScriptElement;
       if (existingScript) {
         if (existingScript.src !== expectedSrc) {

@@ -4812,18 +4812,6 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
               <div className="p-3 bg-neutral-900 border-b border-neutral-850 flex items-center justify-between shrink-0">
                 <span className="text-xs font-bold truncate pr-3">{activeStreamTitle}</span>
                 <div className="flex items-center gap-2">
-                  {/* Open in New Tab Fallback */}
-                  <a
-                    href={activeStreamUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="px-3 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1.5 bg-neutral-800 text-neutral-300 hover:bg-neutral-700 hover:text-white transition cursor-pointer"
-                    title="Open stream in a new tab if it does not load inside the page player due to cross-origin restrictions"
-                  >
-                    <ExternalLink className="w-3.5 h-3.5 text-red-500" />
-                    <span className="hidden sm:inline">Direct Stream Link</span>
-                  </a>
-
                   {/* Subtitle toggle button with icon - always visible to allow choices */}
                   <button
                     onClick={() => setShowSubtitleMenu(!showSubtitleMenu)}
@@ -5211,28 +5199,6 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
                   />
                 </div>
               )}
-            </div>
-
-            {/* Friendly Tip for Mobile and Cross-Origin streams */}
-            <div className="bg-neutral-900/60 p-4 rounded-3xl border border-neutral-850/40 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left shadow-lg shadow-violet-500/5">
-              <div className="space-y-1">
-                <h4 className="text-xs font-black text-white uppercase tracking-wider flex items-center gap-1.5 justify-center sm:justify-start">
-                  <span className="w-2 h-2 rounded-full bg-violet-500 animate-pulse" />
-                  Having trouble playing on iPhone or Safari?
-                </h4>
-                <p className="text-[11px] text-neutral-450 leading-relaxed">
-                  Some secure stream providers restrict inside-the-page playback. Click "Open Stream in New Tab" to play it instantly in Safari's native video player!
-                </p>
-              </div>
-              <a
-                href={activeStreamUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="px-4 py-2.5 rounded-2xl bg-violet-600 hover:bg-violet-500 text-white text-[11px] font-black uppercase tracking-wider transition hover:scale-[1.02] active:scale-[0.98] cursor-pointer flex items-center gap-2 shrink-0 border border-violet-500/20"
-              >
-                <ExternalLink className="w-4 h-4 text-violet-300" />
-                <span>Open Stream in New Tab</span>
-              </a>
             </div>
 
             {isAdsEligible() && adsSettings?.adsenseEnabled && adsSettings?.adsenseShowBelowPlayer && (

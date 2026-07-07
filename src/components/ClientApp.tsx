@@ -1656,11 +1656,12 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
       }
 
       let existingScript = document.getElementById(scriptId) as HTMLScriptElement;
-      if (existingScript) {
-        if (existingScript.src !== expectedSrc) {
-          existingScript.src = expectedSrc;
-        }
-      } else {
+      if (existingScript && existingScript.src !== expectedSrc) {
+        existingScript.remove();
+        existingScript = null as any;
+      }
+
+      if (!existingScript) {
         // Remove index.html's default hardcoded AdSense script if they have a custom client ID
         const staticScripts = document.querySelectorAll('script[src*="pagead2.googlesyndication.com"]');
         staticScripts.forEach(s => {

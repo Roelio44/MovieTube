@@ -1618,6 +1618,47 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
     return () => unsubUser();
   }, [currentUser?.id]);
 
+  // Dynamic AdSense script loader using configured Publisher Client ID
+  useEffect(() => {
+    if (adsSettings?.adsenseEnabled && adsSettings?.adsenseClient) {
+      const client = adsSettings.adsenseClient.trim();
+      const scriptId = 'dynamic-adsense-script';
+      const expectedSrc = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${client}`;
+      
+      let existingScript = document.getElementById(scriptId) as HTMLScriptElement;
+      if (existingScript) {
+        if (existingScript.src !== expectedSrc) {
+          existingScript.src = expectedSrc;
+        }
+      } else {
+        // Remove index.html's default hardcoded AdSense script if they have a custom client ID
+        const staticScripts = document.querySelectorAll('script[src*="pagead2.googlesyndication.com"]');
+        staticScripts.forEach(s => {
+          if (s.id !== scriptId) s.remove();
+        });
+
+        const script = document.createElement('script');
+        script.id = scriptId;
+        script.async = true;
+        script.src = expectedSrc;
+        script.crossOrigin = 'anonymous';
+        document.head.appendChild(script);
+      }
+    }
+  }, [adsSettings?.adsenseEnabled, adsSettings?.adsenseClient]);
+
+  // Force auto-play on direct stream URL changes (highly recommended for iOS Safari compatibility)
+  useEffect(() => {
+    if (activeStreamUrl && videoRef.current) {
+      const playPromise = videoRef.current.play();
+      if (playPromise !== undefined) {
+        playPromise.catch((e) => {
+          console.debug('Direct stream auto-play was prevented by strict Safari security policies:', e);
+        });
+      }
+    }
+  }, [activeStreamUrl, videoRef.current]);
+
   // Handle local user cache and security PIN lock
   useEffect(() => {
     // Theme load
@@ -2027,6 +2068,32 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
           triggerPlayMediaLink(movieItem.title, playUrl, movieItem.subtitles, { id: movieItem.id || 'unknown', type: 'movie', title: movieItem.title });
           return;
         }
+      } else {
+        // For TV serials, automatically find the first season's first episode and stream it!
+        const serialItem = item as Serial;
+        const firstSeason = serialItem.seasons?.[0];
+        const firstEpisode = firstSeason?.episodes?.[0];
+        if (firstEpisode) {
+          const playUrl = firstEpisode.streamUrl || firstEpisode.links?.quality1080 || firstEpisode.links?.quality720 || firstEpisode.links?.quality480;
+          if (playUrl) {
+            triggerPlayMediaLink(
+              `Ep ${firstEpisode.episodeNumber} - ${firstEpisode.title}`,
+              playUrl,
+              undefined,
+              {
+                id: serialItem.id || 'unknown',
+                type: 'serial',
+                seasonNumber: firstSeason.seasonNumber,
+                episodeNumber: firstEpisode.episodeNumber,
+                episodeTitle: firstEpisode.title,
+                title: `${serialItem.title} - S${firstSeason.seasonNumber}E${firstEpisode.episodeNumber} - ${firstEpisode.title}`,
+                introStart: firstEpisode.introStart,
+                introEnd: firstEpisode.introEnd
+              }
+            );
+            return;
+          }
+        }
       }
       setShowDownloadModal(true);
     }
@@ -2310,15 +2377,17 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
       incrementItemView(activeId);
     }
 
-    // If Adsterra is active and user is eligible for ads, trigger redirection in background
+    // If Adsterra is active and user is eligible for ads, trigger redirection in background after a slight delay
     if (isAdsEligible() && adsSettings?.adsterraEnabled) {
       const adUrl = adsSettings.adsterraSmartLink || adsSettings.adsterraDirectLink;
       if (adUrl) {
-        try {
-          window.open(adUrl, '_blank');
-        } catch (e) {
-          console.error('Adsterra popunder redirect blocked or failed', e);
-        }
+        setTimeout(() => {
+          try {
+            window.open(adUrl, '_blank');
+          } catch (e) {
+            console.debug('Adsterra redirection popunder blocked or deferred:', e);
+          }
+        }, 150);
       }
     }
   };
@@ -5142,6 +5211,28 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
                   />
                 </div>
               )}
+            </div>
+
+            {/* Friendly Tip for Mobile and Cross-Origin streams */}
+            <div className="bg-neutral-900/60 p-4 rounded-3xl border border-neutral-850/40 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left shadow-lg shadow-violet-500/5">
+              <div className="space-y-1">
+                <h4 className="text-xs font-black text-white uppercase tracking-wider flex items-center gap-1.5 justify-center sm:justify-start">
+                  <span className="w-2 h-2 rounded-full bg-violet-500 animate-pulse" />
+                  Having trouble playing on iPhone or Safari?
+                </h4>
+                <p className="text-[11px] text-neutral-450 leading-relaxed">
+                  Some secure stream providers restrict inside-the-page playback. Click "Open Stream in New Tab" to play it instantly in Safari's native video player!
+                </p>
+              </div>
+              <a
+                href={activeStreamUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-4 py-2.5 rounded-2xl bg-violet-600 hover:bg-violet-500 text-white text-[11px] font-black uppercase tracking-wider transition hover:scale-[1.02] active:scale-[0.98] cursor-pointer flex items-center gap-2 shrink-0 border border-violet-500/20"
+              >
+                <ExternalLink className="w-4 h-4 text-violet-300" />
+                <span>Open Stream in New Tab</span>
+              </a>
             </div>
 
             {isAdsEligible() && adsSettings?.adsenseEnabled && adsSettings?.adsenseShowBelowPlayer && (

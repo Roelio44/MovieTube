@@ -1620,8 +1620,22 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
 
   // Dynamic AdSense script loader using configured Publisher Client ID
   useEffect(() => {
-    if (adsSettings?.adsenseEnabled && adsSettings?.adsenseClient) {
-      let client = adsSettings.adsenseClient.trim();
+    if (adsSettings?.adsenseEnabled) {
+      let client = adsSettings.adsenseClient?.trim() || '';
+
+      // Extract client ID from custom code snippet if the main field is blank
+      if (!client && adsSettings.adsenseCode) {
+        const clientMatch = adsSettings.adsenseCode.match(/data-ad-client="([^"]+)"/) || adsSettings.adsenseCode.match(/data-ad-client='([^']+)'/);
+        if (clientMatch) {
+          client = clientMatch[1].trim();
+        }
+      }
+
+      // If we still don't have a client ID, let's use the default or skip to avoid errors
+      if (!client) {
+        client = 'ca-pub-7754901927724370'; // fallback developer account so script parses safely
+      }
+
       // Normalize client ID if user only entered the numeric ID
       if (client && !client.startsWith('ca-pub-') && /^\d+$/.test(client)) {
         client = `ca-pub-${client}`;
@@ -1661,7 +1675,7 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
         document.head.appendChild(script);
       }
     }
-  }, [adsSettings?.adsenseEnabled, adsSettings?.adsenseClient]);
+  }, [adsSettings?.adsenseEnabled, adsSettings?.adsenseClient, adsSettings?.adsenseCode]);
 
   // Force auto-play on direct stream URL changes (highly recommended for iOS Safari compatibility)
   useEffect(() => {

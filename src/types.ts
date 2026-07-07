@@ -102,6 +102,7 @@ export interface AdSettings {
   adsenseShowBelowPlayer?: boolean;
   adsenseShowSearchOverlay?: boolean;
   adsenseShowBottomFooter?: boolean;
+  adsenseFormat?: 'display' | 'in-feed' | 'in-article' | 'multiplex';
 }
 
 export interface UPIPaymentDetails {

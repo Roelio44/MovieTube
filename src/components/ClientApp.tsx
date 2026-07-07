@@ -2990,6 +2990,7 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
           client={adsSettings.adsenseClient}
           slot={adsSettings.adsenseSlot}
           rawCode={adsSettings.adsenseCode}
+          format={adsSettings.adsenseFormat}
           placementName="top-header"
         />
       )}
@@ -3108,6 +3109,7 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
                 client={adsSettings.adsenseClient}
                 slot={adsSettings.adsenseSlot}
                 rawCode={adsSettings.adsenseCode}
+                format={adsSettings.adsenseFormat}
                 placementName="search-overlay"
               />
             </div>
@@ -4796,6 +4798,7 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
                   client={adsSettings.adsenseClient}
                   slot={adsSettings.adsenseSlot}
                   rawCode={adsSettings.adsenseCode}
+                  format={adsSettings.adsenseFormat}
                   placementName="above-player"
                 />
               </div>
@@ -5207,6 +5210,7 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
                   client={adsSettings.adsenseClient}
                   slot={adsSettings.adsenseSlot}
                   rawCode={adsSettings.adsenseCode}
+                  format={adsSettings.adsenseFormat}
                   placementName="below-player"
                 />
               </div>
@@ -6117,6 +6121,7 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
             client={adsSettings.adsenseClient}
             slot={adsSettings.adsenseSlot}
             rawCode={adsSettings.adsenseCode}
+            format={adsSettings.adsenseFormat}
             placementName="bottom-footer"
           />
         </div>

@@ -5,13 +5,15 @@ interface AdSenseAdProps {
   slot?: string;
   rawCode?: string;
   placementName?: string;
+  format?: 'display' | 'in-feed' | 'in-article' | 'multiplex';
 }
 
 export const AdSenseAd: React.FC<AdSenseAdProps> = ({
   client = 'ca-pub-7754901927724370',
   slot = '8759338714',
   rawCode,
-  placementName
+  placementName,
+  format = 'display'
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [initKey, setInitKey] = useState(0);
@@ -30,7 +32,7 @@ export const AdSenseAd: React.FC<AdSenseAdProps> = ({
   // Remount the ad unit when configuration changes
   useEffect(() => {
     setInitKey(prev => prev + 1);
-  }, [activeClient, activeSlot, rawCode]);
+  }, [activeClient, activeSlot, rawCode, format]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -44,15 +46,28 @@ export const AdSenseAd: React.FC<AdSenseAdProps> = ({
             const fragment = document.createRange().createContextualFragment(cleanCode);
             containerRef.current.appendChild(fragment);
           } else {
-            // Render the default fallback in-article ad unit using verified config
+            // Render the element using verified config and specific format parameters matching AdSense's layout type
             const ins = document.createElement('ins');
             ins.className = 'adsbygoogle';
             ins.style.display = 'block';
-            ins.style.textAlign = 'center';
-            ins.setAttribute('data-ad-layout', 'in-article');
-            ins.setAttribute('data-ad-format', 'fluid');
             ins.setAttribute('data-ad-client', activeClient);
             ins.setAttribute('data-ad-slot', activeSlot);
+
+            if (format === 'in-article') {
+              ins.style.textAlign = 'center';
+              ins.setAttribute('data-ad-layout', 'in-article');
+              ins.setAttribute('data-ad-format', 'fluid');
+            } else if (format === 'in-feed') {
+              ins.setAttribute('data-ad-format', 'fluid');
+              ins.setAttribute('data-ad-layout-key', '-gw-3+1f-3d+2z');
+            } else if (format === 'multiplex') {
+              ins.setAttribute('data-ad-format', 'autorelaxed');
+            } else {
+              // Display Ad / default
+              ins.setAttribute('data-ad-format', 'auto');
+              ins.setAttribute('data-full-width-responsive', 'true');
+            }
+
             containerRef.current.appendChild(ins);
           }
 

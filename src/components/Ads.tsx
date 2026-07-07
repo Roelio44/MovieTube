@@ -45,23 +45,24 @@ export const Ads: React.FC<AdsProps> = ({
   const [adsenseShowBelowPlayer, setAdsenseShowBelowPlayer] = useState(true);
   const [adsenseShowSearchOverlay, setAdsenseShowSearchOverlay] = useState(false);
   const [adsenseShowBottomFooter, setAdsenseShowBottomFooter] = useState(false);
-
+  const [adsenseFormat, setAdsenseFormat] = useState<'display' | 'in-feed' | 'in-article' | 'multiplex'>('display');
+ 
   // Settle inputs when settings load from DB
   useEffect(() => {
     if (adsSettings) {
       setBannerEnabled(!!adsSettings.bannerEnabled);
       setBannerImageUrl(adsSettings.bannerImageUrl || '');
       setBannerTargetUrl(adsSettings.bannerTargetUrl || '');
-
+ 
       setPopupEnabled(!!adsSettings.popupEnabled);
       setPopupUrl(adsSettings.popupUrl || '');
       setPopupDelay(adsSettings.popupDelay || 5);
-
+ 
       setAdmobEnabled(!!adsSettings.admobEnabled);
       setAdmobBannerId(adsSettings.admobBannerId || '');
       setAdmobInterstitialId(adsSettings.admobInterstitialId || '');
       setAdmobPublisherId(adsSettings.admobPublisherId || '');
-
+ 
       setAdsterraEnabled(!!adsSettings.adsterraEnabled);
       setAdsterraDirectLink(adsSettings.adsterraDirectLink || '');
       setAdsterraScriptSnippet(adsSettings.adsterraScriptSnippet || '');
@@ -69,7 +70,7 @@ export const Ads: React.FC<AdsProps> = ({
       setAdsterraPopunderCode(adsSettings.adsterraPopunderCode || '');
       setAdsterraNativeBannerCode(adsSettings.adsterraNativeBannerCode || '');
       setAdsterraSocialBarCode(adsSettings.adsterraSocialBarCode || '');
-
+ 
       // Load AdSense
       setAdsenseEnabled(!!adsSettings.adsenseEnabled);
       setAdsenseClient(adsSettings.adsenseClient || 'ca-pub-7754901927724370');
@@ -80,9 +81,10 @@ export const Ads: React.FC<AdsProps> = ({
       setAdsenseShowBelowPlayer(adsSettings.adsenseShowBelowPlayer !== false); // default true
       setAdsenseShowSearchOverlay(!!adsSettings.adsenseShowSearchOverlay);
       setAdsenseShowBottomFooter(!!adsSettings.adsenseShowBottomFooter);
+      setAdsenseFormat(adsSettings.adsenseFormat || 'display');
     }
   }, [adsSettings]);
-
+ 
   const handleSave = async () => {
     const updatedSettings: AdSettings = {
       bannerEnabled,
@@ -111,7 +113,8 @@ export const Ads: React.FC<AdsProps> = ({
       adsenseShowAbovePlayer,
       adsenseShowBelowPlayer,
       adsenseShowSearchOverlay,
-      adsenseShowBottomFooter
+      adsenseShowBottomFooter,
+      adsenseFormat
     };
 
     try {
@@ -278,6 +281,108 @@ export const Ads: React.FC<AdsProps> = ({
                     className="w-full h-11 px-3 bg-neutral-950 border border-neutral-800 rounded-xl text-sm text-white focus:outline-none focus:border-amber-500/40"
                   />
                   <span className="text-[10px] text-neutral-500 block">The specific 10-digit ad unit identifier</span>
+                </div>
+              </div>
+
+              {/* AdSense Ad Unit Type Selector matching the AdSense Dashboard */}
+              <div className="space-y-2.5">
+                <label className="text-neutral-400 font-semibold block">Select AdSense Ad Unit Type (Matches Google AdSense console)</label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  {/* Display Ads Option */}
+                  <button
+                    type="button"
+                    onClick={() => setAdsenseFormat('display')}
+                    className={`p-3.5 rounded-xl border text-left transition relative flex flex-col gap-1 cursor-pointer ${
+                      adsenseFormat === 'display'
+                        ? 'border-amber-500 bg-amber-500/5 text-white shadow-md shadow-amber-500/5'
+                        : 'border-neutral-800 bg-neutral-950/60 text-neutral-400 hover:border-neutral-700 hover:bg-neutral-950'
+                    }`}
+                  >
+                    {adsenseFormat === 'display' && (
+                      <span className="absolute top-2.5 right-2.5 w-4 h-4 rounded-full bg-amber-500 flex items-center justify-center">
+                        <Check className="w-2.5 h-2.5 text-black stroke-[3]" />
+                      </span>
+                    )}
+                    <span className="font-bold text-xs text-neutral-100 flex items-center gap-1.5">
+                      <span className="w-1.5 h-1.5 rounded-full bg-blue-400 animate-pulse" />
+                      Display ads
+                    </span>
+                    <span className="text-[10px] text-neutral-500 leading-snug">
+                      A great all-rounder that's designed to work well anywhere on pages.
+                    </span>
+                  </button>
+
+                  {/* In-feed Ads Option */}
+                  <button
+                    type="button"
+                    onClick={() => setAdsenseFormat('in-feed')}
+                    className={`p-3.5 rounded-xl border text-left transition relative flex flex-col gap-1 cursor-pointer ${
+                      adsenseFormat === 'in-feed'
+                        ? 'border-amber-500 bg-amber-500/5 text-white shadow-md shadow-amber-500/5'
+                        : 'border-neutral-800 bg-neutral-950/60 text-neutral-400 hover:border-neutral-700 hover:bg-neutral-950'
+                    }`}
+                  >
+                    {adsenseFormat === 'in-feed' && (
+                      <span className="absolute top-2.5 right-2.5 w-4 h-4 rounded-full bg-amber-500 flex items-center justify-center">
+                        <Check className="w-2.5 h-2.5 text-black stroke-[3]" />
+                      </span>
+                    )}
+                    <span className="font-bold text-xs text-neutral-100 flex items-center gap-1.5">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                      In-feed ads
+                    </span>
+                    <span className="text-[10px] text-neutral-500 leading-snug">
+                      Match the look of your site and fit in between cards, posts and lists.
+                    </span>
+                  </button>
+
+                  {/* In-article Ads Option */}
+                  <button
+                    type="button"
+                    onClick={() => setAdsenseFormat('in-article')}
+                    className={`p-3.5 rounded-xl border text-left transition relative flex flex-col gap-1 cursor-pointer ${
+                      adsenseFormat === 'in-article'
+                        ? 'border-amber-500 bg-amber-500/5 text-white shadow-md shadow-amber-500/5'
+                        : 'border-neutral-800 bg-neutral-950/60 text-neutral-400 hover:border-neutral-700 hover:bg-neutral-950'
+                    }`}
+                  >
+                    {adsenseFormat === 'in-article' && (
+                      <span className="absolute top-2.5 right-2.5 w-4 h-4 rounded-full bg-amber-500 flex items-center justify-center">
+                        <Check className="w-2.5 h-2.5 text-black stroke-[3]" />
+                      </span>
+                    )}
+                    <span className="font-bold text-xs text-neutral-100 flex items-center gap-1.5">
+                      <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
+                      In-article ads
+                    </span>
+                    <span className="text-[10px] text-neutral-500 leading-snug">
+                      Match your site style and work perfectly with article/info pages.
+                    </span>
+                  </button>
+
+                  {/* Multiplex Ads Option */}
+                  <button
+                    type="button"
+                    onClick={() => setAdsenseFormat('multiplex')}
+                    className={`p-3.5 rounded-xl border text-left transition relative flex flex-col gap-1 cursor-pointer ${
+                      adsenseFormat === 'multiplex'
+                        ? 'border-amber-500 bg-amber-500/5 text-white shadow-md shadow-amber-500/5'
+                        : 'border-neutral-800 bg-neutral-950/60 text-neutral-400 hover:border-neutral-700 hover:bg-neutral-950'
+                    }`}
+                  >
+                    {adsenseFormat === 'multiplex' && (
+                      <span className="absolute top-2.5 right-2.5 w-4 h-4 rounded-full bg-amber-500 flex items-center justify-center">
+                        <Check className="w-2.5 h-2.5 text-black stroke-[3]" />
+                      </span>
+                    )}
+                    <span className="font-bold text-xs text-neutral-100 flex items-center gap-1.5">
+                      <span className="w-1.5 h-1.5 rounded-full bg-purple-400 animate-pulse" />
+                      Multiplex ads
+                    </span>
+                    <span className="text-[10px] text-neutral-500 leading-snug">
+                      Grid-based ad recommendation units displaying multiple native ads.
+                    </span>
+                  </button>
                 </div>
               </div>
 

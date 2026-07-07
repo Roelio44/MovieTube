@@ -2608,7 +2608,6 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
 
   // Ads Filter Helper (Returns true if ads should show for current viewer)
   const isAdsEligible = () => {
-    if (isAdmin) return false;
     if (!adsSettings) return false;
     const isVipUser = currentUser?.isVip && currentUser.vipExpiry && currentUser.vipExpiry > Date.now();
     return !isVipUser;

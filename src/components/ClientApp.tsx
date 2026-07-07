@@ -46,7 +46,8 @@ import {
   Globe,
   HelpCircle,
   Tag,
-  Key
+  Key,
+  ExternalLink
 } from 'lucide-react';
 import { db, moviesRef, serialsRef, categoriesRef, subscriptionsRef, paymentRequestsRef } from '../firebase';
 import { ref, onValue, push, set, get, update, onDisconnect, remove } from 'firebase/database';
@@ -4454,430 +4455,7 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
               </div>
             )}
 
-            {/* Embedded Active Video Player Presentation stream */}
-            {activeStreamUrl && isAdsEligible() && adsSettings?.adsenseEnabled && adsSettings?.adsenseShowAbovePlayer && (
-              <div className="mb-4">
-                <AdSenseAd
-                  client={adsSettings.adsenseClient}
-                  slot={adsSettings.adsenseSlot}
-                  rawCode={adsSettings.adsenseCode}
-                  placementName="above-player"
-                />
-              </div>
-            )}
-
-            {activeStreamUrl && (
-              <div 
-                ref={playerContainerRef} 
-                className={`border border-neutral-800 bg-neutral-950 shadow-2xl relative flex flex-col transition-all duration-300 ${
-                  isFullscreen 
-                    ? 'fixed inset-0 w-full h-full md:w-screen md:h-screen h-[100dvh] w-[100dvw] z-[9999] rounded-none border-none bg-black overflow-hidden' 
-                    : 'rounded-3xl overflow-y-auto z-20'
-                }`}
-              >
-                <div className="p-3 bg-neutral-900 border-b border-neutral-850 flex items-center justify-between shrink-0">
-                  <span className="text-xs font-bold truncate pr-3">{activeStreamTitle}</span>
-                  <div className="flex items-center gap-2">
-                    {/* Subtitle toggle button with icon - always visible to allow choices */}
-                    <button
-                      onClick={() => setShowSubtitleMenu(!showSubtitleMenu)}
-                      className={`px-3 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1.5 transition cursor-pointer ${
-                        showSubtitleMenu 
-                          ? 'bg-red-650 text-white font-black' 
-                          : 'bg-neutral-800 text-neutral-300 hover:bg-neutral-700 hover:text-white'
-                      }`}
-                      title="Subtitles & Closed Captions"
-                    >
-                      <Subtitles className="w-3.5 h-3.5 text-red-500" />
-                      <span>Subtitles</span>
-                    </button>
-
-                    {/* Fullscreen Button */}
-                    <button
-                      onClick={toggleFullscreen}
-                      className="px-3 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1.5 transition cursor-pointer bg-neutral-800 text-neutral-300 hover:bg-neutral-700 hover:text-white"
-                      title={isFullscreen ? "Exit Fullscreen" : "Fullscreen"}
-                    >
-                      {isFullscreen ? (
-                        <>
-                          <Minimize2 className="w-3.5 h-3.5 text-red-500" />
-                          <span>Exit Fullscreen</span>
-                        </>
-                      ) : (
-                        <>
-                          <Maximize2 className="w-3.5 h-3.5 text-red-500" />
-                          <span>Fullscreen</span>
-                        </>
-                      )}
-                    </button>
-
-                    <button
-                      onClick={() => {
-                        saveCurrentProgressImmediately();
-                        setActiveStreamUrl(null);
-                        setPlayingMedia(null);
-                        setShowSubtitleMenu(false);
-                        setIsFullscreen(false);
-                        if (document.fullscreenElement) {
-                          document.exitFullscreen().catch(() => {});
-                        }
-                      }}
-                      className="w-7 h-7 bg-red-650 hover:bg-red-750 text-white rounded-full flex items-center justify-center text-xs transition cursor-pointer"
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
-                <div className={`bg-black relative ${isFullscreen ? 'flex-1 h-0 w-full' : 'aspect-video'}`}>
-                  <MediaPlayer 
-                    streamUrl={activeStreamUrl}
-                    isIframe={isIframeStreamUrl(activeStreamUrl)}
-                    videoRef={videoRef}
-                    onTimeUpdate={(time) => setCurrentTime(time)}
-                    onLoadedMetadata={handleVideoLoadedMetadata}
-                    onEnded={handleVideoEnded}
-                    convertTrailerEmbeddedUrl={convertTrailerEmbeddedUrl}
-                    subtitleTracks={subtitleTracks}
-                    activeTrackId={activeTrackId}
-                  />
-
-                  {/* Resume Playback Prompt Overlay */}
-                  {showResumePrompt && savedProgressTime > 0 && !isIframeStreamUrl(activeStreamUrl) && (
-                    <div className="absolute inset-0 bg-black/95 flex flex-col items-center justify-center p-6 z-40 animate-fade-in">
-                      <div className="max-w-xs w-full bg-neutral-900 border border-neutral-800 rounded-3xl p-5 text-center shadow-2xl space-y-4">
-                        <div className="w-11 h-11 bg-violet-600/10 border border-violet-500/20 text-violet-400 rounded-full flex items-center justify-center mx-auto text-xl">
-                          <Play className="w-4 h-4 ml-0.5 animate-pulse" />
-                        </div>
-                        <div>
-                          <h3 className="text-xs font-black text-white uppercase tracking-wider">Resume Playback?</h3>
-                          <p className="text-[11px] text-neutral-400 mt-1 leading-relaxed">
-                            Would you like to resume watching this media from where you left off?
-                          </p>
-                        </div>
-                        <div className="bg-neutral-950/50 rounded-2xl p-2.5 border border-neutral-850 font-mono text-[10px] text-neutral-300">
-                          Saved Position: <span className="text-violet-400 font-bold">{formatSecondsToTime(savedProgressTime)}</span>
-                        </div>
-                        <div className="flex gap-2 pt-1">
-                          <button
-                            onClick={() => {
-                              if (videoRef.current) {
-                                videoRef.current.currentTime = savedProgressTime;
-                                videoRef.current.play().catch(() => {});
-                              } else {
-                                pendingSeekTimeRef.current = savedProgressTime;
-                              }
-                              setShowResumePrompt(false);
-                            }}
-                            className="flex-1 h-8 bg-violet-600 hover:bg-violet-500 text-white font-bold rounded-xl text-[10px] uppercase tracking-wider cursor-pointer transition"
-                          >
-                            Resume
-                          </button>
-                          <button
-                            onClick={() => {
-                              pendingSeekTimeRef.current = null;
-                              if (videoRef.current) {
-                                videoRef.current.currentTime = 0;
-                                videoRef.current.play().catch(() => {});
-                              }
-                              setShowResumePrompt(false);
-                            }}
-                            className="flex-1 h-8 bg-neutral-800 hover:bg-neutral-700 text-neutral-350 hover:text-white font-bold rounded-xl text-[10px] uppercase tracking-wider cursor-pointer transition border border-neutral-750"
-                          >
-                            Start Over
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Skip Intro Prompt overlay */}
-                  {playingMedia &&
-                    playingMedia.type === 'serial' &&
-                    playingMedia.introStart !== undefined &&
-                    playingMedia.introStart !== null &&
-                    playingMedia.introEnd !== undefined &&
-                    playingMedia.introEnd !== null &&
-                    currentTime >= playingMedia.introStart &&
-                    currentTime < playingMedia.introEnd &&
-                    !isIframeStreamUrl(activeStreamUrl) && (
-                      <button
-                        onClick={() => {
-                          if (videoRef.current) {
-                            videoRef.current.currentTime = playingMedia.introEnd!;
-                            showToast('Skipped Intro', 'success');
-                          }
-                        }}
-                        className="absolute bottom-16 right-6 bg-violet-600 hover:bg-violet-500 text-white px-4 py-2 rounded-xl text-[10px] font-bold tracking-wider uppercase shadow-2xl flex items-center gap-1.5 transition duration-200 z-40 cursor-pointer hover:scale-105 active:scale-95"
-                      >
-                        <Play className="w-3 h-3 text-white fill-current" />
-                        <span>Skip Intro</span>
-                      </button>
-                    )}
-
-                  {/* Custom HTML5 Subtitles Overlay positioned over all stream players */}
-                  {currentCueText && (
-                    <div 
-                      className="absolute left-1/2 -translate-x-1/2 backdrop-blur-md rounded-3xl text-center max-w-[90%] pointer-events-none z-30 border border-neutral-700/50 leading-relaxed transition-all duration-200"
-                      style={{
-                        bottom: isFullscreen ? '60px' : '48px',
-                        padding: isFullscreen ? '14px 40px' : '10px 28px',
-                        fontSize: `${30 * subtitleSizeMultiplier}px`,
-                        fontWeight: '650',
-                        color: subtitleColor,
-                        backgroundColor: `rgba(0, 0, 0, ${subtitleBgOpacity})`
-                      }}
-                    >
-                      {currentCueText.split('\n').map((line, idx) => (
-                        <p key={idx} className="tracking-wide">{line}</p>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                {/* Subtitles & Captions Controls */}
-                {showSubtitleMenu && (
-                  <div className="p-4 bg-neutral-900/60 border-t border-neutral-850/80 space-y-3">
-                    {/* Header */}
-                    <div className="flex items-center justify-between border-b border-neutral-850/80 pb-2.5">
-                      <div className="flex items-center gap-2">
-                        <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
-                        <span className="text-[11px] font-black uppercase tracking-widest text-neutral-300">
-                          Subtitles & Captions (OpenSubtitles)
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        {subtitleTracks.length > 0 && (
-                          <span className="text-[10px] font-bold bg-neutral-800 px-2 py-0.5 rounded-full text-red-400">
-                            {subtitleTracks.length} tracks loaded
-                          </span>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Active Tracks Selection list - available for both native and iframe */}
-                    {subtitleTracks.length > 0 && (
-                      <div className="flex flex-wrap gap-1.5 bg-black/40 p-2 rounded-xl border border-neutral-850">
-                        <button
-                          onClick={() => {
-                            setActiveTrackId(null);
-                          }}
-                          className={`px-2.5 py-1 rounded-lg text-[10px] font-bold transition cursor-pointer ${
-                            activeTrackId === null
-                              ? 'bg-red-650 text-white font-extrabold'
-                              : 'bg-neutral-800 text-neutral-400 hover:text-white'
-                          }`}
-                        >
-                          Off
-                        </button>
-                        {subtitleTracks.map((track) => (
-                          <button
-                            key={track.id}
-                            onClick={() => {
-                              setActiveTrackId(track.id);
-                            }}
-                            className={`px-2.5 py-1 rounded-lg text-[10px] font-bold transition cursor-pointer flex items-center gap-1 ${
-                              activeTrackId === track.id
-                                ? 'bg-red-650 text-white font-extrabold'
-                                : 'bg-neutral-800 text-neutral-400 hover:text-white'
-                            }`}
-                          >
-                            <span className="uppercase">{track.srclang}</span> - {track.label}
-                          </button>
-                        ))}
-                      </div>
-                    )}
-
-                    {/* Subtitle Appearance Customizer - Visible whenever subtitles are selected */}
-                    {activeTrackId && (
-                      <div className="bg-neutral-950/60 p-3 rounded-2xl border border-neutral-800 space-y-3">
-                        <div className="flex items-center gap-1.5 text-[11px] font-bold text-neutral-300 pb-2 border-b border-neutral-900/40">
-                          <Sliders className="w-3.5 h-3.5 text-red-500" />
-                          <span>Subtitle Customizer: Make text smaller or bigger</span>
-                        </div>
-                        
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                          {/* Size Customizer */}
-                          <div className="space-y-1.5">
-                            <span className="text-[10px] font-bold text-neutral-400 uppercase tracking-wide block">Text Size:</span>
-                            <div className="flex items-center gap-2">
-                              <button
-                                onClick={() => setSubtitleSizeMultiplier(prev => Math.max(0.5, Number((prev - 0.1).toFixed(1))))}
-                                className="w-8 h-8 rounded-lg bg-neutral-900 hover:bg-neutral-800 border border-neutral-800 flex items-center justify-center text-xs font-bold text-white transition cursor-pointer"
-                                title="Smaller"
-                              >
-                                A-
-                              </button>
-                              <span className="text-xs font-mono font-bold bg-neutral-900 px-2.5 py-1.5 rounded-lg border border-neutral-850 min-w-[50px] text-center text-white">
-                                {Math.round(subtitleSizeMultiplier * 100)}%
-                              </span>
-                              <button
-                                onClick={() => setSubtitleSizeMultiplier(prev => Math.min(2.5, Number((prev + 0.1).toFixed(1))))}
-                                className="w-8 h-8 rounded-lg bg-neutral-900 hover:bg-neutral-800 border border-neutral-800 flex items-center justify-center text-xs font-bold text-white transition cursor-pointer"
-                                title="Bigger"
-                              >
-                                A+
-                              </button>
-                            </div>
-                          </div>
-
-                          {/* Color Customizer */}
-                          <div className="space-y-1.5">
-                            <span className="text-[10px] font-bold text-neutral-400 uppercase tracking-wide block">Text Color:</span>
-                            <div className="flex items-center gap-1.5">
-                              {[
-                                { label: 'White', value: '#FFFFFF', bg: 'bg-white' },
-                                { label: 'Yellow', value: '#FACC15', bg: 'bg-yellow-400' },
-                                { label: 'Cyan', value: '#22D3EE', bg: 'bg-cyan-400' },
-                                { label: 'Green', value: '#4ADE80', bg: 'bg-green-400' },
-                              ].map((c) => (
-                                <button
-                                  key={c.value}
-                                  onClick={() => setSubtitleColor(c.value)}
-                                  className={`w-6 h-6 rounded-full ${c.bg} transition border-2 cursor-pointer ${
-                                    subtitleColor === c.value ? 'border-red-500 scale-110 shadow-lg' : 'border-transparent hover:scale-105'
-                                  }`}
-                                  title={c.label}
-                                />
-                              ))}
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Opacity Customizer */}
-                        <div className="space-y-1.5 pt-1">
-                          <div className="flex justify-between text-[10px] font-bold text-neutral-400 uppercase tracking-wide">
-                            <span>Background Box Opacity:</span>
-                            <span className="font-mono text-red-400">{Math.round(subtitleBgOpacity * 100)}%</span>
-                          </div>
-                          <input
-                            type="range"
-                            min={0}
-                            max={1}
-                            step={0.05}
-                            value={subtitleBgOpacity}
-                            onChange={(e) => setSubtitleBgOpacity(parseFloat(e.target.value))}
-                            className="w-full h-1 bg-neutral-800 rounded-lg appearance-none cursor-pointer accent-red-650"
-                          />
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Subtitle Manual Time Syncer for Iframe Players */}
-                    {isIframeStreamUrl(activeStreamUrl) && activeTrackId && (
-                      <div className="bg-neutral-950/60 p-3 rounded-2xl border border-neutral-800 space-y-3">
-                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-neutral-900 pb-2">
-                          <div className="flex items-center gap-1.5 text-[11px] font-bold text-neutral-300">
-                            <Clock className="w-3.5 h-3.5 text-red-500 shrink-0" />
-                            <span>Subtitle Playback Position:</span>
-                            <span className="font-mono bg-neutral-900 text-white px-2 py-0.5 rounded text-xs border border-neutral-800">
-                              {formatTime(currentTime)}
-                            </span>
-                          </div>
-                          <button
-                            onClick={() => setIsSubtitlePlaying(!isSubtitlePlaying)}
-                            className={`px-3 py-1 rounded-lg text-[10px] font-bold transition cursor-pointer flex items-center justify-center gap-1.5 self-start sm:self-auto ${
-                              isSubtitlePlaying 
-                                ? 'bg-amber-600/30 text-amber-300 border border-amber-500/30 hover:bg-amber-600/50' 
-                                : 'bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-600/50'
-                            }`}
-                          >
-                            {isSubtitlePlaying ? (
-                              <>
-                                <Pause className="w-3 h-3 text-amber-500" />
-                                <span>Pause Subtitles</span>
-                              </>
-                            ) : (
-                              <>
-                                <Play className="w-3 h-3 text-emerald-500" />
-                                <span>Start Subtitles</span>
-                              </>
-                            )}
-                          </button>
-                        </div>
-
-                        {/* Quick Seek adjustments */}
-                        <div className="grid grid-cols-4 gap-1.5">
-                          <button
-                            onClick={() => setCurrentTime(prev => Math.max(0, prev - 30))}
-                            className="bg-neutral-900 border border-neutral-850 hover:border-neutral-700 hover:text-white py-1.5 rounded-lg text-[10px] font-bold transition cursor-pointer"
-                          >
-                            -30s
-                          </button>
-                          <button
-                            onClick={() => setCurrentTime(prev => Math.max(0, prev - 5))}
-                            className="bg-neutral-900 border border-neutral-850 hover:border-neutral-700 hover:text-white py-1.5 rounded-lg text-[10px] font-bold transition cursor-pointer"
-                          >
-                            -5s
-                          </button>
-                          <button
-                            onClick={() => setCurrentTime(prev => prev + 5)}
-                            className="bg-neutral-900 border border-neutral-850 hover:border-neutral-700 hover:text-white py-1.5 rounded-lg text-[10px] font-bold transition cursor-pointer"
-                          >
-                            +5s
-                          </button>
-                          <button
-                            onClick={() => setCurrentTime(prev => prev + 30)}
-                            className="bg-neutral-900 border border-neutral-850 hover:border-neutral-700 hover:text-white py-1.5 rounded-lg text-[10px] font-bold transition cursor-pointer"
-                          >
-                            +30s
-                          </button>
-                        </div>
-
-                        {/* Duration Time Slider */}
-                        <div className="space-y-1">
-                          <div className="flex justify-between text-[9px] font-bold text-neutral-500 uppercase tracking-wide">
-                            <span>Start (00:00)</span>
-                            <span>Slide to synchronize subtitle track</span>
-                          </div>
-                          <input
-                            type="range"
-                            min={0}
-                            max={activeCues.length > 0 ? Math.ceil(activeCues[activeCues.length - 1].end) : 7200}
-                            value={currentTime}
-                            onChange={(e) => {
-                              setCurrentTime(parseInt(e.target.value));
-                            }}
-                            className="w-full h-1 bg-neutral-800 rounded-lg appearance-none cursor-pointer accent-red-650"
-                          />
-                        </div>
-
-                        <p className="text-[10px] text-neutral-400 leading-normal bg-amber-950/10 p-2.5 rounded-xl border border-amber-900/30">
-                          ⚠️ <span className="text-amber-300 font-bold">Iframe Synchronization Tip:</span> This stream is playing from an external host. Pause the subtitles if the video buffers, and use the slider or <span className="font-extrabold text-white">-30s / +5s</span> buttons to align lines perfectly with the dialog!
-                        </p>
-                      </div>
-                    )}
-
-                    {/* Subtitle source selection tabs - ALWAYS ACTIVE */}
-                    <SubtitleTabs 
-                      activeStreamTitle={activeStreamTitle}
-                      onAddTrack={(label, srclang, src) => {
-                        const newTrack = {
-                          id: `${srclang}-${Date.now()}`,
-                          label,
-                          srclang,
-                          src,
-                        };
-                        setSubtitleTracks(prev => [...prev, newTrack]);
-                        setActiveTrackId(newTrack.id);
-                        showToast(`Successfully loaded ${label} subtitle track!`, 'success');
-                      }}
-                      showToast={showToast}
-                    />
-                  </div>
-                )}
-              </div>
-            )}
-
-            {activeStreamUrl && isAdsEligible() && adsSettings?.adsenseEnabled && adsSettings?.adsenseShowBelowPlayer && (
-              <div className="mt-4 mb-4">
-                <AdSenseAd
-                  client={adsSettings.adsenseClient}
-                  slot={adsSettings.adsenseSlot}
-                  rawCode={adsSettings.adsenseCode}
-                  placementName="below-player"
-                />
-              </div>
-            )}
+            {/* Embedded Active Video Player Presentation stream moved to top-level theater overlay */}
 
             {/* Storyline Text section */}
             <div className="space-y-2">
@@ -5134,6 +4712,448 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
                 )}
               </div>
             </div>
+          </div>
+        </div>
+      )}
+
+
+      {/* ---------------- ACTIVE STREAM THEATRE PLAYER OVERLAY ---------------- */}
+      {activeStreamUrl && (
+        <div className="fixed inset-0 z-[110] bg-black/95 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+          <div className="w-full max-w-4xl space-y-4">
+            {isAdsEligible() && adsSettings?.adsenseEnabled && adsSettings?.adsenseShowAbovePlayer && (
+              <div className="bg-neutral-900/50 p-2 rounded-2xl border border-neutral-800">
+                <AdSenseAd
+                  client={adsSettings.adsenseClient}
+                  slot={adsSettings.adsenseSlot}
+                  rawCode={adsSettings.adsenseCode}
+                  placementName="above-player"
+                />
+              </div>
+            )}
+
+            <div 
+              ref={playerContainerRef} 
+              className={`border border-neutral-800 bg-neutral-950 shadow-2xl relative flex flex-col transition-all duration-300 w-full ${
+                isFullscreen 
+                  ? 'fixed inset-0 w-full h-full md:w-screen md:h-screen h-[100dvh] w-[100dvw] z-[9999] rounded-none border-none bg-black overflow-hidden' 
+                  : 'rounded-3xl overflow-y-auto max-h-[85vh]'
+              }`}
+            >
+              <div className="p-3 bg-neutral-900 border-b border-neutral-850 flex items-center justify-between shrink-0">
+                <span className="text-xs font-bold truncate pr-3">{activeStreamTitle}</span>
+                <div className="flex items-center gap-2">
+                  {/* Open in New Tab Fallback */}
+                  <a
+                    href={activeStreamUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-3 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1.5 bg-neutral-800 text-neutral-300 hover:bg-neutral-700 hover:text-white transition cursor-pointer"
+                    title="Open stream in a new tab if it does not load inside the page player due to cross-origin restrictions"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5 text-red-500" />
+                    <span className="hidden sm:inline">Direct Stream Link</span>
+                  </a>
+
+                  {/* Subtitle toggle button with icon - always visible to allow choices */}
+                  <button
+                    onClick={() => setShowSubtitleMenu(!showSubtitleMenu)}
+                    className={`px-3 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1.5 transition cursor-pointer ${
+                      showSubtitleMenu 
+                        ? 'bg-red-650 text-white font-black' 
+                        : 'bg-neutral-800 text-neutral-300 hover:bg-neutral-700 hover:text-white'
+                    }`}
+                    title="Subtitles & Closed Captions"
+                  >
+                    <Subtitles className="w-3.5 h-3.5 text-red-500" />
+                    <span>Subtitles</span>
+                  </button>
+
+                  {/* Fullscreen Button */}
+                  <button
+                    onClick={toggleFullscreen}
+                    className="px-3 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1.5 transition cursor-pointer bg-neutral-800 text-neutral-300 hover:bg-neutral-700 hover:text-white"
+                    title={isFullscreen ? "Exit Fullscreen" : "Fullscreen"}
+                  >
+                    {isFullscreen ? (
+                      <>
+                        <Minimize2 className="w-3.5 h-3.5 text-red-500" />
+                        <span>Exit Fullscreen</span>
+                      </>
+                    ) : (
+                      <>
+                        <Maximize2 className="w-3.5 h-3.5 text-red-500" />
+                        <span>Fullscreen</span>
+                      </>
+                    )}
+                  </button>
+
+                  <button
+                    onClick={() => {
+                      saveCurrentProgressImmediately();
+                      setActiveStreamUrl(null);
+                      setPlayingMedia(null);
+                      setShowSubtitleMenu(false);
+                      setIsFullscreen(false);
+                      if (document.fullscreenElement) {
+                        document.exitFullscreen().catch(() => {});
+                      }
+                    }}
+                    className="w-7 h-7 bg-red-650 hover:bg-red-750 text-white rounded-full flex items-center justify-center text-xs transition cursor-pointer"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+              <div className={`bg-black relative ${isFullscreen ? 'flex-1 h-0 w-full' : 'aspect-video'}`}>
+                <MediaPlayer 
+                  streamUrl={activeStreamUrl}
+                  isIframe={isIframeStreamUrl(activeStreamUrl)}
+                  videoRef={videoRef}
+                  onTimeUpdate={(time) => setCurrentTime(time)}
+                  onLoadedMetadata={handleVideoLoadedMetadata}
+                  onEnded={handleVideoEnded}
+                  convertTrailerEmbeddedUrl={convertTrailerEmbeddedUrl}
+                  subtitleTracks={subtitleTracks}
+                  activeTrackId={activeTrackId}
+                />
+
+                {/* Resume Playback Prompt Overlay */}
+                {showResumePrompt && savedProgressTime > 0 && !isIframeStreamUrl(activeStreamUrl) && (
+                  <div className="absolute inset-0 bg-black/95 flex flex-col items-center justify-center p-6 z-40 animate-fade-in">
+                    <div className="max-w-xs w-full bg-neutral-900 border border-neutral-800 rounded-3xl p-5 text-center shadow-2xl space-y-4">
+                      <div className="w-11 h-11 bg-violet-600/10 border border-violet-500/20 text-violet-400 rounded-full flex items-center justify-center mx-auto text-xl">
+                        <Play className="w-4 h-4 ml-0.5 animate-pulse" />
+                      </div>
+                      <div>
+                        <h3 className="text-xs font-black text-white uppercase tracking-wider">Resume Playback?</h3>
+                        <p className="text-[11px] text-neutral-400 mt-1 leading-relaxed">
+                          Would you like to resume watching this media from where you left off?
+                        </p>
+                      </div>
+                      <div className="bg-neutral-950/50 rounded-2xl p-2.5 border border-neutral-850 font-mono text-[10px] text-neutral-300">
+                        Saved Position: <span className="text-violet-400 font-bold">{formatSecondsToTime(savedProgressTime)}</span>
+                      </div>
+                      <div className="flex gap-2 pt-1">
+                        <button
+                          onClick={() => {
+                            if (videoRef.current) {
+                              videoRef.current.currentTime = savedProgressTime;
+                              videoRef.current.play().catch(() => {});
+                            } else {
+                              pendingSeekTimeRef.current = savedProgressTime;
+                            }
+                            setShowResumePrompt(false);
+                          }}
+                          className="flex-1 h-8 bg-violet-600 hover:bg-violet-500 text-white font-bold rounded-xl text-[10px] uppercase tracking-wider cursor-pointer transition"
+                        >
+                          Resume
+                        </button>
+                        <button
+                          onClick={() => {
+                            pendingSeekTimeRef.current = null;
+                            if (videoRef.current) {
+                              videoRef.current.currentTime = 0;
+                              videoRef.current.play().catch(() => {});
+                            }
+                            setShowResumePrompt(false);
+                          }}
+                          className="flex-1 h-8 bg-neutral-800 hover:bg-neutral-700 text-neutral-350 hover:text-white font-bold rounded-xl text-[10px] uppercase tracking-wider cursor-pointer transition border border-neutral-750"
+                        >
+                          Start Over
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Skip Intro Prompt overlay */}
+                {playingMedia &&
+                  playingMedia.type === 'serial' &&
+                  playingMedia.introStart !== undefined &&
+                  playingMedia.introStart !== null &&
+                  playingMedia.introEnd !== undefined &&
+                  playingMedia.introEnd !== null &&
+                  currentTime >= playingMedia.introStart &&
+                  currentTime < playingMedia.introEnd &&
+                  !isIframeStreamUrl(activeStreamUrl) && (
+                    <button
+                      onClick={() => {
+                        if (videoRef.current) {
+                          videoRef.current.currentTime = playingMedia.introEnd!;
+                          showToast('Skipped Intro', 'success');
+                        }
+                      }}
+                      className="absolute bottom-16 right-6 bg-violet-600 hover:bg-violet-500 text-white px-4 py-2 rounded-xl text-[10px] font-bold tracking-wider uppercase shadow-2xl flex items-center gap-1.5 transition duration-200 z-40 cursor-pointer hover:scale-105 active:scale-95"
+                    >
+                      <Play className="w-3 h-3 text-white fill-current" />
+                      <span>Skip Intro</span>
+                    </button>
+                  )}
+
+                {/* Custom HTML5 Subtitles Overlay positioned over all stream players */}
+                {currentCueText && (
+                  <div 
+                    className="absolute left-1/2 -translate-x-1/2 backdrop-blur-md rounded-3xl text-center max-w-[90%] pointer-events-none z-30 border border-neutral-700/50 leading-relaxed transition-all duration-200"
+                    style={{
+                      bottom: isFullscreen ? '60px' : '48px',
+                      padding: isFullscreen ? '14px 40px' : '10px 28px',
+                      fontSize: `${30 * subtitleSizeMultiplier}px`,
+                      fontWeight: '650',
+                      color: subtitleColor,
+                      backgroundColor: `rgba(0, 0, 0, ${subtitleBgOpacity})`
+                    }}
+                  >
+                    {currentCueText.split('\n').map((line, idx) => (
+                      <p key={idx} className="tracking-wide">{line}</p>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Subtitles & Captions Controls */}
+              {showSubtitleMenu && (
+                <div className="p-4 bg-neutral-900/60 border-t border-neutral-850/80 space-y-3">
+                  {/* Header */}
+                  <div className="flex items-center justify-between border-b border-neutral-850/80 pb-2.5">
+                    <div className="flex items-center gap-2">
+                      <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
+                      <span className="text-[11px] font-black uppercase tracking-widest text-neutral-300">
+                        Subtitles & Captions (OpenSubtitles)
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {subtitleTracks.length > 0 && (
+                        <span className="text-[10px] font-bold bg-neutral-800 px-2 py-0.5 rounded-full text-red-400">
+                          {subtitleTracks.length} tracks loaded
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Active Tracks Selection list - available for both native and iframe */}
+                  {subtitleTracks.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5 bg-black/40 p-2 rounded-xl border border-neutral-850">
+                      <button
+                        onClick={() => {
+                          setActiveTrackId(null);
+                        }}
+                        className={`px-2.5 py-1 rounded-lg text-[10px] font-bold transition cursor-pointer ${
+                          activeTrackId === null
+                            ? 'bg-red-650 text-white font-extrabold'
+                            : 'bg-neutral-800 text-neutral-400 hover:text-white'
+                        }`}
+                      >
+                        Off
+                      </button>
+                      {subtitleTracks.map((track) => (
+                        <button
+                          key={track.id}
+                          onClick={() => {
+                            setActiveTrackId(track.id);
+                          }}
+                          className={`px-2.5 py-1 rounded-lg text-[10px] font-bold transition cursor-pointer flex items-center gap-1 ${
+                            activeTrackId === track.id
+                              ? 'bg-red-650 text-white font-extrabold'
+                              : 'bg-neutral-800 text-neutral-400 hover:text-white'
+                          }`}
+                        >
+                          <span className="uppercase">{track.srclang}</span> - {track.label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Subtitle Appearance Customizer - Visible whenever subtitles are selected */}
+                  {activeTrackId && (
+                    <div className="bg-neutral-950/60 p-3 rounded-2xl border border-neutral-800 space-y-3">
+                      <div className="flex items-center gap-1.5 text-[11px] font-bold text-neutral-300 pb-2 border-b border-neutral-900/40">
+                        <Sliders className="w-3.5 h-3.5 text-red-500" />
+                        <span>Subtitle Customizer: Make text smaller or bigger</span>
+                      </div>
+                      
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        {/* Size Customizer */}
+                        <div className="space-y-1.5">
+                          <span className="text-[10px] font-bold text-neutral-400 uppercase tracking-wide block">Text Size:</span>
+                          <div className="flex items-center gap-2">
+                            <button
+                              onClick={() => setSubtitleSizeMultiplier(prev => Math.max(0.5, Number((prev - 0.1).toFixed(1))))}
+                              className="w-8 h-8 rounded-lg bg-neutral-900 hover:bg-neutral-800 border border-neutral-800 flex items-center justify-center text-xs font-bold text-white transition cursor-pointer"
+                              title="Smaller"
+                            >
+                              A-
+                            </button>
+                            <span className="text-xs font-mono font-bold bg-neutral-900 px-2.5 py-1.5 rounded-lg border border-neutral-850 min-w-[50px] text-center text-white">
+                              {Math.round(subtitleSizeMultiplier * 100)}%
+                            </span>
+                            <button
+                              onClick={() => setSubtitleSizeMultiplier(prev => Math.min(2.5, Number((prev + 0.1).toFixed(1))))}
+                              className="w-8 h-8 rounded-lg bg-neutral-900 hover:bg-neutral-800 border border-neutral-800 flex items-center justify-center text-xs font-bold text-white transition cursor-pointer"
+                              title="Bigger"
+                            >
+                              A+
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* Color Customizer */}
+                        <div className="space-y-1.5">
+                          <span className="text-[10px] font-bold text-neutral-400 uppercase tracking-wide block">Text Color:</span>
+                          <div className="flex items-center gap-1.5">
+                            {[
+                              { label: 'White', value: '#FFFFFF', bg: 'bg-white' },
+                              { label: 'Yellow', value: '#FACC15', bg: 'bg-yellow-400' },
+                              { label: 'Cyan', value: '#22D3EE', bg: 'bg-cyan-400' },
+                              { label: 'Green', value: '#4ADE80', bg: 'bg-green-400' },
+                            ].map((c) => (
+                              <button
+                                key={c.value}
+                                onClick={() => setSubtitleColor(c.value)}
+                                className={`w-6 h-6 rounded-full ${c.bg} transition border-2 cursor-pointer ${
+                                  subtitleColor === c.value ? 'border-red-500 scale-110 shadow-lg' : 'border-transparent hover:scale-105'
+                                }`}
+                                title={c.label}
+                              />
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Opacity Customizer */}
+                      <div className="space-y-1.5 pt-1">
+                        <div className="flex justify-between text-[10px] font-bold text-neutral-400 uppercase tracking-wide">
+                          <span>Background Box Opacity:</span>
+                          <span className="font-mono text-red-400">{Math.round(subtitleBgOpacity * 100)}%</span>
+                        </div>
+                        <input
+                          type="range"
+                          min={0}
+                          max={1}
+                          step={0.05}
+                          value={subtitleBgOpacity}
+                          onChange={(e) => setSubtitleBgOpacity(parseFloat(e.target.value))}
+                          className="w-full h-1 bg-neutral-800 rounded-lg appearance-none cursor-pointer accent-red-650"
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Subtitle Manual Time Syncer for Iframe Players */}
+                  {isIframeStreamUrl(activeStreamUrl) && activeTrackId && (
+                    <div className="bg-neutral-950/60 p-3 rounded-2xl border border-neutral-800 space-y-3">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-neutral-900 pb-2">
+                        <div className="flex items-center gap-1.5 text-[11px] font-bold text-neutral-300">
+                          <Clock className="w-3.5 h-3.5 text-red-500 shrink-0" />
+                          <span>Subtitle Playback Position:</span>
+                          <span className="font-mono bg-neutral-900 text-white px-2 py-0.5 rounded text-xs border border-neutral-800">
+                            {formatTime(currentTime)}
+                          </span>
+                        </div>
+                        <button
+                          onClick={() => setIsSubtitlePlaying(!isSubtitlePlaying)}
+                          className={`px-3 py-1 rounded-lg text-[10px] font-bold transition cursor-pointer flex items-center justify-center gap-1.5 self-start sm:self-auto ${
+                            isSubtitlePlaying 
+                              ? 'bg-amber-600/30 text-amber-300 border border-amber-500/30 hover:bg-amber-600/50' 
+                              : 'bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-600/50'
+                          }`}
+                        >
+                          {isSubtitlePlaying ? (
+                            <>
+                              <Pause className="w-3 h-3 text-amber-500" />
+                              <span>Pause Subtitles</span>
+                            </>
+                          ) : (
+                            <>
+                              <Play className="w-3 h-3 text-emerald-500" />
+                              <span>Start Subtitles</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
+
+                      {/* Quick Seek adjustments */}
+                      <div className="grid grid-cols-4 gap-1.5">
+                        <button
+                          onClick={() => setCurrentTime(prev => Math.max(0, prev - 30))}
+                          className="bg-neutral-900 border border-neutral-850 hover:border-neutral-700 hover:text-white py-1.5 rounded-lg text-[10px] font-bold transition cursor-pointer"
+                        >
+                          -30s
+                        </button>
+                        <button
+                          onClick={() => setCurrentTime(prev => Math.max(0, prev - 5))}
+                          className="bg-neutral-900 border border-neutral-850 hover:border-neutral-700 hover:text-white py-1.5 rounded-lg text-[10px] font-bold transition cursor-pointer"
+                        >
+                          -5s
+                        </button>
+                        <button
+                          onClick={() => setCurrentTime(prev => prev + 5)}
+                          className="bg-neutral-900 border border-neutral-850 hover:border-neutral-700 hover:text-white py-1.5 rounded-lg text-[10px] font-bold transition cursor-pointer"
+                        >
+                          +5s
+                        </button>
+                        <button
+                          onClick={() => setCurrentTime(prev => prev + 30)}
+                          className="bg-neutral-900 border border-neutral-850 hover:border-neutral-700 hover:text-white py-1.5 rounded-lg text-[10px] font-bold transition cursor-pointer"
+                        >
+                          +30s
+                        </button>
+                      </div>
+
+                      {/* Duration Time Slider */}
+                      <div className="space-y-1">
+                        <div className="flex justify-between text-[9px] font-bold text-neutral-500 uppercase tracking-wide">
+                          <span>Start (00:00)</span>
+                          <span>Slide to synchronize subtitle track</span>
+                        </div>
+                        <input
+                          type="range"
+                          min={0}
+                          max={activeCues.length > 0 ? Math.ceil(activeCues[activeCues.length - 1].end) : 7200}
+                          value={currentTime}
+                          onChange={(e) => {
+                            setCurrentTime(parseInt(e.target.value));
+                          }}
+                          className="w-full h-1 bg-neutral-800 rounded-lg appearance-none cursor-pointer accent-red-650"
+                        />
+                      </div>
+
+                      <p className="text-[10px] text-neutral-400 leading-normal bg-amber-950/10 p-2.5 rounded-xl border border-amber-900/30">
+                        ⚠️ <span className="text-amber-300 font-bold">Iframe Synchronization Tip:</span> This stream is playing from an external host. Pause the subtitles if the video buffers, and use the slider or <span className="font-extrabold text-white">-30s / +5s</span> buttons to align lines perfectly with the dialog!
+                      </p>
+                    </div>
+                  )}
+
+                  {/* Subtitle source selection tabs - ALWAYS ACTIVE */}
+                  <SubtitleTabs 
+                    activeStreamTitle={activeStreamTitle}
+                    onAddTrack={(label, srclang, src) => {
+                      const newTrack = {
+                        id: `${srclang}-${Date.now()}`,
+                        label,
+                        srclang,
+                        src,
+                      };
+                      setSubtitleTracks(prev => [...prev, newTrack]);
+                      setActiveTrackId(newTrack.id);
+                      showToast(`Successfully loaded ${label} subtitle track!`, 'success');
+                    }}
+                    showToast={showToast}
+                  />
+                </div>
+              )}
+            </div>
+
+            {isAdsEligible() && adsSettings?.adsenseEnabled && adsSettings?.adsenseShowBelowPlayer && (
+              <div className="mt-4">
+                <AdSenseAd
+                  client={adsSettings.adsenseClient}
+                  slot={adsSettings.adsenseSlot}
+                  rawCode={adsSettings.adsenseCode}
+                  placementName="below-player"
+                />
+              </div>
+            )}
           </div>
         </div>
       )}

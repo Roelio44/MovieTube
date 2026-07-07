@@ -9,7 +9,7 @@ interface AdSenseAdProps {
 
 export const AdSenseAd: React.FC<AdSenseAdProps> = ({
   client = 'ca-pub-7754901927724370',
-  slot = '6901713593',
+  slot = '8759338714',
   rawCode,
   placementName
 }) => {
@@ -27,7 +27,7 @@ export const AdSenseAd: React.FC<AdSenseAdProps> = ({
     if (slotMatch) activeSlot = slotMatch[1];
   }
 
-  // Remount the ad-ins unit when configuration changes
+  // Remount the ad unit when configuration changes
   useEffect(() => {
     setInitKey(prev => prev + 1);
   }, [activeClient, activeSlot, rawCode]);
@@ -35,18 +35,34 @@ export const AdSenseAd: React.FC<AdSenseAdProps> = ({
   useEffect(() => {
     const timer = setTimeout(() => {
       try {
-        if (rawCode && containerRef.current) {
+        if (containerRef.current) {
           containerRef.current.innerHTML = '';
-          const fragment = document.createRange().createContextualFragment(rawCode);
-          containerRef.current.appendChild(fragment);
+
+          if (rawCode) {
+            // Strip any <script> tags to prevent duplicate script loading and multiple push calls on SPA route changes
+            const cleanCode = rawCode.replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '');
+            const fragment = document.createRange().createContextualFragment(cleanCode);
+            containerRef.current.appendChild(fragment);
+          } else {
+            // Render the default fallback in-article ad unit using verified config
+            const ins = document.createElement('ins');
+            ins.className = 'adsbygoogle';
+            ins.style.display = 'block';
+            ins.style.textAlign = 'center';
+            ins.setAttribute('data-ad-layout', 'in-article');
+            ins.setAttribute('data-ad-format', 'fluid');
+            ins.setAttribute('data-ad-client', activeClient);
+            ins.setAttribute('data-ad-slot', activeSlot);
+            containerRef.current.appendChild(ins);
+          }
+
+          // Push to adsbygoogle exactly once per mounted ad unit to avoid the "No slot size for..." error
+          // @ts-ignore
+          const adsbygoogle = window.adsbygoogle || [];
+          adsbygoogle.push({});
         }
-        
-        // Push adsbygoogle to initialize the ad unit in a safe async block
-        // @ts-ignore
-        const adsbygoogle = window.adsbygoogle || [];
-        adsbygoogle.push({});
       } catch (e) {
-        console.debug('AdSense ad push info (normal during fast SPA re-renders):', e);
+        console.debug('AdSense ad placement rendering/push debug info:', e);
       }
     }, 150);
 
@@ -58,21 +74,8 @@ export const AdSenseAd: React.FC<AdSenseAdProps> = ({
       <span className="text-[9px] text-neutral-500 uppercase tracking-wider mb-2 font-mono">
         Advertisement {placementName ? `(${placementName})` : ''}
       </span>
-      <div className="w-full overflow-hidden flex justify-center min-h-[90px]">
-        {rawCode ? (
-          <div ref={containerRef} key={initKey} className="w-full flex justify-center" />
-        ) : (
-          <ins
-            key={initKey}
-            className="adsbygoogle"
-            style={{ display: 'block', width: '100%', minWidth: '250px' }}
-            data-ad-client={activeClient}
-            data-ad-slot={activeSlot}
-            data-ad-format="auto"
-            data-full-width-responsive="true"
-          />
-        )}
-      </div>
+      <div className="w-full overflow-hidden flex justify-center min-h-[90px]" ref={containerRef} key={initKey} />
     </div>
   );
 };
+

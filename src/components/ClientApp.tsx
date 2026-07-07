@@ -160,7 +160,6 @@ const MediaPlayer: React.FC<MediaPlayerProps> = React.memo(({
           autoPlay 
           playsInline
           webkitPlaysInline={true}
-          crossOrigin="anonymous"
           onTimeUpdate={(e) => onTimeUpdate((e.target as HTMLVideoElement).currentTime)}
           onLoadedMetadata={(e) => onLoadedMetadata?.(e.target as HTMLVideoElement)}
           onEnded={onEnded}

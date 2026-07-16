@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Film, Tv, Folder, Users, Crown, Clock, CheckCircle, Eye, Activity, Play, ShieldAlert } from 'lucide-react';
 import { Movie, Serial, Category, User, PaymentRequest, SubscriptionPlan } from '../types';
 
@@ -35,6 +35,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
   maintenanceMode = false,
   onToggleMaintenance,
 }) => {
+  const [presenceTab, setPresenceTab] = useState<'online' | 'offline'>('online');
+
   // Compute Stats
   const totalMovies = movies.length;
   const totalSerials = serials.length;
@@ -55,6 +57,17 @@ export const Dashboard: React.FC<DashboardProps> = ({
   // Active online users cutoff (within 2 minutes of real-time movement)
   const activeCutoff = Date.now() - 120000;
   const activeOnline = onlineUsers.filter((u) => u.lastActive && u.lastActive > activeCutoff);
+
+  // Identify registered users who are online by email or user ID
+  const onlineRegisteredEmails = new Set(activeOnline.map(o => o.email?.toLowerCase()).filter(Boolean));
+  const onlineRegisteredIds = new Set(activeOnline.map(o => o.id).filter(Boolean));
+
+  // Registered offline users list
+  const offlineUsersList = users.filter(u => 
+    !onlineRegisteredEmails.has(u.email?.toLowerCase()) && 
+    !onlineRegisteredIds.has(u.id)
+  );
+  const registeredOfflineCount = offlineUsersList.length;
 
   // Popular items by cumulative database play count
   const popularItems = [
@@ -80,7 +93,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
   return (
     <div className="space-y-6">
       {/* Stats Grid */}
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-4">
         <div className="bg-neutral-900 border border-neutral-800 rounded-2xl p-5 relative overflow-hidden transition-all duration-300 hover:border-red-600/30">
           <div className="w-10 h-10 rounded-xl flex items-center justify-content-center mb-4 bg-gradient-to-br from-red-600 to-red-800">
             <Film className="w-5 h-5 text-white" />
@@ -117,13 +130,39 @@ export const Dashboard: React.FC<DashboardProps> = ({
           <div className="absolute top-0 right-0 w-16 h-16 bg-blue-600/5 rounded-full filter blur-xl translate-x-4 -translate-y-4"></div>
         </div>
 
-        <div className="col-span-2 md:col-span-1 bg-neutral-900 border border-neutral-800 rounded-2xl p-5 relative overflow-hidden transition-all duration-300 hover:border-amber-500/30">
+        <div className="bg-neutral-900 border border-neutral-800 rounded-2xl p-5 relative overflow-hidden transition-all duration-300 hover:border-amber-500/30">
           <div className="w-10 h-10 rounded-xl flex items-center justify-content-center mb-4 bg-gradient-to-br from-amber-500 to-yellow-600">
             <Crown className="w-5 h-5 text-white" />
           </div>
           <div className="text-2xl font-extrabold tracking-tight" id="totalVipUsers">{totalVips}</div>
           <div className="text-xs text-neutral-400 mt-1">VIP Users</div>
           <div className="absolute top-0 right-0 w-16 h-16 bg-amber-500/5 rounded-full filter blur-xl translate-x-4 -translate-y-4"></div>
+        </div>
+
+        {/* Real-time Online Card */}
+        <div className="bg-neutral-900 border border-neutral-800 rounded-2xl p-5 relative overflow-hidden transition-all duration-300 hover:border-emerald-500/40">
+          <div className="w-10 h-10 rounded-xl flex items-center justify-content-center mb-4 bg-gradient-to-br from-emerald-500 to-teal-600">
+            <Activity className="w-5 h-5 text-white animate-pulse" />
+          </div>
+          <div className="text-2xl font-extrabold tracking-tight text-emerald-400" id="totalOnlineCount">{activeOnline.length}</div>
+          <div className="text-xs text-neutral-400 mt-1 flex items-center gap-1.5">
+            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping inline-block" />
+            <span>Online Now</span>
+          </div>
+          <div className="absolute top-0 right-0 w-16 h-16 bg-emerald-500/5 rounded-full filter blur-xl translate-x-4 -translate-y-4"></div>
+        </div>
+
+        {/* Real-time Offline Registered Card */}
+        <div className="bg-neutral-900 border border-neutral-800 rounded-2xl p-5 relative overflow-hidden transition-all duration-300 hover:border-neutral-700">
+          <div className="w-10 h-10 rounded-xl flex items-center justify-content-center mb-4 bg-gradient-to-br from-neutral-750 to-neutral-900 border border-neutral-800">
+            <Users className="w-5 h-5 text-neutral-400" />
+          </div>
+          <div className="text-2xl font-extrabold tracking-tight text-neutral-400" id="totalOfflineCount">{registeredOfflineCount}</div>
+          <div className="text-xs text-neutral-400 mt-1 flex items-center gap-1.5">
+            <span className="w-2 h-2 rounded-full bg-neutral-600 inline-block" />
+            <span>Offline Users</span>
+          </div>
+          <div className="absolute top-0 right-0 w-16 h-16 bg-neutral-500/5 rounded-full filter blur-xl translate-x-4 -translate-y-4"></div>
         </div>
       </div>
 
@@ -325,53 +364,123 @@ export const Dashboard: React.FC<DashboardProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Real-time Live Sessions & Visitors */}
         <div className="bg-neutral-900/60 border border-neutral-800 rounded-2xl p-6">
-          <div className="flex items-center justify-between mb-5 border-b border-neutral-800 pb-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-5 border-b border-neutral-800 pb-3 gap-3">
             <div className="flex items-center gap-3">
               <span className="relative flex h-3 w-3">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                 <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
               </span>
-              <h2 className="text-lg font-bold tracking-tight">Active Online Users</h2>
+              <h2 className="text-lg font-bold tracking-tight">Ecosystem Presence</h2>
             </div>
-            <span className="bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-bold px-2.5 py-1 rounded-full text-xs">
-              {activeOnline.length} Live Now
-            </span>
+            
+            <div className="flex bg-neutral-950 p-1 rounded-xl border border-neutral-850 self-start sm:self-auto">
+              <button
+                type="button"
+                onClick={() => setPresenceTab('online')}
+                className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                  presenceTab === 'online'
+                    ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/10'
+                    : 'text-neutral-400 hover:text-white border border-transparent'
+                }`}
+              >
+                Online ({activeOnline.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setPresenceTab('offline')}
+                className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                  presenceTab === 'offline'
+                    ? 'bg-neutral-800 text-neutral-200 border border-neutral-700'
+                    : 'text-neutral-400 hover:text-white border border-transparent'
+                }`}
+              >
+                Offline ({registeredOfflineCount})
+              </button>
+            </div>
           </div>
 
-          <div className="space-y-3 max-h-[360px] overflow-y-auto pr-1">
-            {activeOnline.length === 0 ? (
-              <div className="text-center py-16 text-neutral-500">
-                <Users className="w-11 h-11 mx-auto mb-3 opacity-20 text-neutral-400 animate-pulse" />
-                <p className="text-sm">No active user sessions online right now</p>
-                <p className="text-[10px] text-neutral-500 mt-1">Sessions expire automatically inside 2 minutes of inactivity</p>
-              </div>
-            ) : (
-              activeOnline.map((u, idx) => (
-                <div
-                  key={u.id || idx}
-                  className="flex items-center justify-between p-3 rounded-xl bg-neutral-950/60 border border-neutral-800/80 transition hover:border-neutral-750"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-neutral-800 to-neutral-950 border border-neutral-800 flex items-center justify-center text-xs font-black text-neutral-300">
-                      {(u.name || 'G')[0].toUpperCase()}
-                    </div>
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="text-xs font-bold text-white truncate max-w-[120px]">{u.name}</span>
-                        {u.isVip && (
-                          <span className="bg-amber-500/10 text-amber-500 border border-amber-500/20 text-[9px] px-1 py-0.5 rounded-full font-bold uppercase tracking-wider flex items-center gap-0.5">
-                            <Crown className="w-2 h-2 fill-amber-500" /> VIP
-                          </span>
-                        )}
-                      </div>
-                      <span className="text-[10px] text-neutral-500 truncate block mt-0.5">{u.email}</span>
-                    </div>
-                  </div>
-                  <span className="text-[10px] bg-neutral-900 border border-neutral-850 px-2 py-1 rounded-lg text-neutral-400 font-mono">
-                    Active
-                  </span>
+          <div className="space-y-3 max-h-[360px] overflow-y-auto pr-1 no-scrollbar">
+            {presenceTab === 'online' ? (
+              activeOnline.length === 0 ? (
+                <div className="text-center py-16 text-neutral-500">
+                  <Users className="w-11 h-11 mx-auto mb-3 opacity-20 text-neutral-400 animate-pulse" />
+                  <p className="text-sm">No active user sessions online right now</p>
+                  <p className="text-[10px] text-neutral-500 mt-1">Sessions expire automatically inside 2 minutes of inactivity</p>
                 </div>
-              ))
+              ) : (
+                activeOnline.map((u, idx) => {
+                  const isRegistered = u.email && u.email !== 'Guest Visitor';
+                  return (
+                    <div
+                      key={u.id || idx}
+                      className="flex items-center justify-between p-3 rounded-xl bg-neutral-950/60 border border-neutral-800/80 transition hover:border-neutral-750"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-neutral-800 to-neutral-950 border border-neutral-800 flex items-center justify-center text-xs font-black text-neutral-300">
+                          {(u.name || 'G')[0].toUpperCase()}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="text-xs font-bold text-white truncate max-w-[120px]">{u.name}</span>
+                            {u.isVip && (
+                              <span className="bg-amber-500/10 text-amber-500 border border-amber-500/20 text-[9px] px-1 py-0.5 rounded-full font-bold uppercase tracking-wider flex items-center gap-0.5">
+                                <Crown className="w-2 h-2 fill-amber-500" /> VIP
+                              </span>
+                            )}
+                            {!isRegistered && (
+                              <span className="bg-blue-500/10 text-blue-400 border border-blue-500/25 text-[9px] px-1.5 py-0.5 rounded-full font-bold uppercase tracking-wider">
+                                Guest
+                              </span>
+                            )}
+                          </div>
+                          <span className="text-[10px] text-neutral-500 truncate block mt-0.5">{u.email}</span>
+                        </div>
+                      </div>
+                      <span className="text-[10px] bg-neutral-900 border border-neutral-850 px-2 py-1 rounded-lg text-emerald-400 font-mono flex items-center gap-1">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block animate-pulse" />
+                        Active
+                      </span>
+                    </div>
+                  );
+                })
+              )
+            ) : (
+              offlineUsersList.length === 0 ? (
+                <div className="text-center py-16 text-neutral-500">
+                  <CheckCircle className="w-11 h-11 mx-auto mb-3 opacity-20 text-emerald-500" />
+                  <p className="text-sm">Everyone is online! No offline registered users</p>
+                </div>
+              ) : (
+                offlineUsersList.map((u, idx) => (
+                  <div
+                    key={u.id || idx}
+                    className="flex items-center justify-between p-3 rounded-xl bg-neutral-950/40 border border-neutral-900 transition hover:border-neutral-800"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <img
+                        src={u.profileImage || 'https://www.gravatar.com/avatar/?d=mp'}
+                        alt=""
+                        className="w-9 h-9 rounded-xl object-cover bg-neutral-850 opacity-60"
+                        referrerPolicy="no-referrer"
+                      />
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className="text-xs font-bold text-neutral-300 truncate max-w-[120px]">{u.name || 'Anonymous User'}</span>
+                          {u.isVip && (
+                            <span className="bg-amber-500/10 text-amber-500 border border-amber-500/20 text-[9px] px-1 py-0.5 rounded-full font-bold uppercase tracking-wider flex items-center gap-0.5">
+                              <Crown className="w-2 h-2 fill-amber-500" /> VIP
+                            </span>
+                          )}
+                        </div>
+                        <span className="text-[10px] text-neutral-500 truncate block mt-0.5">{u.email}</span>
+                      </div>
+                    </div>
+                    <span className="text-[10px] bg-neutral-900 border border-neutral-850 px-2 py-1 rounded-lg text-neutral-500">
+                      Offline
+                    </span>
+                  </div>
+                ))
+              )
             )}
           </div>
         </div>

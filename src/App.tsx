@@ -78,6 +78,7 @@ export default function App() {
   const [isLoggingIn, setIsLoggingIn] = useState(false);
   const [isSystemOnline, setIsSystemOnline] = useState(true);
   const [maintenanceMode, setMaintenanceMode] = useState(false);
+  const [requireAuth, setRequireAuth] = useState(false);
 
   // Nav Sidebar State
   const [activeSection, setActiveSection] = useState('dashboard');
@@ -379,6 +380,11 @@ export default function App() {
       setMaintenanceMode(!!snap.val());
     });
 
+    // Listen to requireAuth status
+    const unsubscribeRequireAuth = onValue(ref(db, 'settings/requireAuth'), (snap) => {
+      setRequireAuth(!!snap.val());
+    });
+
     // Listen to Link Reports
     const unsubscribeLinkReports = onValue(ref(db, 'linkReports'), (snap) => {
       const data = snap.val();
@@ -440,6 +446,7 @@ export default function App() {
       unsubscribeOnlineUsers();
       unsubscribeViews();
       unsubscribeMaintenance();
+      unsubscribeRequireAuth();
       unsubscribeLinkReports();
       unsubscribeAllComments();
       unsubscribeOwnerLinks();
@@ -859,6 +866,18 @@ export default function App() {
       showToastMsg(enabled ? 'Maintenance active. Clients locked out.' : 'System set back online.', 'success');
     } catch (e: any) {
       showToastMsg(`Ecosystem failure changing status: ${e.message}`, 'error');
+    } finally {
+      setGlobalLoading(false);
+    }
+  };
+
+  const toggleRequireAuth = async (enabled: boolean) => {
+    setGlobalLoading(true);
+    try {
+      await set(ref(db, 'settings/requireAuth'), enabled);
+      showToastMsg(enabled ? 'Authentication required for all new visitors.' : 'Auth set to optional.', 'success');
+    } catch (e: any) {
+      showToastMsg(`Failure changing auth requirement: ${e.message}`, 'error');
     } finally {
       setGlobalLoading(false);
     }
@@ -1661,6 +1680,12 @@ export default function App() {
         );
       }
       case 'settings': {
+        const activeCutoff = Date.now() - 120000;
+        const activeOnline = onlineUsers.filter((u) => u.lastActive && u.lastActive > activeCutoff);
+        const onlineEmails = new Set(activeOnline.map(o => o.email?.toLowerCase()).filter(Boolean));
+        const onlineIds = new Set(activeOnline.map(o => o.id).filter(Boolean));
+        const activeOfflineRegCount = Math.max(0, users.length - users.filter(u => onlineEmails.has(u.email?.toLowerCase()) || onlineIds.has(u.id)).length);
+
         return (
           <div className="space-y-6 max-w-xl">
             <div>
@@ -1686,6 +1711,21 @@ export default function App() {
                 </button>
               </div>
 
+              <div className="flex items-center justify-between pb-4 border-b border-neutral-850/30">
+                <div className="space-y-0.5">
+                  <span className="text-sm font-bold text-white block">Require User Account (Force Sign In / Sign Up)</span>
+                  <span className="text-[11px] text-neutral-500 block">Force new visitors to create an account or sign in before browsing</span>
+                </div>
+                <button
+                  onClick={() => toggleRequireAuth(!requireAuth)}
+                  className={`w-14 h-7 rounded-full p-1 transition-all flex items-center cursor-pointer ${
+                    requireAuth ? 'bg-red-650' : 'bg-neutral-950 border border-neutral-800'
+                  }`}
+                >
+                  <div className={`w-5 h-5 rounded-full bg-white shadow transition-all ${requireAuth ? 'translate-x-7' : 'translate-x-0'}`} />
+                </button>
+              </div>
+
               <div className="space-y-3">
                 <span className="text-[10px] text-neutral-400 font-extrabold uppercase tracking-widest block">System Diagnostics</span>
                 <div className="grid grid-cols-2 gap-3.5">
@@ -1703,7 +1743,11 @@ export default function App() {
                   </div>
                   <div className="p-3 bg-neutral-950 border border-neutral-850 rounded-xl">
                     <span className="text-[10px] text-neutral-500 block">Online Active Listeners</span>
-                    <span className="text-lg font-black text-red-500 block mt-0.5">{onlineUsers.length}</span>
+                    <span className="text-lg font-black text-emerald-500 block mt-0.5">{activeOnline.length}</span>
+                  </div>
+                  <div className="p-3 bg-neutral-950 border border-neutral-850 rounded-xl col-span-2">
+                    <span className="text-[10px] text-neutral-500 block">Offline Registered Users</span>
+                    <span className="text-lg font-black text-neutral-400 block mt-0.5">{activeOfflineRegCount}</span>
                   </div>
                 </div>
               </div>

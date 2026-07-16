@@ -1022,6 +1022,7 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
     active: false
   });
   const [isAnnouncementDismissed, setIsAnnouncementDismissed] = useState(false);
+  const [requireAuth, setRequireAuth] = useState(false);
 
   // Presence system setup
   useEffect(() => {
@@ -1585,6 +1586,11 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
       });
     });
 
+    // Require Auth listener
+    const unsubRequireAuth = onValue(ref(db, 'settings/requireAuth'), (snap) => {
+      setRequireAuth(!!snap.val());
+    });
+
     return () => {
       unsubMovies();
       unsubCats();
@@ -1592,6 +1598,7 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
       unsubViews();
       unsubOwnerLinks();
       unsubAnnouncement();
+      unsubRequireAuth();
       serialUnsubscribes.forEach(unsub => unsub());
       paymentUnsubscribes.forEach(unsub => unsub());
       adsUnsubscribes.forEach(unsub => unsub());
@@ -1617,6 +1624,16 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
     });
     return () => unsubUser();
   }, [currentUser?.id]);
+
+  // Enforce authentication requirements
+  useEffect(() => {
+    if (requireAuth && !currentUser) {
+      localStorage.removeItem('nhbox_skip_auth');
+      if (authMode === 'guest') {
+        setAuthMode('signup');
+      }
+    }
+  }, [requireAuth, currentUser, authMode]);
 
   // Dynamic AdSense script loader using configured Publisher Client ID
   useEffect(() => {
@@ -1891,6 +1908,10 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
   };
 
   const skipAuthFlow = () => {
+    if (requireAuth) {
+      setAuthError('Authentication is required. You must sign up or sign in to browse the catalog.');
+      return;
+    }
     localStorage.setItem('nhbox_skip_auth', 'true');
     setAuthMode('guest');
   };
@@ -2793,7 +2814,11 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
               Movie<span className="text-red-550">Tube</span>
             </h1>
             <p className="text-xs text-neutral-400">
-              {authMode === 'signup' ? 'Create your visual workspace' : 'Authenticate credentials'}
+              {requireAuth ? (
+                <span className="text-red-400 font-bold">Authentication is required to access the catalog.</span>
+              ) : (
+                authMode === 'signup' ? 'Create your visual workspace' : 'Authenticate credentials'
+              )}
             </p>
           </div>
 
@@ -2870,13 +2895,15 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
               {authMode === 'signup' ? 'Create Account' : 'Authenticate Profiler'}
             </button>
 
-            <button
-              type="button"
-              onClick={skipAuthFlow}
-              className="w-full h-11 bg-transparent hover:bg-neutral-800/10 border border-neutral-800 text-neutral-400 font-semibold rounded-xl text-xs tracking-wider transition cursor-pointer"
-            >
-              Skip configuration for now
-            </button>
+            {!requireAuth && (
+              <button
+                type="button"
+                onClick={skipAuthFlow}
+                className="w-full h-11 bg-transparent hover:bg-neutral-800/10 border border-neutral-800 text-neutral-400 font-semibold rounded-xl text-xs tracking-wider transition cursor-pointer"
+              >
+                Skip configuration for now
+              </button>
+            )}
 
             {authError && (
               <p className="text-[11px] text-red-500 leading-normal animate-pulse text-center">

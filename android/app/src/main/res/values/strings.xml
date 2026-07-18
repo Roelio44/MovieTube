@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">MovieTube</string>
-    <string name="title_activity_main">MovieTube</string>
-    <string name="package_name">com.movietube.app</string>
-    <string name="custom_url_scheme">com.movietube.app</string>
+    <string name="app_name">Code On The Go</string>
+    <string name="title_activity_main">Code On The Go</string>
+    <string name="package_name">com.codeonthego.app</string>
+    <string name="custom_url_scheme">com.codeonthego.app</string>
 </resources>

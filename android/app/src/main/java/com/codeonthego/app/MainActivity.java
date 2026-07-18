@@ -1,4 +1,4 @@
-package com.movietube.app;
+package com.codeonthego.app;
 
 import com.getcapacitor.BridgeActivity;
 

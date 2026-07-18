@@ -747,7 +747,7 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
 
       addInAppNotification(
         'New Movie Posted! 🍿',
-        `"${newMovieObj.title}" has been successfully posted to the MovieTube catalog!`,
+        `"${newMovieObj.title}" has been successfully posted to the Code On The Go catalog!`,
         'user_posted'
       );
       
@@ -962,9 +962,22 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
   const [isUnlocked, setIsUnlocked] = useState(false);
 
   // User State
-  const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const [currentUser, setCurrentUser] = useState<User | null>(() => {
+    const savedUser = localStorage.getItem('nhbox_user');
+    if (savedUser) {
+      try {
+        return JSON.parse(savedUser);
+      } catch (e) {
+        localStorage.removeItem('nhbox_user');
+      }
+    }
+    return null;
+  });
   const isAdmin = propIsAdmin || !!(currentUser?.id && adminUserIds.includes(currentUser.id));
-  const [authMode, setAuthMode] = useState<'login' | 'signup' | 'guest'>('guest');
+  const [authMode, setAuthMode] = useState<'login' | 'signup' | 'guest'>(() => {
+    const savedUser = localStorage.getItem('nhbox_user');
+    return savedUser ? 'guest' : 'signup';
+  });
   const [authEmail, setAuthEmail] = useState('');
   const [authPassword, setAuthPassword] = useState('');
   const [authName, setAuthName] = useState('');
@@ -996,6 +1009,7 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
   const knownSerialIdsRef = useRef<Set<string>>(new Set());
   const initialSerialsLoadedRef = useRef<boolean>(false);
   const incrementedViewsSessionRef = useRef<Set<string>>(new Set());
+  const lastNotifiedAnnouncementRef = useRef<string>('');
 
   // Comments state
   const [comments, setComments] = useState<{ user: string; text: string; timestamp: number }[]>([]);
@@ -1022,7 +1036,7 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
     active: false
   });
   const [isAnnouncementDismissed, setIsAnnouncementDismissed] = useState(false);
-  const [requireAuth, setRequireAuth] = useState(false);
+  const [requireAuth, setRequireAuth] = useState(true);
 
   // Presence system setup
   useEffect(() => {
@@ -1314,6 +1328,54 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
     }
   }, []);
 
+  // Trigger system and in-app notifications when a new active announcement is published
+  useEffect(() => {
+    if (!announcement || !announcement.active || !announcement.title) return;
+
+    const currentKey = `${announcement.title}::${announcement.message}`;
+    if (lastNotifiedAnnouncementRef.current === currentKey) return;
+
+    // Reset dismissal so the user sees the new announcement banner/popup
+    setIsAnnouncementDismissed(false);
+
+    // Save as last notified
+    lastNotifiedAnnouncementRef.current = currentKey;
+
+    // 1. Show in-app toast
+    showToast(`Announcement: ${announcement.title}`, 'success');
+
+    // 2. Add to in-app notification center state
+    addInAppNotification(announcement.title, announcement.message, 'system');
+
+    // 3. Show native system notification if permission is granted
+    if ('Notification' in window && Notification.permission === 'granted') {
+      if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+        navigator.serviceWorker.ready.then((reg) => {
+          reg.showNotification(announcement.title, {
+            body: announcement.message,
+            icon: '/favicon.ico',
+            badge: '/favicon.ico',
+            vibrate: [200, 100, 200],
+            tag: 'announcement',
+            data: {
+              url: announcement.actionUrl || window.location.href
+            }
+          } as any);
+        });
+      } else {
+        try {
+          new Notification(announcement.title, {
+            body: announcement.message,
+            icon: '/favicon.ico',
+            tag: 'announcement'
+          });
+        } catch (err) {
+          console.warn('Announcement Notification constructor failed:', err);
+        }
+      }
+    }
+  }, [announcement]);
+
   // Request Notification permission
   const requestNotificationPermission = async () => {
     if (!('Notification' in window)) {
@@ -1588,7 +1650,8 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
 
     // Require Auth listener
     const unsubRequireAuth = onValue(ref(db, 'settings/requireAuth'), (snap) => {
-      setRequireAuth(!!snap.val());
+      const val = snap.val();
+      setRequireAuth(val === null ? true : !!val);
     });
 
     return () => {
@@ -1729,18 +1792,15 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
     const savedUser = localStorage.getItem('nhbox_user');
     if (savedUser) {
       try {
-        setCurrentUser(JSON.parse(savedUser));
+        const parsed = JSON.parse(savedUser);
+        setCurrentUser(parsed);
         setAuthMode('guest'); // Hide login UI
       } catch (e) {
         localStorage.removeItem('nhbox_user');
-      }
-    } else {
-      const skipAuth = localStorage.getItem('nhbox_skip_auth');
-      if (skipAuth) {
-        setAuthMode('guest');
-      } else {
         setAuthMode('signup');
       }
+    } else {
+      setAuthMode('signup');
     }
   }, []);
 
@@ -1920,7 +1980,7 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
     setCurrentUser(null);
     localStorage.removeItem('nhbox_user');
     localStorage.removeItem('nhbox_skip_auth');
-    showToast('Signed out of MovieTube profile.');
+    showToast('Signed out of Code On The Go profile.');
     setActiveTab('home');
   };
 
@@ -2074,7 +2134,7 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
     const isMovie = !('seasons' in item);
     const paramKey = isMovie ? 'movie' : 'serial';
     const shareUrl = `${window.location.origin}${window.location.pathname}?${paramKey}=${item.id}`;
-    const text = `Check out "${title}" on MovieTube!`;
+    const text = `Check out "${title}" on Code On The Go!`;
 
     if (navigator.share) {
       navigator.share({
@@ -2460,7 +2520,7 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
         issueType: reportIssueType,
         comment: reportComment.trim(),
         userName: currentUser?.name || 'Anonymous Guest',
-        userEmail: currentUser?.email || 'visitor@movietube.app',
+        userEmail: currentUser?.email || 'visitor@codeonthego.app',
         createdAt: Date.now(),
         status: 'pending'
       };
@@ -2895,15 +2955,7 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
               {authMode === 'signup' ? 'Create Account' : 'Authenticate Profiler'}
             </button>
 
-            {!requireAuth && (
-              <button
-                type="button"
-                onClick={skipAuthFlow}
-                className="w-full h-11 bg-transparent hover:bg-neutral-800/10 border border-neutral-800 text-neutral-400 font-semibold rounded-xl text-xs tracking-wider transition cursor-pointer"
-              >
-                Skip configuration for now
-              </button>
-            )}
+            {/* "Skip for now" option has been removed to require login or sign up */}
 
             {authError && (
               <p className="text-[11px] text-red-500 leading-normal animate-pulse text-center">
@@ -2959,7 +3011,7 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
 
           <div className="space-y-2">
             <h1 className="text-4xl font-black tracking-widest text-white uppercase font-display drop-shadow-[0_4px_12px_rgba(0,0,0,0.8)]">
-              MOVIE TUBE
+              CODE ON THE GO
             </h1>
             <p className="text-xs text-neutral-500 font-mono tracking-wider">
               YOUR PREMIUM MEDIA STATION
@@ -2998,7 +3050,7 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
               See You Soon
             </h2>
             <p className="text-xs text-neutral-500 leading-relaxed">
-              Thank you for choosing <span className="text-red-500 font-bold">Movie Tube</span>. Your session has been safely closed.
+              Thank you for choosing <span className="text-red-500 font-bold">Code On The Go</span>. Your session has been safely closed.
             </p>
           </div>
 
@@ -3095,6 +3147,102 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
           )}
         </div>
       </header>
+
+      {/* Announcement Banner */}
+      {announcement && announcement.active && announcement.type === 'banner' && announcement.title && !isAnnouncementDismissed && (
+        <div className={`w-full border-b px-4 py-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs z-30 relative transition-all duration-300 ${
+          isDarkMode 
+            ? 'bg-gradient-to-r from-red-950/40 via-neutral-900/40 to-black border-red-900/30 text-neutral-300' 
+            : 'bg-gradient-to-r from-red-50 via-neutral-100 to-white border-neutral-200 text-neutral-800'
+        } shadow-lg`}>
+          <div className="flex items-start md:items-center gap-3">
+            <div className="w-9 h-9 rounded-full bg-red-550/10 flex items-center justify-center text-red-550 shrink-0">
+              <BellRing className="w-4.5 h-4.5 animate-pulse" />
+            </div>
+            <div>
+              <p className="font-extrabold text-xs text-red-500 uppercase tracking-wider flex items-center gap-2">
+                <span>{announcement.title}</span>
+                <span className="inline-block w-2 h-2 rounded-full bg-red-500 animate-ping shrink-0" />
+              </p>
+              <p className={`text-[11px] mt-0.5 leading-relaxed ${isDarkMode ? 'text-neutral-300' : 'text-neutral-600'}`}>
+                {announcement.message}
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 shrink-0 self-end md:self-auto">
+            {announcement.actionUrl && (
+              <a
+                href={announcement.actionUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="bg-red-650 hover:bg-red-750 text-white font-extrabold px-3 py-1.5 rounded-lg transition text-[10px] uppercase tracking-wider shadow cursor-pointer flex items-center gap-1 shrink-0"
+              >
+                Open Link <ChevronRight className="w-3 h-3" />
+              </a>
+            )}
+            <button
+              onClick={() => setIsAnnouncementDismissed(true)}
+              className={`p-1.5 rounded-lg transition cursor-pointer shrink-0 ${
+                isDarkMode ? 'hover:bg-neutral-800 text-neutral-400 hover:text-white' : 'hover:bg-neutral-200 text-neutral-500 hover:text-neutral-800'
+              }`}
+              title="Dismiss"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Announcement Popup Modal */}
+      {announcement && announcement.active && announcement.type === 'popup' && announcement.title && !isAnnouncementDismissed && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-xs animate-fade-in">
+          <div className="relative w-full max-w-md overflow-hidden bg-neutral-900 border border-red-550/30 rounded-3xl p-6 shadow-2xl space-y-4">
+            {/* Decorative Top Accent line */}
+            <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-red-650 to-red-500 animate-pulse" />
+            
+            <div className="flex justify-between items-start gap-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-red-550/10 flex items-center justify-center text-red-500 shrink-0">
+                  <Bell className="w-5 h-5 animate-bounce" />
+                </div>
+                <div>
+                  <span className="text-[10px] text-red-500 font-extrabold uppercase tracking-widest block">System Notice</span>
+                  <h3 className="text-sm font-black text-white uppercase tracking-wider">{announcement.title}</h3>
+                </div>
+              </div>
+              <button
+                onClick={() => setIsAnnouncementDismissed(true)}
+                className="p-1.5 rounded-lg hover:bg-neutral-800 text-neutral-400 hover:text-white transition cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="text-xs text-neutral-300 leading-relaxed whitespace-pre-wrap py-2 border-y border-neutral-800">
+              {announcement.message}
+            </div>
+
+            <div className="flex gap-3 pt-1">
+              {announcement.actionUrl && (
+                <a
+                  href={announcement.actionUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex-1 h-10 bg-red-650 hover:bg-red-750 text-white font-extrabold text-xs uppercase tracking-wider rounded-xl transition cursor-pointer flex items-center justify-center gap-1.5"
+                >
+                  Learn More <ChevronRight className="w-3.5 h-3.5" />
+                </a>
+              )}
+              <button
+                onClick={() => setIsAnnouncementDismissed(true)}
+                className="flex-1 h-10 bg-neutral-800 hover:bg-neutral-750 text-neutral-300 font-bold text-xs uppercase tracking-wider rounded-xl transition cursor-pointer"
+              >
+                Dismiss
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Notification activation banner */}
       {notificationPermissionStatus === 'default' && (
@@ -4094,7 +4242,7 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
               <div 
                 onClick={() => {
                   if (navigator.share) {
-                    navigator.share({ title: 'MovieTube', url: window.location.href }).catch(() => {});
+                    navigator.share({ title: 'Code On The Go', url: window.location.href }).catch(() => {});
                   } else {
                     navigator.clipboard.writeText(window.location.href);
                     showToast('Share link copied to clipboard!', 'success');
@@ -4185,7 +4333,7 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
             </div>
             
             {/* Short human signature at the bottom of settings page */}
-            <p className="text-[9px] text-neutral-600 tracking-widest text-center mt-6 uppercase font-black">MovieTube v2.0 • Secured</p>
+            <p className="text-[9px] text-neutral-600 tracking-widest text-center mt-6 uppercase font-black">Code On The Go v2.0 • Secured</p>
           </div>
         </div>
       )}
@@ -4368,7 +4516,7 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
             )}
 
             {/* Custom Human Label Brand Signature at the bottom of Profile page */}
-            <p className="text-[10px] text-neutral-600 tracking-wider text-center mt-6 uppercase">MovieTube v2.0 • Powered by Firebase</p>
+            <p className="text-[10px] text-neutral-600 tracking-wider text-center mt-6 uppercase">Code On The Go v2.0 • Powered by Firebase</p>
           </div>
         </div>
       )}
@@ -5609,7 +5757,7 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
               >
                 <ArrowLeft className="w-4 h-4" />
               </button>
-              <h1 className="text-base font-extrabold text-white">MovieTube Privacy Policy</h1>
+              <h1 className="text-base font-extrabold text-white">Code On The Go Privacy Policy</h1>
             </div>
 
             {/* Header banner matching Image 1 */}
@@ -5627,7 +5775,7 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
               <div className="space-y-2">
                 <h3 className="font-black text-sm text-red-500 uppercase tracking-wide">1. Information We Collect</h3>
                 <p className="text-neutral-300">
-                  When you use <strong className="text-white">MovieTube</strong>, we collect the following information to provide and improve our service:
+                  When you use <strong className="text-white">Code On The Go</strong>, we collect the following information to provide and improve our service:
                 </p>
                 <ul className="list-disc pl-5 space-y-1 text-neutral-400">
                   <li><strong className="text-neutral-300">Email address</strong> (for account creation and login)</li>
@@ -5643,7 +5791,7 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
               <div className="space-y-2">
                 <h3 className="font-black text-sm text-red-500 uppercase tracking-wide">2. How We Use Your Information</h3>
                 <p className="text-neutral-300">
-                  Your data is used solely to operate the <strong className="text-white">MovieTube</strong> platform. Specifically:
+                  Your data is used solely to operate the <strong className="text-white">Code On The Go</strong> platform. Specifically:
                 </p>
                 <ul className="list-disc pl-5 space-y-1 text-neutral-400">
                   <li>To authenticate and manage your account</li>
@@ -5674,7 +5822,7 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
               <div className="space-y-2">
                 <h3 className="font-black text-sm text-red-500 uppercase tracking-wide">5. VIP & Payments</h3>
                 <p className="text-neutral-300">
-                  <strong className="text-white">MovieTube</strong> uses a coupon/redeem code system for VIP access. No payment or financial information is processed or stored within the app. Purchases are handled externally (via Telegram/WhatsApp with our support team).
+                  <strong className="text-white">Code On The Go</strong> uses a coupon/redeem code system for VIP access. No payment or financial information is processed or stored within the app. Purchases are handled externally (via Telegram/WhatsApp with our support team).
                 </p>
               </div>
 
@@ -5682,7 +5830,7 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
               <div className="space-y-2">
                 <h3 className="font-black text-sm text-red-500 uppercase tracking-wide">6. Content Usage</h3>
                 <p className="text-neutral-300">
-                  All movies and web series available on <strong className="text-white">MovieTube</strong> are provided for personal viewing only. Users agree not to redistribute, re-upload, or commercially exploit any content available on the platform.
+                  All movies and web series available on <strong className="text-white">Code On The Go</strong> are provided for personal viewing only. Users agree not to redistribute, re-upload, or commercially exploit any content available on the platform.
                 </p>
               </div>
 
@@ -5704,7 +5852,7 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
               <div className="space-y-2">
                 <h3 className="font-black text-sm text-red-500 uppercase tracking-wide">8. Cookies & Local Storage</h3>
                 <p className="text-neutral-300">
-                  <strong className="text-white">MovieTube</strong> stores your User ID in your browser's local storage to keep you logged in between sessions. No third-party tracking cookies are used.
+                  <strong className="text-white">Code On The Go</strong> stores your User ID in your browser's local storage to keep you logged in between sessions. No third-party tracking cookies are used.
                 </p>
               </div>
 
@@ -5727,7 +5875,7 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
               {/* FOOTER SIGNATURE */}
               <div className="border-t border-neutral-850 pt-4 text-center">
                 <p className="text-[10px] text-neutral-500 tracking-wider">
-                  © 2025 MovieTube · All Rights Reserved
+                  © 2025 Code On The Go · All Rights Reserved
                 </p>
               </div>
             </div>

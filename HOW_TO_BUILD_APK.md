@@ -1,4 +1,4 @@
-# 📱 Converting MovieTube to an Android App (APK)
+# 📱 Converting Code On The Go to an Android App (APK)
 
 We have successfully integrated **Capacitor** into your project and configured a robust, fully automated **GitHub Actions Workflow** using the requested marketplace action (**sangatdesai/release-apk**).
 
@@ -8,7 +8,7 @@ We have successfully integrated **Capacitor** into your project and configured a
 
 1. **Capacitor Integration**:
    - Installed `@capacitor/core`, `@capacitor/cli`, and `@capacitor/android` packages.
-   - Configured `capacitor.config.ts` with the app bundle ID `com.movietube.app` and name `MovieTube`.
+   - Configured `capacitor.config.ts` with the app bundle ID `com.codeonthego.app` and name `Code On The Go`.
    - Successfully ran the build system and generated the native `/android` Android Studio Gradle project.
 
 2. **Automated GitHub Actions CI/CD Workflow**:
@@ -39,7 +39,7 @@ This triggers the `sangatdesai/release-apk` action which will:
 1. Navigate to the **Actions** tab on your GitHub Repository.
 2. Select **Build & Publish Release APK** from the left sidebar.
 3. Click **Run workflow** -> select branch (e.g. `main`) -> Click **Run workflow**.
-4. Once completed, a download link for **MovieTube-Debug-APK** will appear under the run summary's **Artifacts** section.
+4. Once completed, a download link for **CodeOnTheGo-Debug-APK** will appear under the run summary's **Artifacts** section.
 
 ---
 

@@ -747,7 +747,7 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
 
       addInAppNotification(
         'New Movie Posted! 🍿',
-        `"${newMovieObj.title}" has been successfully posted to the Code On The Go catalog!`,
+        `"${newMovieObj.title}" has been successfully posted to the MovieTube catalog!`,
         'user_posted'
       );
       
@@ -1980,7 +1980,7 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
     setCurrentUser(null);
     localStorage.removeItem('nhbox_user');
     localStorage.removeItem('nhbox_skip_auth');
-    showToast('Signed out of Code On The Go profile.');
+    showToast('Signed out of MovieTube profile.');
     setActiveTab('home');
   };
 
@@ -2134,7 +2134,7 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
     const isMovie = !('seasons' in item);
     const paramKey = isMovie ? 'movie' : 'serial';
     const shareUrl = `${window.location.origin}${window.location.pathname}?${paramKey}=${item.id}`;
-    const text = `Check out "${title}" on Code On The Go!`;
+    const text = `Check out "${title}" on MovieTube!`;
 
     if (navigator.share) {
       navigator.share({
@@ -2520,7 +2520,7 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
         issueType: reportIssueType,
         comment: reportComment.trim(),
         userName: currentUser?.name || 'Anonymous Guest',
-        userEmail: currentUser?.email || 'visitor@codeonthego.app',
+        userEmail: currentUser?.email || 'visitor@movietube.app',
         createdAt: Date.now(),
         status: 'pending'
       };
@@ -3011,7 +3011,7 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
 
           <div className="space-y-2">
             <h1 className="text-4xl font-black tracking-widest text-white uppercase font-display drop-shadow-[0_4px_12px_rgba(0,0,0,0.8)]">
-              CODE ON THE GO
+              MOVIETUBE
             </h1>
             <p className="text-xs text-neutral-500 font-mono tracking-wider">
               YOUR PREMIUM MEDIA STATION
@@ -3050,7 +3050,7 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
               See You Soon
             </h2>
             <p className="text-xs text-neutral-500 leading-relaxed">
-              Thank you for choosing <span className="text-red-500 font-bold">Code On The Go</span>. Your session has been safely closed.
+              Thank you for choosing <span className="text-red-500 font-bold">MovieTube</span>. Your session has been safely closed.
             </p>
           </div>
 
@@ -4242,7 +4242,7 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
               <div 
                 onClick={() => {
                   if (navigator.share) {
-                    navigator.share({ title: 'Code On The Go', url: window.location.href }).catch(() => {});
+                    navigator.share({ title: 'MovieTube', url: window.location.href }).catch(() => {});
                   } else {
                     navigator.clipboard.writeText(window.location.href);
                     showToast('Share link copied to clipboard!', 'success');
@@ -4333,7 +4333,7 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
             </div>
             
             {/* Short human signature at the bottom of settings page */}
-            <p className="text-[9px] text-neutral-600 tracking-widest text-center mt-6 uppercase font-black">Code On The Go v2.0 • Secured</p>
+            <p className="text-[9px] text-neutral-600 tracking-widest text-center mt-6 uppercase font-black">MovieTube v2.0 • Secured</p>
           </div>
         </div>
       )}
@@ -4516,7 +4516,7 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
             )}
 
             {/* Custom Human Label Brand Signature at the bottom of Profile page */}
-            <p className="text-[10px] text-neutral-600 tracking-wider text-center mt-6 uppercase">Code On The Go v2.0 • Powered by Firebase</p>
+            <p className="text-[10px] text-neutral-600 tracking-wider text-center mt-6 uppercase">MovieTube v2.0 • Powered by Firebase</p>
           </div>
         </div>
       )}
@@ -5757,7 +5757,7 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
               >
                 <ArrowLeft className="w-4 h-4" />
               </button>
-              <h1 className="text-base font-extrabold text-white">Code On The Go Privacy Policy</h1>
+              <h1 className="text-base font-extrabold text-white">MovieTube Privacy Policy</h1>
             </div>
 
             {/* Header banner matching Image 1 */}
@@ -5775,7 +5775,7 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
               <div className="space-y-2">
                 <h3 className="font-black text-sm text-red-500 uppercase tracking-wide">1. Information We Collect</h3>
                 <p className="text-neutral-300">
-                  When you use <strong className="text-white">Code On The Go</strong>, we collect the following information to provide and improve our service:
+                  When you use <strong className="text-white">MovieTube</strong>, we collect the following information to provide and improve our service:
                 </p>
                 <ul className="list-disc pl-5 space-y-1 text-neutral-400">
                   <li><strong className="text-neutral-300">Email address</strong> (for account creation and login)</li>
@@ -5791,7 +5791,7 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
               <div className="space-y-2">
                 <h3 className="font-black text-sm text-red-500 uppercase tracking-wide">2. How We Use Your Information</h3>
                 <p className="text-neutral-300">
-                  Your data is used solely to operate the <strong className="text-white">Code On The Go</strong> platform. Specifically:
+                  Your data is used solely to operate the <strong className="text-white">MovieTube</strong> platform. Specifically:
                 </p>
                 <ul className="list-disc pl-5 space-y-1 text-neutral-400">
                   <li>To authenticate and manage your account</li>
@@ -5822,7 +5822,7 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
               <div className="space-y-2">
                 <h3 className="font-black text-sm text-red-500 uppercase tracking-wide">5. VIP & Payments</h3>
                 <p className="text-neutral-300">
-                  <strong className="text-white">Code On The Go</strong> uses a coupon/redeem code system for VIP access. No payment or financial information is processed or stored within the app. Purchases are handled externally (via Telegram/WhatsApp with our support team).
+                  <strong className="text-white">MovieTube</strong> uses a coupon/redeem code system for VIP access. No payment or financial information is processed or stored within the app. Purchases are handled externally (via Telegram/WhatsApp with our support team).
                 </p>
               </div>
 
@@ -5830,7 +5830,7 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
               <div className="space-y-2">
                 <h3 className="font-black text-sm text-red-500 uppercase tracking-wide">6. Content Usage</h3>
                 <p className="text-neutral-300">
-                  All movies and web series available on <strong className="text-white">Code On The Go</strong> are provided for personal viewing only. Users agree not to redistribute, re-upload, or commercially exploit any content available on the platform.
+                  All movies and web series available on <strong className="text-white">MovieTube</strong> are provided for personal viewing only. Users agree not to redistribute, re-upload, or commercially exploit any content available on the platform.
                 </p>
               </div>
 
@@ -5852,7 +5852,7 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
               <div className="space-y-2">
                 <h3 className="font-black text-sm text-red-500 uppercase tracking-wide">8. Cookies & Local Storage</h3>
                 <p className="text-neutral-300">
-                  <strong className="text-white">Code On The Go</strong> stores your User ID in your browser's local storage to keep you logged in between sessions. No third-party tracking cookies are used.
+                  <strong className="text-white">MovieTube</strong> stores your User ID in your browser's local storage to keep you logged in between sessions. No third-party tracking cookies are used.
                 </p>
               </div>
 
@@ -5875,7 +5875,7 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
               {/* FOOTER SIGNATURE */}
               <div className="border-t border-neutral-850 pt-4 text-center">
                 <p className="text-[10px] text-neutral-500 tracking-wider">
-                  © 2025 Code On The Go · All Rights Reserved
+                  © 2025 MovieTube · All Rights Reserved
                 </p>
               </div>
             </div>

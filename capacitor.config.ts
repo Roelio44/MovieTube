@@ -1,8 +1,8 @@
 import { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'com.codeonthego.app',
-  appName: 'Code On The Go',
+  appId: 'com.movietube.app',
+  appName: 'MovieTube',
   webDir: 'dist',
   server: {
     androidScheme: 'https'

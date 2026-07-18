@@ -1,6 +1,6 @@
 {
-  "name": "Code On The Go",
-  "description": "High-fidelity movies and TV shows streaming application with integrated ads, subscriptions, and an administrative control panel under the Code On The Go ecosystem.",
+  "name": "Movie Tube",
+  "description": "High-fidelity movies and TV shows streaming application with integrated ads, subscriptions, and an administrative control panel under the Movie Tube ecosystem.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

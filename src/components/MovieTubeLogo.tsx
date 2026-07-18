@@ -75,9 +75,9 @@ export const MovieTubeLogo: React.FC<MovieTubeLogoProps> = ({
       {/* Brand Text below */}
       {showText && (
         <div className="mt-4 text-center font-sans">
-          <div className="flex items-center justify-center text-xl font-black tracking-tight">
-            <span className="text-white">Code</span>
-            <span className="text-red-500 ml-1.5">On The Go</span>
+          <div className="flex items-center justify-center text-2xl font-black tracking-tight">
+            <span className="text-white">Movie</span>
+            <span className="text-red-500">Tube</span>
           </div>
           {/* Curved red accent underline */}
           <div className="mt-1 flex justify-center">

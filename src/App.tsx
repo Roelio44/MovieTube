@@ -1083,7 +1083,7 @@ export default function App() {
                 required
                 value={loginEmail}
                 onChange={(e) => setLoginEmail(e.target.value)}
-                placeholder="admin@codeonthego.com"
+                placeholder="admin@movietube.com"
                 className="w-full h-11 px-3 bg-neutral-950 border border-neutral-800 rounded-xl text-sm text-white placeholder:text-neutral-600 focus:outline-none focus:border-red-600 transition"
               />
             </div>
@@ -1133,7 +1133,7 @@ export default function App() {
                 onClick={() => setViewMode('client')}
                 className="text-[11px] text-red-500 hover:text-red-400 font-bold transition cursor-pointer"
               >
-                ← Back to Code On The Go site
+                ← Back to MovieTube site
               </button>
             </div>
           </form>
@@ -1842,7 +1842,7 @@ export default function App() {
               <Shield className="w-5 h-5" />
             </div>
             <div>
-              <h1 className="font-extrabold text-sm text-white font-display">Code On The Go Console</h1>
+              <h1 className="font-extrabold text-sm text-white font-display">MovieTube Console</h1>
               <p className="text-[10px] text-neutral-500 font-medium">Administrative Core</p>
             </div>
           </div>

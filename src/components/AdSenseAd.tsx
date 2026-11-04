@@ -17,6 +17,9 @@ export const AdSenseAd: React.FC<AdSenseAdProps> = ({
   format = 'display'
 }) => {
   const [showStatusGuide, setShowStatusGuide] = useState(false);
+  const [isAdLoaded, setIsAdLoaded] = useState(false);
+  const [isAdUnfilled, setIsAdUnfilled] = useState(false);
+  const [isTimeoutReached, setIsTimeoutReached] = useState(false);
 
   // Extract clean client & slot if rawCode is passed as snippet
   let activeClient = client.trim();
@@ -52,8 +55,69 @@ export const AdSenseAd: React.FC<AdSenseAdProps> = ({
     return () => clearTimeout(timer);
   }, [adKey]);
 
+  // Set timeout to collapse if ad does not load in 2.5 seconds
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setIsTimeoutReached(true);
+    }, 2500);
+    return () => clearTimeout(timer);
+  }, [adKey]);
+
+  // Observe container to check if AdSense loaded or failed/unfilled
+  useEffect(() => {
+    const containerId = `adsense-container-${placementName || 'general'}`;
+    const element = document.getElementById(containerId);
+    if (!element) return;
+
+    const checkAdStatus = () => {
+      const ins = element.querySelector('ins');
+      if (ins) {
+        const status = ins.getAttribute('data-ad-status');
+        if (status === 'filled') {
+          setIsAdLoaded(true);
+          setIsAdUnfilled(false);
+        } else if (status === 'unfilled') {
+          setIsAdUnfilled(true);
+          setIsAdLoaded(false);
+        } else {
+          // Fallback: check if an iframe or visual content is injected
+          const hasIframe = ins.querySelector('iframe') !== null;
+          if (hasIframe) {
+            setIsAdLoaded(true);
+            setIsAdUnfilled(false);
+          }
+        }
+      }
+    };
+
+    checkAdStatus();
+
+    const observer = new MutationObserver(() => {
+      checkAdStatus();
+    });
+
+    observer.observe(element, {
+      attributes: true,
+      childList: true,
+      subtree: true,
+      attributeFilter: ['data-ad-status']
+    });
+
+    const interval = setInterval(checkAdStatus, 500);
+
+    return () => {
+      observer.disconnect();
+      clearInterval(interval);
+    };
+  }, [adKey, placementName]);
+
+  // If the ad is unfilled, or timeout is reached and it never loaded, hide it completely!
+  if (isAdUnfilled || (isTimeoutReached && !isAdLoaded)) {
+    return null;
+  }
+
   return (
-    <div className="w-full max-w-7xl mx-auto flex items-center justify-center relative" id={`adsense-ad-${placementName || 'general'}`}>
+    <div className={`w-full max-w-7xl mx-auto flex items-center justify-center relative transition-all duration-300 ${isAdLoaded ? 'opacity-100 py-1' : 'opacity-0 h-0 overflow-hidden'}`} id={`adsense-ad-${placementName || 'general'}`}>
       {/* 
         CONTAINER STYLING Bypasses Flex Container Width Bugs
         AdSense requires a standard block element container with concrete width (100%) and margin auto.

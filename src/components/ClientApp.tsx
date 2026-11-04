@@ -47,7 +47,8 @@ import {
   HelpCircle,
   Tag,
   Key,
-  ExternalLink
+  ExternalLink,
+  Sparkles
 } from 'lucide-react';
 import { db, moviesRef, serialsRef, categoriesRef, subscriptionsRef, paymentRequestsRef } from '../firebase';
 import { ref, onValue, push, set, get, update, onDisconnect, remove } from 'firebase/database';
@@ -56,6 +57,32 @@ import { SubtitleTabs, generateSimulatedSubtitles } from './SubtitleTabs';
 import { MovieTubeLogo } from './MovieTubeLogo';
 import { motion } from 'motion/react';
 import { AdSenseAd } from './AdSenseAd';
+
+// SuperEmbed.stream (MultiEmbed) helper according to https://www.superembed.stream/#install
+export const getSuperEmbedUrl = (
+  tmdbOrImdbId: string | undefined | null,
+  seasonNumber?: number,
+  episodeNumber?: number,
+  isVip: boolean = true
+): string => {
+  if (!tmdbOrImdbId) return '';
+  const cleanId = String(tmdbOrImdbId).trim();
+  if (!cleanId) return '';
+
+  const isImdb = cleanId.toLowerCase().startsWith('tt');
+  const base = isVip
+    ? 'https://multiembed.mov/directstream.php'
+    : 'https://multiembed.mov/';
+
+  const idParam = isImdb
+    ? `video_id=${cleanId}`
+    : `video_id=${cleanId}&tmdb=1`;
+
+  if (seasonNumber !== undefined && episodeNumber !== undefined) {
+    return `${base}?${idParam}&s=${seasonNumber}&e=${episodeNumber}`;
+  }
+  return `${base}?${idParam}`;
+};
 
 export const isEmbedUrl = (url: string): boolean => {
   if (!url) return false;
@@ -79,7 +106,8 @@ export const isEmbedUrl = (url: string): boolean => {
     lowerUrl.includes('api') ||
     lowerUrl.includes('vidsrc.me') ||
     lowerUrl.includes('vidsrc.to') ||
-    lowerUrl.includes('superembed')
+    lowerUrl.includes('superembed') ||
+    lowerUrl.includes('multiembed.mov')
   ) {
     return true;
   }
@@ -925,7 +953,10 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
     episodeTitle?: string;
     introStart?: number;
     introEnd?: number;
+    tmdbId?: string;
+    originalUrl?: string;
   } | null>(null);
+  const [activeServer, setActiveServer] = useState<'superembed-vip' | 'superembed-std' | 'direct' | 'vidsrc'>('superembed-vip');
   const [showResumePrompt, setShowResumePrompt] = useState(false);
   const [savedProgressTime, setSavedProgressTime] = useState<number>(0);
   const pendingSeekTimeRef = useRef<number | null>(null);
@@ -2171,13 +2202,27 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
     if (isVipReq && !hasVipPass) {
       setShowVipModal(true);
     } else {
-      // For movie assets, click-to-play directly utilizing the best resolution stream link
+      // For movie assets, click-to-play directly utilizing manual stream link or SuperEmbed VIP
       const isMovie = !('seasons' in item);
       if (isMovie) {
         const movieItem = item as Movie;
-        const playUrl = movieItem.streamUrl || movieItem.links?.quality1080 || movieItem.links?.quality720 || movieItem.links?.quality480;
+        const manualUrl = movieItem.streamUrl || movieItem.links?.quality1080 || movieItem.links?.quality720 || movieItem.links?.quality480;
+        const superEmbedUrl = movieItem.tmdbId ? getSuperEmbedUrl(movieItem.tmdbId, undefined, undefined, true) : '';
+        const playUrl = manualUrl || superEmbedUrl;
+
         if (playUrl) {
-          triggerPlayMediaLink(movieItem.title, playUrl, movieItem.subtitles, { id: movieItem.id || 'unknown', type: 'movie', title: movieItem.title });
+          triggerPlayMediaLink(
+            movieItem.title, 
+            playUrl, 
+            movieItem.subtitles, 
+            { 
+              id: movieItem.id || 'unknown', 
+              type: 'movie', 
+              title: movieItem.title,
+              tmdbId: movieItem.tmdbId,
+              originalUrl: manualUrl
+            }
+          );
           return;
         }
       } else {
@@ -2186,7 +2231,10 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
         const firstSeason = serialItem.seasons?.[0];
         const firstEpisode = firstSeason?.episodes?.[0];
         if (firstEpisode) {
-          const playUrl = firstEpisode.streamUrl || firstEpisode.links?.quality1080 || firstEpisode.links?.quality720 || firstEpisode.links?.quality480;
+          const manualUrl = firstEpisode.streamUrl || firstEpisode.links?.quality1080 || firstEpisode.links?.quality720 || firstEpisode.links?.quality480;
+          const superEmbedUrl = serialItem.tmdbId ? getSuperEmbedUrl(serialItem.tmdbId, firstSeason.seasonNumber, firstEpisode.episodeNumber, true) : '';
+          const playUrl = manualUrl || superEmbedUrl;
+
           if (playUrl) {
             triggerPlayMediaLink(
               `Ep ${firstEpisode.episodeNumber} - ${firstEpisode.title}`,
@@ -2200,7 +2248,9 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
                 episodeTitle: firstEpisode.title,
                 title: `${serialItem.title} - S${firstSeason.seasonNumber}E${firstEpisode.episodeNumber} - ${firstEpisode.title}`,
                 introStart: firstEpisode.introStart,
-                introEnd: firstEpisode.introEnd
+                introEnd: firstEpisode.introEnd,
+                tmdbId: serialItem.tmdbId,
+                originalUrl: manualUrl
               }
             );
             return;
@@ -2465,10 +2515,24 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
       episodeTitle?: string;
       introStart?: number;
       introEnd?: number;
+      tmdbId?: string;
+      originalUrl?: string;
     }
   ) => {
     setActiveStreamTitle(title);
     setActiveStreamUrl(url);
+
+    // Auto-detect server type
+    if (url.includes('directstream.php')) {
+      setActiveServer('superembed-vip');
+    } else if (url.includes('multiembed.mov') || url.includes('superembed')) {
+      setActiveServer('superembed-std');
+    } else if (url.includes('vidsrc')) {
+      setActiveServer('vidsrc');
+    } else {
+      setActiveServer('direct');
+    }
+
     if (mediaMeta) {
       setPlayingMedia(mediaMeta);
     } else {
@@ -3064,48 +3128,7 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
 
   return (
     <div className={`min-h-screen pb-24 ${isDarkMode ? 'bg-[#000000] text-white' : 'bg-neutral-50 text-neutral-900'}`}>
-      
-      {/* Dynamic top Ad banner! */}
-      {isAdsEligible() && adsSettings?.bannerEnabled && adsSettings.bannerImageUrl && (
-        <a
-          href={adsSettings.bannerTargetUrl}
-          target="_blank"
-          rel="noreferrer"
-          className="block w-full max-w-7xl mx-auto h-12 md:h-16 relative overflow-hidden bg-neutral-950 border-b border-neutral-905"
-        >
-          <img src={adsSettings.bannerImageUrl} className="w-full h-full object-cover opacity-85 hover:opacity-100 transition" />
-          <span className="absolute top-1 right-2 bg-black/60 text-[9px] text-neutral-400 px-1 rounded">Sponsored Ad</span>
-        </a>
-      )}
-
-      {/* Adsterra script execution & placements for free tiers */}
-      {isAdsEligible() && adsSettings?.adsterraEnabled && (
-        <>
-          {adsSettings.adsterraScriptSnippet && (
-            <div className="w-full max-w-7xl mx-auto bg-neutral-950/20 border-b border-neutral-900/10">
-              <AdsterraRenderer html={adsSettings.adsterraScriptSnippet} />
-            </div>
-          )}
-          {adsSettings.adsterraNativeBannerCode && (
-            <div className="w-full max-w-7xl mx-auto p-3 bg-neutral-950/20 border-b border-neutral-900/10 flex justify-center">
-              <AdsterraRenderer html={adsSettings.adsterraNativeBannerCode} />
-            </div>
-          )}
-        </>
-      )}
-
-      {/* Google AdSense placements for free tiers (Top Header) */}
-      {isAdsEligible() && adsSettings?.adsenseEnabled && adsSettings?.adsenseShowTopHeader && (
-        <AdSenseAd
-          client={adsSettings.adsenseClient}
-          slot={adsSettings.adsenseSlot}
-          rawCode={adsSettings.adsenseCode}
-          format={adsSettings.adsenseFormat}
-          placementName="top-header"
-        />
-      )}
-
-      {/* Header element */}
+      {/* Header element - Flush at top with zero blank space */}
       <header className={`h-14 px-4 sticky top-0 z-40 flex items-center justify-between border-b ${isDarkMode ? 'bg-black/90 border-neutral-900 backdrop-blur-sm' : 'bg-white/90 border-neutral-200 backdrop-blur-sm'}`}>
         <div className="flex items-center gap-2">
           <div className="w-9 h-9 bg-gradient-to-br from-red-650 to-red-850 rounded-xl flex items-center justify-center text-white text-sm shadow shadow-red-950/20">
@@ -3147,6 +3170,48 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
           )}
         </div>
       </header>
+
+      {/* Dynamic top Ad banner below header */}
+      {isAdsEligible() && adsSettings?.bannerEnabled && adsSettings.bannerImageUrl && (
+        <a
+          href={adsSettings.bannerTargetUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="block w-full max-w-7xl mx-auto h-12 md:h-16 relative overflow-hidden bg-neutral-950 border-b border-neutral-905"
+        >
+          <img src={adsSettings.bannerImageUrl} className="w-full h-full object-cover opacity-85 hover:opacity-100 transition" />
+          <span className="absolute top-1 right-2 bg-black/60 text-[9px] text-neutral-400 px-1 rounded">Sponsored Ad</span>
+        </a>
+      )}
+
+      {/* Adsterra script execution & placements for free tiers */}
+      {isAdsEligible() && adsSettings?.adsterraEnabled && (
+        <>
+          {adsSettings.adsterraScriptSnippet && (
+            <div className="w-full max-w-7xl mx-auto bg-neutral-950/20 border-b border-neutral-900/10 empty:hidden">
+              <AdsterraRenderer html={adsSettings.adsterraScriptSnippet} />
+            </div>
+          )}
+          {adsSettings.adsterraNativeBannerCode && (
+            <div className="w-full max-w-7xl mx-auto p-3 bg-neutral-950/20 border-b border-neutral-900/10 flex justify-center empty:hidden">
+              <AdsterraRenderer html={adsSettings.adsterraNativeBannerCode} />
+            </div>
+          )}
+        </>
+      )}
+
+      {/* Google AdSense placements for free tiers (Top Header) */}
+      {isAdsEligible() && adsSettings?.adsenseEnabled && adsSettings?.adsenseShowTopHeader && (
+        <div className="w-full max-w-7xl mx-auto empty:hidden">
+          <AdSenseAd
+            client={adsSettings.adsenseClient}
+            slot={adsSettings.adsenseSlot}
+            rawCode={adsSettings.adsenseCode}
+            format={adsSettings.adsenseFormat}
+            placementName="top-header"
+          />
+        </div>
+      )}
 
       {/* Announcement Banner */}
       {announcement && announcement.active && announcement.type === 'banner' && announcement.title && !isAnnouncementDismissed && (
@@ -4677,20 +4742,36 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
 
                          {/* Stream and Download Actions */}
                         <div className="flex gap-2">
-                          {ep.streamUrl && (
+                          {(ep.streamUrl || selectedSerial.tmdbId) && (
                             <button
-                              onClick={() => triggerPlayMediaLink(`Ep ${ep.episodeNumber} - ${ep.title}`, ep.streamUrl!, undefined, {
-                                id: selectedSerial.id || 'unknown',
-                                type: 'serial',
-                                seasonNumber: selectedSeasonNum,
-                                episodeNumber: ep.episodeNumber,
-                                episodeTitle: ep.title,
-                                title: `${selectedSerial.title} - S${selectedSeasonNum}E${ep.episodeNumber} - ${ep.title}`,
-                                introStart: ep.introStart,
-                                introEnd: ep.introEnd
-                              })}
-                              className="w-8.5 h-8.5 bg-violet-600 text-white rounded-full flex items-center justify-center hover:scale-105 active:scale-95 cursor-pointer"
-                              title="Stream Direct"
+                              onClick={() => {
+                                const manualUrl = ep.streamUrl;
+                                const tmdbId = selectedSerial.tmdbId;
+                                const playUrl = manualUrl || (tmdbId ? getSuperEmbedUrl(tmdbId, selectedSeasonNum, ep.episodeNumber, true) : '');
+                                if (!playUrl) {
+                                  showToast('No stream URL available.', 'error');
+                                  return;
+                                }
+                                triggerPlayMediaLink(
+                                  `Ep ${ep.episodeNumber} - ${ep.title}`,
+                                  playUrl,
+                                  undefined,
+                                  {
+                                    id: selectedSerial.id || 'unknown',
+                                    type: 'serial',
+                                    seasonNumber: selectedSeasonNum,
+                                    episodeNumber: ep.episodeNumber,
+                                    episodeTitle: ep.title,
+                                    title: `${selectedSerial.title} - S${selectedSeasonNum}E${ep.episodeNumber} - ${ep.title}`,
+                                    introStart: ep.introStart,
+                                    introEnd: ep.introEnd,
+                                    tmdbId: selectedSerial.tmdbId,
+                                    originalUrl: manualUrl
+                                  }
+                                );
+                              }}
+                              className="w-8.5 h-8.5 bg-violet-600 hover:bg-violet-500 text-white rounded-full flex items-center justify-center hover:scale-105 active:scale-95 cursor-pointer shadow transition"
+                              title="Stream Episode (SuperEmbed / Direct)"
                             >
                               <Play className="w-3.5 h-3.5 ml-0.5" />
                             </button>
@@ -4903,6 +4984,84 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
                   </div>
                 )}
 
+                {/* SuperEmbed VIP Stream Mirror (Fast HLS, Multi-Subtitles, Adaptive Qualities) */}
+                {selectedMovie?.tmdbId && (
+                  <div className="p-3.5 rounded-2xl bg-gradient-to-r from-red-950/40 via-neutral-900 to-neutral-900 border border-red-550/30 flex items-center justify-between">
+                    <div>
+                      <div className="flex items-center gap-1.5">
+                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-red-600 text-[10px] text-white font-extrabold uppercase shadow">
+                          <Sparkles className="w-2.5 h-2.5" /> VIP HLS
+                        </span>
+                        <span className="text-xs text-white font-bold">SuperEmbed VIP Server</span>
+                      </div>
+                      <span className="text-[10px] text-neutral-400 block mt-0.5">High-speed HLS stream • Multi-Quality • Embedded Subtitles</span>
+                    </div>
+                    <div className="flex gap-2">
+                      <button
+                        onClick={() => {
+                          const url = getSuperEmbedUrl(selectedMovie.tmdbId, undefined, undefined, true);
+                          triggerPlayMediaLink(
+                            selectedMovie.title + ' [SuperEmbed VIP]',
+                            url,
+                            selectedMovie.subtitles,
+                            {
+                              id: selectedMovie.id || 'unknown',
+                              type: 'movie',
+                              title: selectedMovie.title,
+                              tmdbId: selectedMovie.tmdbId,
+                              originalUrl: selectedMovie.streamUrl
+                            }
+                          );
+                          setShowDownloadModal(false);
+                        }}
+                        className="w-8.5 h-8.5 bg-red-600 hover:bg-red-500 text-white rounded-full flex items-center justify-center hover:scale-105 active:scale-95 cursor-pointer shadow-md shadow-red-900/30"
+                        title="Stream via SuperEmbed VIP"
+                      >
+                        <Play className="w-3.5 h-3.5 ml-0.5" />
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* SuperEmbed MultiEmbed Standard Mirror (Multi-mirror failover) */}
+                {selectedMovie?.tmdbId && (
+                  <div className="p-3.5 rounded-2xl bg-neutral-900/80 border border-neutral-800 flex items-center justify-between">
+                    <div>
+                      <div className="flex items-center gap-1.5">
+                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-blue-600 text-[10px] text-white font-extrabold uppercase shadow">
+                          <Globe className="w-2.5 h-2.5" /> MULTI
+                        </span>
+                        <span className="text-xs text-white font-bold">SuperEmbed Multi Player</span>
+                      </div>
+                      <span className="text-[10px] text-neutral-400 block mt-0.5">Multi-source failover mirror • Standard embed</span>
+                    </div>
+                    <div className="flex gap-2">
+                      <button
+                        onClick={() => {
+                          const url = getSuperEmbedUrl(selectedMovie.tmdbId, undefined, undefined, false);
+                          triggerPlayMediaLink(
+                            selectedMovie.title + ' [SuperEmbed Multi]',
+                            url,
+                            selectedMovie.subtitles,
+                            {
+                              id: selectedMovie.id || 'unknown',
+                              type: 'movie',
+                              title: selectedMovie.title,
+                              tmdbId: selectedMovie.tmdbId,
+                              originalUrl: selectedMovie.streamUrl
+                            }
+                          );
+                          setShowDownloadModal(false);
+                        }}
+                        className="w-8.5 h-8.5 bg-blue-600 hover:bg-blue-500 text-white rounded-full flex items-center justify-center hover:scale-105 active:scale-95 cursor-pointer shadow"
+                        title="Stream via SuperEmbed Multi"
+                      >
+                        <Play className="w-3.5 h-3.5 ml-0.5" />
+                      </button>
+                    </div>
+                  </div>
+                )}
+
                 {/* 1080p */}
                 {(selectedMovie?.links?.quality1080 || selectedMovie?.streamUrl) && (
                   <div className="p-3 rounded-2xl bg-black border border-neutral-850 flex items-center justify-between">
@@ -4919,7 +5078,7 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
                         <Download className="w-3.5 h-3.5" />
                       </button>
                       <button
-                        onClick={() => triggerPlayMediaLink(selectedMovie!.title + ' [1080p]', selectedMovie!.links?.quality1080 || selectedMovie!.streamUrl!, selectedMovie!.subtitles, { id: selectedMovie!.id || 'unknown', type: 'movie', title: selectedMovie!.title })}
+                        onClick={() => triggerPlayMediaLink(selectedMovie!.title + ' [1080p]', selectedMovie!.links?.quality1080 || selectedMovie!.streamUrl!, selectedMovie!.subtitles, { id: selectedMovie!.id || 'unknown', type: 'movie', title: selectedMovie!.title, tmdbId: selectedMovie!.tmdbId, originalUrl: selectedMovie!.streamUrl })}
                         className="w-8.5 h-8.5 bg-red-600 text-white rounded-full flex items-center justify-center hover:scale-105 active:scale-95 cursor-pointer"
                         title="Stream 1080p"
                       >
@@ -4945,7 +5104,7 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
                         <Download className="w-3.5 h-3.5" />
                       </button>
                       <button
-                        onClick={() => triggerPlayMediaLink(selectedMovie!.title + ' [720p]', selectedMovie!.links!.quality720!, selectedMovie!.subtitles, { id: selectedMovie!.id || 'unknown', type: 'movie', title: selectedMovie!.title })}
+                        onClick={() => triggerPlayMediaLink(selectedMovie!.title + ' [720p]', selectedMovie!.links!.quality720!, selectedMovie!.subtitles, { id: selectedMovie!.id || 'unknown', type: 'movie', title: selectedMovie!.title, tmdbId: selectedMovie!.tmdbId, originalUrl: selectedMovie!.streamUrl })}
                         className="w-8.5 h-8.5 bg-cyan-600 text-white rounded-full flex items-center justify-center hover:scale-105 active:scale-95 cursor-pointer"
                         title="Stream 720p"
                       >
@@ -4971,7 +5130,7 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
                         <Download className="w-3.5 h-3.5" />
                       </button>
                       <button
-                        onClick={() => triggerPlayMediaLink(selectedMovie!.title + ' [480p]', selectedMovie!.links!.quality480!, selectedMovie!.subtitles, { id: selectedMovie!.id || 'unknown', type: 'movie', title: selectedMovie!.title })}
+                        onClick={() => triggerPlayMediaLink(selectedMovie!.title + ' [480p]', selectedMovie!.links!.quality480!, selectedMovie!.subtitles, { id: selectedMovie!.id || 'unknown', type: 'movie', title: selectedMovie!.title, tmdbId: selectedMovie!.tmdbId, originalUrl: selectedMovie!.streamUrl })}
                         className="w-8.5 h-8.5 bg-teal-600 text-white rounded-full flex items-center justify-center hover:scale-105 active:scale-95 cursor-pointer"
                         title="Stream 480p"
                       >
@@ -4981,7 +5140,7 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
                   </div>
                 )}
 
-                {!selectedMovie?.links?.quality1080 && !selectedMovie?.links?.quality720 && !selectedMovie?.links?.quality480 && !selectedMovie?.streamUrl && (
+                {!selectedMovie?.links?.quality1080 && !selectedMovie?.links?.quality720 && !selectedMovie?.links?.quality480 && !selectedMovie?.streamUrl && !selectedMovie?.tmdbId && (
                   <div className="text-center text-xs text-neutral-500 py-10 space-y-1.5">
                     <AlertCircle className="w-10 h-10 mx-auto text-neutral-600" />
                     <div>No quality stream paths published.</div>
@@ -5071,6 +5230,83 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
                   </button>
                 </div>
               </div>
+
+              {/* Server Switcher Bar */}
+              {playingMedia?.tmdbId && (
+                <div className="px-3 py-2 bg-neutral-950 border-b border-neutral-850 flex items-center gap-2 overflow-x-auto no-scrollbar text-xs">
+                  <span className="text-neutral-400 font-bold shrink-0 flex items-center gap-1 text-[11px] uppercase tracking-wider mr-1">
+                    <Sparkles className="w-3.5 h-3.5 text-red-500" /> Server:
+                  </span>
+                  <button
+                    onClick={() => {
+                      setActiveServer('superembed-vip');
+                      const url = getSuperEmbedUrl(playingMedia.tmdbId, playingMedia.seasonNumber, playingMedia.episodeNumber, true);
+                      setActiveStreamUrl(url);
+                      showToast('Switched to SuperEmbed VIP (HLS Stream)', 'success');
+                    }}
+                    className={`px-3 py-1 rounded-xl font-bold flex items-center gap-1.5 cursor-pointer transition shrink-0 ${
+                      activeServer === 'superembed-vip'
+                        ? 'bg-red-600 text-white shadow-md shadow-red-900/40 ring-1 ring-red-400/50'
+                        : 'bg-neutral-900 text-neutral-300 hover:bg-neutral-800'
+                    }`}
+                  >
+                    <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+                    SuperEmbed VIP
+                  </button>
+                  <button
+                    onClick={() => {
+                      setActiveServer('superembed-std');
+                      const url = getSuperEmbedUrl(playingMedia.tmdbId, playingMedia.seasonNumber, playingMedia.episodeNumber, false);
+                      setActiveStreamUrl(url);
+                      showToast('Switched to SuperEmbed Multi (MultiEmbed)', 'success');
+                    }}
+                    className={`px-3 py-1 rounded-xl font-bold flex items-center gap-1.5 cursor-pointer transition shrink-0 ${
+                      activeServer === 'superembed-std'
+                        ? 'bg-blue-600 text-white shadow-md shadow-blue-900/40 ring-1 ring-blue-400/50'
+                        : 'bg-neutral-900 text-neutral-300 hover:bg-neutral-800'
+                    }`}
+                  >
+                    <Globe className="w-3.5 h-3.5 text-cyan-300" />
+                    SuperEmbed Multi
+                  </button>
+                  {playingMedia.originalUrl && (
+                    <button
+                      onClick={() => {
+                        setActiveServer('direct');
+                        setActiveStreamUrl(playingMedia.originalUrl!);
+                        showToast('Switched to Direct Server Link', 'success');
+                      }}
+                      className={`px-3 py-1 rounded-xl font-bold flex items-center gap-1.5 cursor-pointer transition shrink-0 ${
+                        activeServer === 'direct'
+                          ? 'bg-emerald-600 text-white shadow-md ring-1 ring-emerald-400/50'
+                          : 'bg-neutral-900 text-neutral-300 hover:bg-neutral-800'
+                      }`}
+                    >
+                      <Film className="w-3.5 h-3.5 text-emerald-400" />
+                      Direct Link
+                    </button>
+                  )}
+                  <button
+                    onClick={() => {
+                      setActiveServer('vidsrc');
+                      const isSerial = playingMedia.type === 'serial';
+                      const vidsrcUrl = isSerial
+                        ? `https://vidsrc.to/embed/tv/${playingMedia.tmdbId}/${playingMedia.seasonNumber || 1}/${playingMedia.episodeNumber || 1}`
+                        : `https://vidsrc.to/embed/movie/${playingMedia.tmdbId}`;
+                      setActiveStreamUrl(vidsrcUrl);
+                      showToast('Switched to VidSrc Mirror', 'success');
+                    }}
+                    className={`px-3 py-1 rounded-xl font-bold flex items-center gap-1.5 cursor-pointer transition shrink-0 ${
+                      activeServer === 'vidsrc'
+                        ? 'bg-indigo-600 text-white shadow-md ring-1 ring-indigo-400/50'
+                        : 'bg-neutral-900 text-neutral-300 hover:bg-neutral-800'
+                    }`}
+                  >
+                    <ExternalLink className="w-3.5 h-3.5 text-indigo-300" />
+                    VidSrc Mirror
+                  </button>
+                </div>
+              )}
               <div className={`bg-black relative ${isFullscreen ? 'flex-1 h-0 w-full' : 'aspect-video'}`}>
                 <MediaPlayer 
                   streamUrl={activeStreamUrl}

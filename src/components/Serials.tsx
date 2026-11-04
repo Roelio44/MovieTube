@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Search, Download, Trash, Edit2, Play, Save, Tv, Plus, X, ListPlus, ChevronDown, ChevronUp, Check, ExternalLink, Settings, Crown, HelpCircle, Eye, Globe } from 'lucide-react';
+import { Search, Download, Trash, Edit2, Play, Save, Tv, Plus, X, ListPlus, ChevronDown, ChevronUp, Check, ExternalLink, Settings, Crown, HelpCircle, Eye, Globe, Sparkles } from 'lucide-react';
 import { Serial, Category, Season, Episode, CastMember } from '../types';
 
 interface SerialsProps {
@@ -175,13 +175,13 @@ export const Serials: React.FC<SerialsProps> = ({
           overview: ep.overview || '',
           airDate: ep.air_date || '',
           links: {},
-          streamUrl: ''
+          streamUrl: `https://multiembed.mov/directstream.php?video_id=${serialTmdbId}&tmdb=1&s=${targetSeason.seasonNumber}&e=${ep.episode_number}`
         }));
 
         const updatedSeasons = [...seasons];
         updatedSeasons[seasonIndex].episodes = episodeList;
         setSeasons(updatedSeasons);
-        showToast(`Imported ${episodeList.length} episodes!`);
+        showToast(`Imported ${episodeList.length} episodes with SuperEmbed VIP links!`);
       }
     } catch (e) {
       showToast('Couldn\'t fetch season metadata', 'error');
@@ -329,13 +329,13 @@ export const Serials: React.FC<SerialsProps> = ({
           overview: ep.overview || '',
           airDate: ep.air_date || '',
           links: {},
-          streamUrl: ''
+          streamUrl: `https://multiembed.mov/directstream.php?video_id=${tvId}&tmdb=1&s=${targetSeason.seasonNumber}&e=${ep.episode_number}`
         }));
 
         const updatedSeasons = [...(editingSerial.seasons || [])];
         updatedSeasons[seasonIndex].episodes = episodeList;
         setEditingSerial({ ...editingSerial, seasons: updatedSeasons });
-        showToast(`Imported ${episodeList.length} episodes!`);
+        showToast(`Imported ${episodeList.length} episodes with SuperEmbed VIP links!`);
       }
     } catch (e) {
       showToast('Could not fetch episodes', 'error');
@@ -713,16 +713,36 @@ export const Serials: React.FC<SerialsProps> = ({
                               </div>
                               <div className="flex items-center gap-3">
                                 {serialTmdbId && (
-                                  <button
-                                    type="button"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      fetchEpisodesForSeason(sIdx);
-                                    }}
-                                    className="p-1 px-2.5 bg-violet-600/10 hover:bg-violet-600/20 text-violet-400 text-[10px] font-bold rounded-lg border border-violet-500/15 cursor-pointer"
-                                  >
-                                    Load TMDB Episodes
-                                  </button>
+                                  <>
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        fetchEpisodesForSeason(sIdx);
+                                      }}
+                                      className="p-1 px-2.5 bg-violet-600/10 hover:bg-violet-600/20 text-violet-400 text-[10px] font-bold rounded-lg border border-violet-500/15 cursor-pointer"
+                                    >
+                                      Load TMDB Episodes
+                                    </button>
+                                    {season.episodes.length > 0 && (
+                                      <button
+                                        type="button"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          const updatedSeasons = [...seasons];
+                                          updatedSeasons[sIdx].episodes = season.episodes.map(ep => ({
+                                            ...ep,
+                                            streamUrl: `https://multiembed.mov/directstream.php?video_id=${serialTmdbId}&tmdb=1&s=${season.seasonNumber}&e=${ep.episodeNumber}`
+                                          }));
+                                          setSeasons(updatedSeasons);
+                                          showToast(`SuperEmbed VIP links applied to Season ${season.seasonNumber}!`, 'success');
+                                        }}
+                                        className="p-1 px-2 bg-red-600/10 hover:bg-red-600/20 text-red-400 text-[10px] font-bold rounded-lg border border-red-500/15 cursor-pointer flex items-center gap-1"
+                                      >
+                                        <Sparkles className="w-3 h-3" /> Auto SuperEmbed
+                                      </button>
+                                    )}
+                                  </>
                                 )}
                                 <button
                                   type="button"
@@ -1168,6 +1188,23 @@ export const Serials: React.FC<SerialsProps> = ({
                             >
                               Sync TMDB
                             </button>
+                            {season.episodes.length > 0 && editingSerial.tmdbId && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const refreshedList = [...(editingSerial.seasons || [])];
+                                  refreshedList[sIdx].episodes = season.episodes.map(ep => ({
+                                    ...ep,
+                                    streamUrl: `https://multiembed.mov/directstream.php?video_id=${editingSerial.tmdbId}&tmdb=1&s=${season.seasonNumber}&e=${ep.episodeNumber}`
+                                  }));
+                                  setEditingSerial({ ...editingSerial, seasons: refreshedList });
+                                  showToast(`SuperEmbed VIP applied to Season ${season.seasonNumber}!`, 'success');
+                                }}
+                                className="text-[9px] bg-red-600/10 border border-red-500/15 p-1 px-1.5 rounded font-bold text-red-400 hover:bg-red-600/20 flex items-center gap-1 cursor-pointer"
+                              >
+                                <Sparkles className="w-2.5 h-2.5" /> SuperEmbed
+                              </button>
+                            )}
                             <button
                               type="button"
                               onClick={() => {

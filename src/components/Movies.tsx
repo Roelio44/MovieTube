@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Search, Download, Trash, Edit2, Play, Save, Film, HelpCircle, X, ExternalLink, Plus, Check, Crown, Eye, Globe, Upload as UploadIcon } from 'lucide-react';
+import { Search, Download, Trash, Edit2, Play, Save, Film, HelpCircle, X, ExternalLink, Plus, Check, Crown, Eye, Globe, Upload as UploadIcon, Sparkles } from 'lucide-react';
 import { Movie, Category, CastMember, SubtitleTrack } from '../types';
 
 const LANGUAGES = [
@@ -560,11 +560,51 @@ export const Movies: React.FC<MoviesProps> = ({
                     type="text"
                     value={movieStreamUrl}
                     onChange={(e) => setMovieStreamUrl(e.target.value)}
-                    placeholder="e.g. magnet:?xt=urn:btih:... or https://domain.com/video.mp4"
+                    placeholder="e.g. https://multiembed.mov/directstream.php?video_id=... or direct MP4/HLS"
                     className="w-full h-11 px-3 bg-neutral-950 border border-neutral-800 rounded-xl text-sm text-white focus:outline-none focus:border-red-600"
                   />
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const targetId = movieTmdbId || directTmdbId;
+                        if (!targetId) {
+                          showToast('Please fetch or enter TMDB ID first', 'error');
+                          return;
+                        }
+                        const isImdb = targetId.toLowerCase().startsWith('tt');
+                        const url = isImdb 
+                          ? `https://multiembed.mov/directstream.php?video_id=${targetId}`
+                          : `https://multiembed.mov/directstream.php?video_id=${targetId}&tmdb=1`;
+                        setMovieStreamUrl(url);
+                        showToast('Auto-filled SuperEmbed VIP Stream URL!', 'success');
+                      }}
+                      className="px-2.5 py-1 bg-red-650/20 hover:bg-red-650/30 text-red-400 border border-red-500/30 rounded-lg text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
+                    >
+                      <Sparkles className="w-3.5 h-3.5" /> ⚡ SuperEmbed VIP Link
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const targetId = movieTmdbId || directTmdbId;
+                        if (!targetId) {
+                          showToast('Please fetch or enter TMDB ID first', 'error');
+                          return;
+                        }
+                        const isImdb = targetId.toLowerCase().startsWith('tt');
+                        const url = isImdb 
+                          ? `https://multiembed.mov/?video_id=${targetId}`
+                          : `https://multiembed.mov/?video_id=${targetId}&tmdb=1`;
+                        setMovieStreamUrl(url);
+                        showToast('Auto-filled SuperEmbed MultiEmbed URL!', 'success');
+                      }}
+                      className="px-2.5 py-1 bg-blue-650/20 hover:bg-blue-650/30 text-blue-400 border border-blue-500/30 rounded-lg text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
+                    >
+                      <Globe className="w-3.5 h-3.5" /> 🌐 SuperEmbed Multi Player
+                    </button>
+                  </div>
                   <p className="text-[10px] text-neutral-500 leading-normal">
-                    Supports direct video links, embedded iFrames, or <strong>torrent magnet links</strong> / .torrent URLs played via the integrated WebTorrent Engine.
+                    Supports SuperEmbed streams, direct video links, embedded iFrames, or magnet torrent links.
                   </p>
                 </div>
 
@@ -860,13 +900,55 @@ export const Movies: React.FC<MoviesProps> = ({
                 </select>
               </div>
 
-              <div className="space-y-1 md:col-span-2 border-t border-neutral-800 pt-3">
-                <label className="text-neutral-200 font-semibold">Direct Streaming Link</label>
+              <div className="space-y-1.5 md:col-span-2 border-t border-neutral-800 pt-3">
+                <div className="flex items-center justify-between">
+                  <label className="text-neutral-200 font-semibold text-xs">Direct Streaming Link</label>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const targetId = editingMovie.tmdbId;
+                        if (!targetId) {
+                          showToast('No TMDB ID on this movie', 'error');
+                          return;
+                        }
+                        const isImdb = String(targetId).toLowerCase().startsWith('tt');
+                        const url = isImdb 
+                          ? `https://multiembed.mov/directstream.php?video_id=${targetId}`
+                          : `https://multiembed.mov/directstream.php?video_id=${targetId}&tmdb=1`;
+                        setEditingMovie({ ...editingMovie, streamUrl: url });
+                        showToast('Auto-filled SuperEmbed VIP Stream URL!', 'success');
+                      }}
+                      className="px-2 py-0.5 bg-red-650/20 hover:bg-red-650/30 text-red-400 border border-red-500/30 rounded text-[10px] font-bold flex items-center gap-1 cursor-pointer transition"
+                    >
+                      <Sparkles className="w-3 h-3" /> Auto SuperEmbed VIP
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const targetId = editingMovie.tmdbId;
+                        if (!targetId) {
+                          showToast('No TMDB ID on this movie', 'error');
+                          return;
+                        }
+                        const isImdb = String(targetId).toLowerCase().startsWith('tt');
+                        const url = isImdb 
+                          ? `https://multiembed.mov/?video_id=${targetId}`
+                          : `https://multiembed.mov/?video_id=${targetId}&tmdb=1`;
+                        setEditingMovie({ ...editingMovie, streamUrl: url });
+                        showToast('Auto-filled SuperEmbed Multi URL!', 'success');
+                      }}
+                      className="px-2 py-0.5 bg-blue-650/20 hover:bg-blue-650/30 text-blue-400 border border-blue-500/30 rounded text-[10px] font-bold flex items-center gap-1 cursor-pointer transition"
+                    >
+                      <Globe className="w-3 h-3" /> Auto Multi
+                    </button>
+                  </div>
+                </div>
                 <input
                   type="text"
                   value={editingMovie.streamUrl || ''}
                   onChange={(e) => setEditingMovie({ ...editingMovie, streamUrl: e.target.value })}
-                  placeholder="Insert play/stream link"
+                  placeholder="Insert play/stream link or SuperEmbed URL"
                   className="w-full h-10 px-3 bg-neutral-950 border border-neutral-800 rounded-lg text-white"
                 />
               </div>

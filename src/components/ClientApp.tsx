@@ -57,6 +57,8 @@ import { SubtitleTabs, generateSimulatedSubtitles } from './SubtitleTabs';
 import { MovieTubeLogo } from './MovieTubeLogo';
 import { motion } from 'motion/react';
 import { AdSenseAd } from './AdSenseAd';
+import { PWAInstallButton } from './PWAInstallButton';
+import { OfflineIndicator } from './OfflineIndicator';
 
 // SuperEmbed.stream (MultiEmbed) helper according to https://www.superembed.stream/#install
 export const getSuperEmbedUrl = (
@@ -1348,14 +1350,16 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
       setNotificationPermissionStatus('unsupported');
     }
 
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('/sw.js')
-        .then((reg) => {
-          console.log('Service Worker registered successfully with scope:', reg.scope);
-        })
-        .catch((err) => {
-          console.error('Service worker registration failed:', err);
-        });
+    const cap = (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor;
+    const isNativeCapacitor = Boolean(cap?.isNativePlatform?.());
+    if (!isNativeCapacitor && 'serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistration('/').then((existing) => {
+        if (!existing) {
+          navigator.serviceWorker.register('/sw.js').catch((err) => {
+            console.warn('Service worker registration skipped:', err);
+          });
+        }
+      }).catch(() => {});
     }
   }, []);
 
@@ -3160,6 +3164,8 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
             <Search className="w-4 h-4" />
           </button>
           
+          <PWAInstallButton variant="compact" />
+          
           {isAdmin && (
             <button
               onClick={onSwitchToAdmin}
@@ -4187,6 +4193,9 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
           <div className="space-y-4">
             <div className="border rounded-3xl overflow-hidden divide-y bg-neutral-900 border-neutral-850 divide-neutral-850/60 font-sans">
               
+              {/* Option: Install App (PWA) */}
+              <PWAInstallButton variant="row" />
+
               {/* Option: Language */}
               <div 
                 onClick={() => setShowLanguageModal(true)}
@@ -6629,6 +6638,8 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
           )}
         </>
       )}
+
+      <OfflineIndicator />
 
     </div>
   );

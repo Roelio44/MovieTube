@@ -1,77 +1,76 @@
-# 📱 Converting MovieTube to an Android App (APK)
+# Building MovieTube as an Android APK
 
-We have successfully integrated **Capacitor** into your project and configured a robust, fully automated **GitHub Actions Workflow** using the requested marketplace action (**sangatdesai/release-apk**).
-
----
-
-## 🚀 What Was Implemented
-
-1. **Capacitor Integration**:
-   - Installed `@capacitor/core`, `@capacitor/cli`, and `@capacitor/android` packages.
-   - Configured `capacitor.config.ts` with the app bundle ID `com.movietube.app` and name `MovieTube`.
-   - Successfully ran the build system and generated the native `/android` Android Studio Gradle project.
-
-2. **Automated GitHub Actions CI/CD Workflow**:
-   - Created `.github/workflows/build-apk.yml` to compile the React code and build the `.apk` file automatically.
-   - Supports **manual triggers** (run on-demand to download a Debug APK anytime).
-   - Supports **automatic tag triggers** (create a release when you push a tag like `v1.0.0` using the `sangatdesai/release-apk` action).
+MovieTube is fully configured to build an installable **Android APK** in three ways: via **GitHub Actions** (automatic cloud build — no PC needed), **Android Studio** (local native build), or **PWABuilder** (from the deployed web URL).
 
 ---
 
-## 🛠️ How to Trigger the Build on GitHub
+## Method 1: GitHub Actions (Automatic Cloud Build — Recommended)
 
-### Option A: Push a Release Tag (Automatic GitHub Release)
-Whenever you are ready to publish a new release, tag your commit and push it to GitHub:
+1. Push this project to your GitHub repository (branch `main`).
+2. GitHub automatically runs the **Build MovieTube Android APK** workflow (`.github/workflows/build-apk.yml`).
+3. You can also trigger it manually anytime:
+   - Open your repo → **Actions** tab → **Build MovieTube Android APK** → **Run workflow**.
+4. When the job finishes, download either:
+   - **MovieTube-Debug-APK** (`app-debug.apk`)
+   - **MovieTube-Release-APK** (`app-release.apk`) — installable directly on Android even without a custom keystore (automatically signed with a fallback key if no secret is set).
+
+### Creating a GitHub Release with APK attached
 ```bash
-# Create a tag
 git tag v1.0.0
-
-# Push the tag to your remote GitHub repository
 git push origin v1.0.0
 ```
-This triggers the `sangatdesai/release-apk` action which will:
-1. Compile your React app into static files (`dist/`).
-2. Sync them with the Android source wrapper.
-3. Build the Android release binaries.
-4. Automatically create a **GitHub Release** and upload the finished release `.apk` asset.
+The workflow builds both APKs and attaches them to a new GitHub Release automatically.
 
-### Option B: Run Manually (For Testing / Debugging APK)
-1. Navigate to the **Actions** tab on your GitHub Repository.
-2. Select **Build & Publish Release APK** from the left sidebar.
-3. Click **Run workflow** -> select branch (e.g. `main`) -> Click **Run workflow**.
-4. Once completed, a download link for **MovieTube-Debug-APK** will appear under the run summary's **Artifacts** section.
+### Optional: Custom Play Store Release Signing
+To sign release APKs with your own `.jks` keystore, add these GitHub Repository Secrets under **Settings → Secrets and variables → Actions**:
+- `ANDROID_KEYSTORE_BASE64` — Base64-encoded contents of your `.jks` keystore file
+- `ANDROID_KEYSTORE_PASSWORD` — Keystore password
+- `ANDROID_KEY_ALIAS` — Key alias name
+- `ANDROID_KEY_PASSWORD` — Key password
 
 ---
 
-## 🧑‍💻 Local Android Development & Customization
+## Method 2: Build Locally with Android Studio
 
-If you want to run, debug, or customize the app locally on your computer or an emulator:
+Requirements: **Node.js 22+**, **JDK 21**, and **Android Studio** (Android SDK API 36).
 
-1. **Install Android Studio** and make sure Gradle is configured.
-2. **Sync and Open the Project**:
-   ```bash
-   # Build the Web code
-   npm run build
+```bash
+# 1. Install dependencies
+npm install
 
-   # Sync web code with Capacitor's android platform
-   npx cap sync
+# 2. Build the web app and sync into /android
+npm run build:mobile
 
-   # Open the Android Studio project
-   npx cap open android
-   ```
-3. Run the app directly on an attached Android device or simulator!
+# 3. Open the native Android project in Android Studio
+npm run cap:open
+```
+
+In Android Studio:
+- **Test APK**: Click **Build → Build Bundle(s) / APK(s) → Build APK(s)**.
+- **Signed Release APK**: Click **Build → Generate Signed Bundle / APK... → APK**.
+
+Or via command line:
+```bash
+cd android
+./gradlew assembleDebug
+# Output: android/app/build/outputs/apk/debug/app-debug.apk
+```
 
 ---
 
-## 🔐 How to Sign the APK for Play Store Release
+## Method 3: PWABuilder (Instant APK from Live URL)
 
-To publish on the Google Play Store, Android requires the APK to be digitally signed:
+Because MovieTube now ships with a complete Web App Manifest, service worker, and 192/512/maskable PNG icons, you can also package the live deployed URL directly at **https://www.pwabuilder.com**:
+1. Paste your deployed MovieTube URL into PWABuilder.
+2. Click **Package for Stores → Android**.
+3. Download the generated APK/AAB package.
 
-1. **Using Android Studio**:
-   - Go to `Build` > `Generate Signed Bundle / APK...`
-   - Select `APK` and click Next.
-   - Create a new Key Store (`.jks` file), specify passwords, and fill in the certificate information.
-   - Select the release variant and click Finish. Your signed APK is ready!
+---
 
-2. **Automated Signing on GitHub**:
-   - You can update `.github/workflows/build-apk.yml` to sign using `r0adkll/sign-android-release` by setting up the signing key secret in your GitHub repository's Settings under `Secrets and variables` > `Actions`.
+## What Was Configured for Android APK Compatibility
+
+- **Capacitor 8.4.1** (`com.movietube.app`, app name `MovieTube`, dark `#000000` background).
+- **Android Gradle fixes**: Upgraded AGP to `8.13.0`, Gradle wrapper to `8.14.3`, and `compileSdkVersion`/`targetSdkVersion` to `36` to match `@capacitor/android@8.4.1`.
+- **Resource fixes**: Added missing `res/values/colors.xml`, replaced corrupted `splash.png` assets, and generated MovieTube launcher icons (mdpi–xxxhdpi + adaptive + maskable) and splash screens.
+- **Streaming compatibility**: Enabled hardware acceleration, mixed-content support, cleartext network security config, and `INTERNET` / `ACCESS_NETWORK_STATE` / `WAKE_LOCK` / `POST_NOTIFICATIONS` permissions for smooth SuperEmbed, VidSrc, and direct MP4/HLS playback.
+- **PWA compliance**: Full manifest (`vite-plugin-pwa`), PNG icons (`192x192`, `512x512`, `maskable`, `180x180` Apple touch icon), offline caching, offline indicator banner, and in-app **Install App** button.

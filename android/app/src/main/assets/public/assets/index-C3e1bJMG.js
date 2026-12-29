@@ -53710,6 +53710,23 @@ function App() {
       setFbAuthLoading(false);
     }
   };
+  const handleFirebasePasswordReset = async () => {
+    const email = fbAuthEmail.trim();
+    if (!email || !email.includes("@")) {
+      setFbAuthError("Enter your Firebase Admin email first to receive a reset link.");
+      return;
+    }
+    setFbAuthLoading(true);
+    setFbAuthError("");
+    try {
+      await sendPasswordResetEmail(auth, email);
+      showToastMsg(`Password reset link sent to ${email}!`);
+    } catch (err) {
+      setFbAuthError((err == null ? void 0 : err.message) || "Could not send reset email.");
+    } finally {
+      setFbAuthLoading(false);
+    }
+  };
   const handleQuickLogin = async (emailToUse, passToUse) => {
     const creds = getActiveAdminCredentials();
     const email = emailToUse || creds.email;
@@ -55727,6 +55744,16 @@ Password: ${activeCreds.password}`);
             disabled: fbAuthLoading,
             className: "w-full h-10 bg-red-600 hover:bg-red-500 disabled:opacity-50 text-white font-extrabold rounded-xl text-xs cursor-pointer transition",
             children: fbAuthLoading ? "Connecting..." : "Sign In & Unlock Save"
+          }
+        ),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "button",
+          {
+            type: "button",
+            disabled: fbAuthLoading,
+            onClick: handleFirebasePasswordReset,
+            className: "w-full h-8 text-[11px] text-red-400 hover:text-red-300 font-semibold cursor-pointer transition",
+            children: "Forgot Firebase password? Send reset email"
           }
         ),
         /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[10px] text-neutral-500 text-center", children: "Your filled-in movie form will stay intact while you sign in." })

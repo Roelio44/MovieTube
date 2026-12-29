@@ -12640,7 +12640,7 @@ const createLucideIcon = (iconName, iconNode) => {
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1c = [
+const __iconNode$1d = [
   [
     "path",
     {
@@ -12649,7 +12649,18 @@ const __iconNode$1c = [
     }
   ]
 ];
-const Activity = createLucideIcon("activity", __iconNode$1c);
+const Activity = createLucideIcon("activity", __iconNode$1d);
+/**
+ * @license lucide-react v0.546.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$1c = [
+  ["path", { d: "m12 19-7-7 7-7", key: "1l729n" }],
+  ["path", { d: "M19 12H5", key: "x3x0zl" }]
+];
+const ArrowLeft = createLucideIcon("arrow-left", __iconNode$1c);
 /**
  * @license lucide-react v0.546.0 - ISC
  *
@@ -12657,10 +12668,10 @@ const Activity = createLucideIcon("activity", __iconNode$1c);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1b = [
-  ["path", { d: "m12 19-7-7 7-7", key: "1l729n" }],
-  ["path", { d: "M19 12H5", key: "x3x0zl" }]
+  ["path", { d: "M7 7h10v10", key: "1tivn9" }],
+  ["path", { d: "M7 17 17 7", key: "1vkiza" }]
 ];
-const ArrowLeft = createLucideIcon("arrow-left", __iconNode$1b);
+const ArrowUpRight = createLucideIcon("arrow-up-right", __iconNode$1b);
 /**
  * @license lucide-react v0.546.0 - ISC
  *
@@ -12668,17 +12679,6 @@ const ArrowLeft = createLucideIcon("arrow-left", __iconNode$1b);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1a = [
-  ["path", { d: "M7 7h10v10", key: "1tivn9" }],
-  ["path", { d: "M7 17 17 7", key: "1vkiza" }]
-];
-const ArrowUpRight = createLucideIcon("arrow-up-right", __iconNode$1a);
-/**
- * @license lucide-react v0.546.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$19 = [
   [
     "path",
     {
@@ -12688,7 +12688,18 @@ const __iconNode$19 = [
   ],
   ["circle", { cx: "12", cy: "8", r: "6", key: "1vp47v" }]
 ];
-const Award = createLucideIcon("award", __iconNode$19);
+const Award = createLucideIcon("award", __iconNode$1a);
+/**
+ * @license lucide-react v0.546.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$19 = [
+  ["path", { d: "M4.929 4.929 19.07 19.071", key: "196cmz" }],
+  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }]
+];
+const Ban = createLucideIcon("ban", __iconNode$19);
 /**
  * @license lucide-react v0.546.0 - ISC
  *
@@ -12696,17 +12707,6 @@ const Award = createLucideIcon("award", __iconNode$19);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$18 = [
-  ["path", { d: "M4.929 4.929 19.07 19.071", key: "196cmz" }],
-  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }]
-];
-const Ban = createLucideIcon("ban", __iconNode$18);
-/**
- * @license lucide-react v0.546.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$17 = [
   ["path", { d: "M10.268 21a2 2 0 0 0 3.464 0", key: "vwvbt9" }],
   [
     "path",
@@ -12718,14 +12718,14 @@ const __iconNode$17 = [
   ["path", { d: "m2 2 20 20", key: "1ooewy" }],
   ["path", { d: "M8.668 3.01A6 6 0 0 1 18 8c0 2.687.77 4.653 1.707 6.05", key: "1hqiys" }]
 ];
-const BellOff = createLucideIcon("bell-off", __iconNode$17);
+const BellOff = createLucideIcon("bell-off", __iconNode$18);
 /**
  * @license lucide-react v0.546.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$16 = [
+const __iconNode$17 = [
   ["path", { d: "M10.268 21a2 2 0 0 0 3.464 0", key: "vwvbt9" }],
   ["path", { d: "M22 8c0-2.3-.8-4.3-2-6", key: "5bb3ad" }],
   [
@@ -12737,14 +12737,14 @@ const __iconNode$16 = [
   ],
   ["path", { d: "M4 2C2.8 3.7 2 5.7 2 8", key: "tap9e0" }]
 ];
-const BellRing = createLucideIcon("bell-ring", __iconNode$16);
+const BellRing = createLucideIcon("bell-ring", __iconNode$17);
 /**
  * @license lucide-react v0.546.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$15 = [
+const __iconNode$16 = [
   ["path", { d: "M10.268 21a2 2 0 0 0 3.464 0", key: "vwvbt9" }],
   [
     "path",
@@ -12754,7 +12754,20 @@ const __iconNode$15 = [
     }
   ]
 ];
-const Bell = createLucideIcon("bell", __iconNode$15);
+const Bell = createLucideIcon("bell", __iconNode$16);
+/**
+ * @license lucide-react v0.546.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$15 = [
+  ["path", { d: "M8 2v4", key: "1cmpym" }],
+  ["path", { d: "M16 2v4", key: "4m81vk" }],
+  ["rect", { width: "18", height: "18", x: "3", y: "4", rx: "2", key: "1hopcy" }],
+  ["path", { d: "M3 10h18", key: "8toen8" }]
+];
+const Calendar = createLucideIcon("calendar", __iconNode$15);
 /**
  * @license lucide-react v0.546.0 - ISC
  *
@@ -12762,55 +12775,54 @@ const Bell = createLucideIcon("bell", __iconNode$15);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$14 = [
-  ["path", { d: "M8 2v4", key: "1cmpym" }],
-  ["path", { d: "M16 2v4", key: "4m81vk" }],
-  ["rect", { width: "18", height: "18", x: "3", y: "4", rx: "2", key: "1hopcy" }],
-  ["path", { d: "M3 10h18", key: "8toen8" }]
-];
-const Calendar = createLucideIcon("calendar", __iconNode$14);
-/**
- * @license lucide-react v0.546.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$13 = [
   ["rect", { width: "18", height: "14", x: "3", y: "5", rx: "2", ry: "2", key: "12ruh7" }],
   ["path", { d: "M7 15h4M15 15h2M7 11h2M13 11h4", key: "1ueiar" }]
 ];
-const Captions = createLucideIcon("captions", __iconNode$13);
+const Captions = createLucideIcon("captions", __iconNode$14);
 /**
  * @license lucide-react v0.546.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$12 = [["path", { d: "M20 6 9 17l-5-5", key: "1gmf2c" }]];
-const Check = createLucideIcon("check", __iconNode$12);
+const __iconNode$13 = [["path", { d: "M20 6 9 17l-5-5", key: "1gmf2c" }]];
+const Check = createLucideIcon("check", __iconNode$13);
 /**
  * @license lucide-react v0.546.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$11 = [["path", { d: "m6 9 6 6 6-6", key: "qrunsl" }]];
-const ChevronDown = createLucideIcon("chevron-down", __iconNode$11);
+const __iconNode$12 = [["path", { d: "m6 9 6 6 6-6", key: "qrunsl" }]];
+const ChevronDown = createLucideIcon("chevron-down", __iconNode$12);
 /**
  * @license lucide-react v0.546.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$10 = [["path", { d: "m9 18 6-6-6-6", key: "mthhwq" }]];
-const ChevronRight = createLucideIcon("chevron-right", __iconNode$10);
+const __iconNode$11 = [["path", { d: "m9 18 6-6-6-6", key: "mthhwq" }]];
+const ChevronRight = createLucideIcon("chevron-right", __iconNode$11);
 /**
  * @license lucide-react v0.546.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$$ = [["path", { d: "m18 15-6-6-6 6", key: "153udz" }]];
-const ChevronUp = createLucideIcon("chevron-up", __iconNode$$);
+const __iconNode$10 = [["path", { d: "m18 15-6-6-6 6", key: "153udz" }]];
+const ChevronUp = createLucideIcon("chevron-up", __iconNode$10);
+/**
+ * @license lucide-react v0.546.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$$ = [
+  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
+  ["line", { x1: "12", x2: "12", y1: "8", y2: "12", key: "1pkeuh" }],
+  ["line", { x1: "12", x2: "12.01", y1: "16", y2: "16", key: "4dfq90" }]
+];
+const CircleAlert = createLucideIcon("circle-alert", __iconNode$$);
 /**
  * @license lucide-react v0.546.0 - ISC
  *
@@ -12818,11 +12830,10 @@ const ChevronUp = createLucideIcon("chevron-up", __iconNode$$);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$_ = [
-  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
-  ["line", { x1: "12", x2: "12", y1: "8", y2: "12", key: "1pkeuh" }],
-  ["line", { x1: "12", x2: "12.01", y1: "16", y2: "16", key: "4dfq90" }]
+  ["path", { d: "M21.801 10A10 10 0 1 1 17 3.335", key: "yps3ct" }],
+  ["path", { d: "m9 11 3 3L22 4", key: "1pflzl" }]
 ];
-const CircleAlert = createLucideIcon("circle-alert", __iconNode$_);
+const CircleCheckBig = createLucideIcon("circle-check-big", __iconNode$_);
 /**
  * @license lucide-react v0.546.0 - ISC
  *
@@ -12830,17 +12841,6 @@ const CircleAlert = createLucideIcon("circle-alert", __iconNode$_);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$Z = [
-  ["path", { d: "M21.801 10A10 10 0 1 1 17 3.335", key: "yps3ct" }],
-  ["path", { d: "m9 11 3 3L22 4", key: "1pflzl" }]
-];
-const CircleCheckBig = createLucideIcon("circle-check-big", __iconNode$Z);
-/**
- * @license lucide-react v0.546.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$Y = [
   [
     "path",
     {
@@ -12850,7 +12850,19 @@ const __iconNode$Y = [
   ],
   ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }]
 ];
-const CirclePlay = createLucideIcon("circle-play", __iconNode$Y);
+const CirclePlay = createLucideIcon("circle-play", __iconNode$Z);
+/**
+ * @license lucide-react v0.546.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$Y = [
+  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
+  ["path", { d: "M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3", key: "1u773s" }],
+  ["path", { d: "M12 17h.01", key: "p32p05" }]
+];
+const CircleQuestionMark = createLucideIcon("circle-question-mark", __iconNode$Y);
 /**
  * @license lucide-react v0.546.0 - ISC
  *
@@ -12858,11 +12870,10 @@ const CirclePlay = createLucideIcon("circle-play", __iconNode$Y);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$X = [
-  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
-  ["path", { d: "M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3", key: "1u773s" }],
-  ["path", { d: "M12 17h.01", key: "p32p05" }]
+  ["path", { d: "M12 6v6l4 2", key: "mmk7yg" }],
+  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }]
 ];
-const CircleQuestionMark = createLucideIcon("circle-question-mark", __iconNode$X);
+const Clock = createLucideIcon("clock", __iconNode$X);
 /**
  * @license lucide-react v0.546.0 - ISC
  *
@@ -12870,10 +12881,10 @@ const CircleQuestionMark = createLucideIcon("circle-question-mark", __iconNode$X
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$W = [
-  ["path", { d: "M12 6v6l4 2", key: "mmk7yg" }],
-  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }]
+  ["rect", { width: "14", height: "14", x: "8", y: "8", rx: "2", ry: "2", key: "17jyea" }],
+  ["path", { d: "M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2", key: "zix9uf" }]
 ];
-const Clock = createLucideIcon("clock", __iconNode$W);
+const Copy = createLucideIcon("copy", __iconNode$W);
 /**
  * @license lucide-react v0.546.0 - ISC
  *
@@ -12881,10 +12892,10 @@ const Clock = createLucideIcon("clock", __iconNode$W);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$V = [
-  ["rect", { width: "14", height: "14", x: "8", y: "8", rx: "2", ry: "2", key: "17jyea" }],
-  ["path", { d: "M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2", key: "zix9uf" }]
+  ["rect", { width: "20", height: "14", x: "2", y: "5", rx: "2", key: "ynyp8z" }],
+  ["line", { x1: "2", x2: "22", y1: "10", y2: "10", key: "1b3vmo" }]
 ];
-const Copy = createLucideIcon("copy", __iconNode$V);
+const CreditCard = createLucideIcon("credit-card", __iconNode$V);
 /**
  * @license lucide-react v0.546.0 - ISC
  *
@@ -12892,17 +12903,6 @@ const Copy = createLucideIcon("copy", __iconNode$V);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$U = [
-  ["rect", { width: "20", height: "14", x: "2", y: "5", rx: "2", key: "ynyp8z" }],
-  ["line", { x1: "2", x2: "22", y1: "10", y2: "10", key: "1b3vmo" }]
-];
-const CreditCard = createLucideIcon("credit-card", __iconNode$U);
-/**
- * @license lucide-react v0.546.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$T = [
   [
     "path",
     {
@@ -12912,7 +12912,19 @@ const __iconNode$T = [
   ],
   ["path", { d: "M5 21h14", key: "11awu3" }]
 ];
-const Crown = createLucideIcon("crown", __iconNode$T);
+const Crown = createLucideIcon("crown", __iconNode$U);
+/**
+ * @license lucide-react v0.546.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$T = [
+  ["path", { d: "M12 15V3", key: "m9g1x1" }],
+  ["path", { d: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4", key: "ih7n3h" }],
+  ["path", { d: "m7 10 5 5 5-5", key: "brsn70" }]
+];
+const Download = createLucideIcon("download", __iconNode$T);
 /**
  * @license lucide-react v0.546.0 - ISC
  *
@@ -12920,11 +12932,11 @@ const Crown = createLucideIcon("crown", __iconNode$T);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$S = [
-  ["path", { d: "M12 15V3", key: "m9g1x1" }],
-  ["path", { d: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4", key: "ih7n3h" }],
-  ["path", { d: "m7 10 5 5 5-5", key: "brsn70" }]
+  ["path", { d: "M15 3h6v6", key: "1q9fwt" }],
+  ["path", { d: "M10 14 21 3", key: "gplh6r" }],
+  ["path", { d: "M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6", key: "a6xqqp" }]
 ];
-const Download = createLucideIcon("download", __iconNode$S);
+const ExternalLink = createLucideIcon("external-link", __iconNode$S);
 /**
  * @license lucide-react v0.546.0 - ISC
  *
@@ -12932,18 +12944,6 @@ const Download = createLucideIcon("download", __iconNode$S);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$R = [
-  ["path", { d: "M15 3h6v6", key: "1q9fwt" }],
-  ["path", { d: "M10 14 21 3", key: "gplh6r" }],
-  ["path", { d: "M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6", key: "a6xqqp" }]
-];
-const ExternalLink = createLucideIcon("external-link", __iconNode$R);
-/**
- * @license lucide-react v0.546.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$Q = [
   [
     "path",
     {
@@ -12961,14 +12961,14 @@ const __iconNode$Q = [
   ],
   ["path", { d: "m2 2 20 20", key: "1ooewy" }]
 ];
-const EyeOff = createLucideIcon("eye-off", __iconNode$Q);
+const EyeOff = createLucideIcon("eye-off", __iconNode$R);
 /**
  * @license lucide-react v0.546.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$P = [
+const __iconNode$Q = [
   [
     "path",
     {
@@ -12978,7 +12978,21 @@ const __iconNode$P = [
   ],
   ["circle", { cx: "12", cy: "12", r: "3", key: "1v7zrd" }]
 ];
-const Eye = createLucideIcon("eye", __iconNode$P);
+const Eye = createLucideIcon("eye", __iconNode$Q);
+/**
+ * @license lucide-react v0.546.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$P = [
+  ["path", { d: "M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z", key: "1rqfz7" }],
+  ["path", { d: "M14 2v4a2 2 0 0 0 2 2h4", key: "tnqrlb" }],
+  ["path", { d: "M10 9H8", key: "b1mrlr" }],
+  ["path", { d: "M16 13H8", key: "t4e002" }],
+  ["path", { d: "M16 17H8", key: "z1uh3a" }]
+];
+const FileText = createLucideIcon("file-text", __iconNode$P);
 /**
  * @license lucide-react v0.546.0 - ISC
  *
@@ -12986,20 +13000,6 @@ const Eye = createLucideIcon("eye", __iconNode$P);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$O = [
-  ["path", { d: "M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z", key: "1rqfz7" }],
-  ["path", { d: "M14 2v4a2 2 0 0 0 2 2h4", key: "tnqrlb" }],
-  ["path", { d: "M10 9H8", key: "b1mrlr" }],
-  ["path", { d: "M16 13H8", key: "t4e002" }],
-  ["path", { d: "M16 17H8", key: "z1uh3a" }]
-];
-const FileText = createLucideIcon("file-text", __iconNode$O);
-/**
- * @license lucide-react v0.546.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$N = [
   ["rect", { width: "18", height: "18", x: "3", y: "3", rx: "2", key: "afitv7" }],
   ["path", { d: "M7 3v18", key: "bbkbws" }],
   ["path", { d: "M3 7.5h4", key: "zfgn84" }],
@@ -13009,7 +13009,23 @@ const __iconNode$N = [
   ["path", { d: "M17 7.5h4", key: "myr1c1" }],
   ["path", { d: "M17 16.5h4", key: "go4c1d" }]
 ];
-const Film = createLucideIcon("film", __iconNode$N);
+const Film = createLucideIcon("film", __iconNode$O);
+/**
+ * @license lucide-react v0.546.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$N = [
+  [
+    "path",
+    {
+      d: "M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528",
+      key: "1jaruq"
+    }
+  ]
+];
+const Flag = createLucideIcon("flag", __iconNode$N);
 /**
  * @license lucide-react v0.546.0 - ISC
  *
@@ -13020,12 +13036,12 @@ const __iconNode$M = [
   [
     "path",
     {
-      d: "M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528",
-      key: "1jaruq"
+      d: "M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z",
+      key: "1kt360"
     }
   ]
 ];
-const Flag = createLucideIcon("flag", __iconNode$M);
+const Folder = createLucideIcon("folder", __iconNode$M);
 /**
  * @license lucide-react v0.546.0 - ISC
  *
@@ -13033,22 +13049,6 @@ const Flag = createLucideIcon("flag", __iconNode$M);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$L = [
-  [
-    "path",
-    {
-      d: "M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z",
-      key: "1kt360"
-    }
-  ]
-];
-const Folder = createLucideIcon("folder", __iconNode$L);
-/**
- * @license lucide-react v0.546.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$K = [
   ["rect", { x: "3", y: "8", width: "18", height: "4", rx: "1", key: "bkv52" }],
   ["path", { d: "M12 8v13", key: "1c76mn" }],
   ["path", { d: "M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7", key: "6wjy6b" }],
@@ -13060,7 +13060,19 @@ const __iconNode$K = [
     }
   ]
 ];
-const Gift = createLucideIcon("gift", __iconNode$K);
+const Gift = createLucideIcon("gift", __iconNode$L);
+/**
+ * @license lucide-react v0.546.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$K = [
+  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
+  ["path", { d: "M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20", key: "13o1zl" }],
+  ["path", { d: "M2 12h20", key: "9i4pu4" }]
+];
+const Globe = createLucideIcon("globe", __iconNode$K);
 /**
  * @license lucide-react v0.546.0 - ISC
  *
@@ -13068,11 +13080,12 @@ const Gift = createLucideIcon("gift", __iconNode$K);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$J = [
-  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
-  ["path", { d: "M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20", key: "13o1zl" }],
-  ["path", { d: "M2 12h20", key: "9i4pu4" }]
+  ["line", { x1: "4", x2: "20", y1: "9", y2: "9", key: "4lhtct" }],
+  ["line", { x1: "4", x2: "20", y1: "15", y2: "15", key: "vyu0kd" }],
+  ["line", { x1: "10", x2: "8", y1: "3", y2: "21", key: "1ggp8o" }],
+  ["line", { x1: "16", x2: "14", y1: "3", y2: "21", key: "weycgp" }]
 ];
-const Globe = createLucideIcon("globe", __iconNode$J);
+const Hash = createLucideIcon("hash", __iconNode$J);
 /**
  * @license lucide-react v0.546.0 - ISC
  *
@@ -13080,12 +13093,11 @@ const Globe = createLucideIcon("globe", __iconNode$J);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$I = [
-  ["line", { x1: "4", x2: "20", y1: "9", y2: "9", key: "4lhtct" }],
-  ["line", { x1: "4", x2: "20", y1: "15", y2: "15", key: "vyu0kd" }],
-  ["line", { x1: "10", x2: "8", y1: "3", y2: "21", key: "1ggp8o" }],
-  ["line", { x1: "16", x2: "14", y1: "3", y2: "21", key: "weycgp" }]
+  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
+  ["path", { d: "M12 16v-4", key: "1dtifu" }],
+  ["path", { d: "M12 8h.01", key: "e9boi3" }]
 ];
-const Hash = createLucideIcon("hash", __iconNode$I);
+const Info = createLucideIcon("info", __iconNode$I);
 /**
  * @license lucide-react v0.546.0 - ISC
  *
@@ -13093,11 +13105,11 @@ const Hash = createLucideIcon("hash", __iconNode$I);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$H = [
-  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
-  ["path", { d: "M12 16v-4", key: "1dtifu" }],
-  ["path", { d: "M12 8h.01", key: "e9boi3" }]
+  ["path", { d: "m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4", key: "g0fldk" }],
+  ["path", { d: "m21 2-9.6 9.6", key: "1j0ho8" }],
+  ["circle", { cx: "7.5", cy: "15.5", r: "5.5", key: "yqb3hr" }]
 ];
-const Info = createLucideIcon("info", __iconNode$H);
+const Key = createLucideIcon("key", __iconNode$H);
 /**
  * @license lucide-react v0.546.0 - ISC
  *
@@ -13105,11 +13117,10 @@ const Info = createLucideIcon("info", __iconNode$H);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$G = [
-  ["path", { d: "m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4", key: "g0fldk" }],
-  ["path", { d: "m21 2-9.6 9.6", key: "1j0ho8" }],
-  ["circle", { cx: "7.5", cy: "15.5", r: "5.5", key: "yqb3hr" }]
+  ["path", { d: "M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71", key: "1cjeqo" }],
+  ["path", { d: "M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71", key: "19qd67" }]
 ];
-const Key = createLucideIcon("key", __iconNode$G);
+const Link = createLucideIcon("link", __iconNode$G);
 /**
  * @license lucide-react v0.546.0 - ISC
  *
@@ -13117,10 +13128,13 @@ const Key = createLucideIcon("key", __iconNode$G);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$F = [
-  ["path", { d: "M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71", key: "1cjeqo" }],
-  ["path", { d: "M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71", key: "19qd67" }]
+  ["path", { d: "M16 5H3", key: "m91uny" }],
+  ["path", { d: "M11 12H3", key: "51ecnj" }],
+  ["path", { d: "M16 19H3", key: "zzsher" }],
+  ["path", { d: "M18 9v6", key: "1twb98" }],
+  ["path", { d: "M21 12h-6", key: "bt1uis" }]
 ];
-const Link = createLucideIcon("link", __iconNode$F);
+const ListPlus = createLucideIcon("list-plus", __iconNode$F);
 /**
  * @license lucide-react v0.546.0 - ISC
  *
@@ -13128,13 +13142,10 @@ const Link = createLucideIcon("link", __iconNode$F);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$E = [
-  ["path", { d: "M16 5H3", key: "m91uny" }],
-  ["path", { d: "M11 12H3", key: "51ecnj" }],
-  ["path", { d: "M16 19H3", key: "zzsher" }],
-  ["path", { d: "M18 9v6", key: "1twb98" }],
-  ["path", { d: "M21 12h-6", key: "bt1uis" }]
+  ["rect", { width: "18", height: "11", x: "3", y: "11", rx: "2", ry: "2", key: "1w4ew1" }],
+  ["path", { d: "M7 11V7a5 5 0 0 1 10 0v4", key: "fwvmzm" }]
 ];
-const ListPlus = createLucideIcon("list-plus", __iconNode$E);
+const Lock = createLucideIcon("lock", __iconNode$E);
 /**
  * @license lucide-react v0.546.0 - ISC
  *
@@ -13142,10 +13153,11 @@ const ListPlus = createLucideIcon("list-plus", __iconNode$E);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$D = [
-  ["rect", { width: "18", height: "11", x: "3", y: "11", rx: "2", ry: "2", key: "1w4ew1" }],
-  ["path", { d: "M7 11V7a5 5 0 0 1 10 0v4", key: "fwvmzm" }]
+  ["path", { d: "m16 17 5-5-5-5", key: "1bji2h" }],
+  ["path", { d: "M21 12H9", key: "dn1m92" }],
+  ["path", { d: "M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4", key: "1uf3rs" }]
 ];
-const Lock = createLucideIcon("lock", __iconNode$D);
+const LogOut = createLucideIcon("log-out", __iconNode$D);
 /**
  * @license lucide-react v0.546.0 - ISC
  *
@@ -13153,11 +13165,10 @@ const Lock = createLucideIcon("lock", __iconNode$D);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$C = [
-  ["path", { d: "m16 17 5-5-5-5", key: "1bji2h" }],
-  ["path", { d: "M21 12H9", key: "dn1m92" }],
-  ["path", { d: "M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4", key: "1uf3rs" }]
+  ["path", { d: "m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7", key: "132q7q" }],
+  ["rect", { x: "2", y: "4", width: "20", height: "16", rx: "2", key: "izxlao" }]
 ];
-const LogOut = createLucideIcon("log-out", __iconNode$C);
+const Mail = createLucideIcon("mail", __iconNode$C);
 /**
  * @license lucide-react v0.546.0 - ISC
  *
@@ -13165,10 +13176,12 @@ const LogOut = createLucideIcon("log-out", __iconNode$C);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$B = [
-  ["path", { d: "m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7", key: "132q7q" }],
-  ["rect", { x: "2", y: "4", width: "20", height: "16", rx: "2", key: "izxlao" }]
+  ["path", { d: "M15 3h6v6", key: "1q9fwt" }],
+  ["path", { d: "m21 3-7 7", key: "1l2asr" }],
+  ["path", { d: "m3 21 7-7", key: "tjx5ai" }],
+  ["path", { d: "M9 21H3v-6", key: "wtvkvv" }]
 ];
-const Mail = createLucideIcon("mail", __iconNode$B);
+const Maximize2 = createLucideIcon("maximize-2", __iconNode$B);
 /**
  * @license lucide-react v0.546.0 - ISC
  *
@@ -13176,12 +13189,12 @@ const Mail = createLucideIcon("mail", __iconNode$B);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$A = [
-  ["path", { d: "M15 3h6v6", key: "1q9fwt" }],
-  ["path", { d: "m21 3-7 7", key: "1l2asr" }],
-  ["path", { d: "m3 21 7-7", key: "tjx5ai" }],
-  ["path", { d: "M9 21H3v-6", key: "wtvkvv" }]
+  ["path", { d: "M8 3H5a2 2 0 0 0-2 2v3", key: "1dcmit" }],
+  ["path", { d: "M21 8V5a2 2 0 0 0-2-2h-3", key: "1e4gt3" }],
+  ["path", { d: "M3 16v3a2 2 0 0 0 2 2h3", key: "wsl5sc" }],
+  ["path", { d: "M16 21h3a2 2 0 0 0 2-2v-3", key: "18trek" }]
 ];
-const Maximize2 = createLucideIcon("maximize-2", __iconNode$A);
+const Maximize = createLucideIcon("maximize", __iconNode$A);
 /**
  * @license lucide-react v0.546.0 - ISC
  *
@@ -13189,19 +13202,6 @@ const Maximize2 = createLucideIcon("maximize-2", __iconNode$A);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$z = [
-  ["path", { d: "M8 3H5a2 2 0 0 0-2 2v3", key: "1dcmit" }],
-  ["path", { d: "M21 8V5a2 2 0 0 0-2-2h-3", key: "1e4gt3" }],
-  ["path", { d: "M3 16v3a2 2 0 0 0 2 2h3", key: "wsl5sc" }],
-  ["path", { d: "M16 21h3a2 2 0 0 0 2-2v-3", key: "18trek" }]
-];
-const Maximize = createLucideIcon("maximize", __iconNode$z);
-/**
- * @license lucide-react v0.546.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$y = [
   [
     "path",
     {
@@ -13212,7 +13212,23 @@ const __iconNode$y = [
   ["path", { d: "M6 14a12 12 0 0 0 2.4 7.2 2 2 0 0 0 3.2-2.4A8 8 0 0 1 10 14", key: "1853fq" }],
   ["path", { d: "M8 6v8", key: "15ugcq" }]
 ];
-const Megaphone = createLucideIcon("megaphone", __iconNode$y);
+const Megaphone = createLucideIcon("megaphone", __iconNode$z);
+/**
+ * @license lucide-react v0.546.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$y = [
+  [
+    "path",
+    {
+      d: "M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719",
+      key: "1sd12s"
+    }
+  ]
+];
+const MessageCircle = createLucideIcon("message-circle", __iconNode$y);
 /**
  * @license lucide-react v0.546.0 - ISC
  *
@@ -13223,12 +13239,12 @@ const __iconNode$x = [
   [
     "path",
     {
-      d: "M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719",
-      key: "1sd12s"
+      d: "M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z",
+      key: "18887p"
     }
   ]
 ];
-const MessageCircle = createLucideIcon("message-circle", __iconNode$x);
+const MessageSquare = createLucideIcon("message-square", __iconNode$x);
 /**
  * @license lucide-react v0.546.0 - ISC
  *
@@ -13236,15 +13252,12 @@ const MessageCircle = createLucideIcon("message-circle", __iconNode$x);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$w = [
-  [
-    "path",
-    {
-      d: "M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z",
-      key: "18887p"
-    }
-  ]
+  ["path", { d: "m14 10 7-7", key: "oa77jy" }],
+  ["path", { d: "M20 10h-6V4", key: "mjg0md" }],
+  ["path", { d: "m3 21 7-7", key: "tjx5ai" }],
+  ["path", { d: "M4 14h6v6", key: "rmj7iw" }]
 ];
-const MessageSquare = createLucideIcon("message-square", __iconNode$w);
+const Minimize2 = createLucideIcon("minimize-2", __iconNode$w);
 /**
  * @license lucide-react v0.546.0 - ISC
  *
@@ -13252,12 +13265,18 @@ const MessageSquare = createLucideIcon("message-square", __iconNode$w);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$v = [
-  ["path", { d: "m14 10 7-7", key: "oa77jy" }],
-  ["path", { d: "M20 10h-6V4", key: "mjg0md" }],
-  ["path", { d: "m3 21 7-7", key: "tjx5ai" }],
-  ["path", { d: "M4 14h6v6", key: "rmj7iw" }]
+  [
+    "path",
+    {
+      d: "M15.033 9.44a.647.647 0 0 1 0 1.12l-4.065 2.352a.645.645 0 0 1-.968-.56V7.648a.645.645 0 0 1 .967-.56z",
+      key: "vbtd3f"
+    }
+  ],
+  ["path", { d: "M12 17v4", key: "1riwvh" }],
+  ["path", { d: "M8 21h8", key: "1ev6f3" }],
+  ["rect", { x: "2", y: "3", width: "20", height: "14", rx: "2", key: "x3v2xh" }]
 ];
-const Minimize2 = createLucideIcon("minimize-2", __iconNode$v);
+const MonitorPlay = createLucideIcon("monitor-play", __iconNode$v);
 /**
  * @license lucide-react v0.546.0 - ISC
  *
@@ -14469,7 +14488,7 @@ function stringify(data) {
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-const decode = function(token) {
+const decode$1 = function(token) {
   let header = {}, claims = {}, data = {}, signature = "";
   try {
     const parts = token.split(".");
@@ -14488,11 +14507,11 @@ const decode = function(token) {
   };
 };
 const isValidFormat = function(token) {
-  const decoded = decode(token), claims = decoded.claims;
+  const decoded = decode$1(token), claims = decoded.claims;
   return !!claims && typeof claims === "object" && claims.hasOwnProperty("iat");
 };
 const isAdmin = function(token) {
-  const claims = decode(token).claims;
+  const claims = decode$1(token).claims;
   return typeof claims === "object" && claims["admin"] === true;
 };
 /**
@@ -34090,9 +34109,9 @@ const Movies = ({
               )
             ] }),
             /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-[10px] text-neutral-500 leading-normal", children: [
-              "Supports SuperEmbed streams, direct MP4/HLS/CDN links (including Cloudflare Workers ",
+              "Supports direct MP4/HLS/CDN links (including Cloudflare Workers ",
               /* @__PURE__ */ jsxRuntimeExports.jsx("code", { children: ".workers.dev/v/..." }),
-              "), embedded iFrames, or magnet torrent links."
+              " for In-App, ExoPlayer, VLC & MX Player), SuperEmbed streams, embedded iFrames, or magnet torrent links."
             ] })
           ] }),
           /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-3 col-span-2 bg-neutral-950 p-4 border border-neutral-850 rounded-2xl", children: [
@@ -46281,6 +46300,700 @@ const OfflineIndicator = () => {
     "Offline Mode — Showing cached content"
   ] });
 };
+/*! Capacitor: https://capacitorjs.com/ - MIT License */
+var ExceptionCode;
+(function(ExceptionCode2) {
+  ExceptionCode2["Unimplemented"] = "UNIMPLEMENTED";
+  ExceptionCode2["Unavailable"] = "UNAVAILABLE";
+})(ExceptionCode || (ExceptionCode = {}));
+class CapacitorException extends Error {
+  constructor(message, code, data) {
+    super(message);
+    this.message = message;
+    this.code = code;
+    this.data = data;
+  }
+}
+const getPlatformId = (win) => {
+  var _a, _b;
+  if (win === null || win === void 0 ? void 0 : win.androidBridge) {
+    return "android";
+  } else if ((_b = (_a = win === null || win === void 0 ? void 0 : win.webkit) === null || _a === void 0 ? void 0 : _a.messageHandlers) === null || _b === void 0 ? void 0 : _b.bridge) {
+    return "ios";
+  } else {
+    return "web";
+  }
+};
+const createCapacitor = (win) => {
+  const capCustomPlatform = win.CapacitorCustomPlatform || null;
+  const cap = win.Capacitor || {};
+  const Plugins = cap.Plugins = cap.Plugins || {};
+  const getPlatform = () => {
+    return capCustomPlatform !== null ? capCustomPlatform.name : getPlatformId(win);
+  };
+  const isNativePlatform = () => getPlatform() !== "web";
+  const isPluginAvailable = (pluginName) => {
+    const plugin = registeredPlugins.get(pluginName);
+    if (plugin === null || plugin === void 0 ? void 0 : plugin.platforms.has(getPlatform())) {
+      return true;
+    }
+    if (getPluginHeader(pluginName)) {
+      return true;
+    }
+    return false;
+  };
+  const getPluginHeader = (pluginName) => {
+    var _a;
+    return (_a = cap.PluginHeaders) === null || _a === void 0 ? void 0 : _a.find((h) => h.name === pluginName);
+  };
+  const handleError = (err) => win.console.error(err);
+  const registeredPlugins = /* @__PURE__ */ new Map();
+  const registerPlugin2 = (pluginName, jsImplementations = {}) => {
+    const registeredPlugin = registeredPlugins.get(pluginName);
+    if (registeredPlugin) {
+      console.warn(`Capacitor plugin "${pluginName}" already registered. Cannot register plugins twice.`);
+      return registeredPlugin.proxy;
+    }
+    const platform = getPlatform();
+    const pluginHeader = getPluginHeader(pluginName);
+    let jsImplementation;
+    const loadPluginImplementation = async () => {
+      if (!jsImplementation && platform in jsImplementations) {
+        jsImplementation = typeof jsImplementations[platform] === "function" ? jsImplementation = await jsImplementations[platform]() : jsImplementation = jsImplementations[platform];
+      } else if (capCustomPlatform !== null && !jsImplementation && "web" in jsImplementations) {
+        jsImplementation = typeof jsImplementations["web"] === "function" ? jsImplementation = await jsImplementations["web"]() : jsImplementation = jsImplementations["web"];
+      }
+      return jsImplementation;
+    };
+    const createPluginMethod = (impl, prop) => {
+      var _a, _b;
+      if (pluginHeader) {
+        const methodHeader = pluginHeader === null || pluginHeader === void 0 ? void 0 : pluginHeader.methods.find((m) => prop === m.name);
+        if (methodHeader) {
+          if (methodHeader.rtype === "promise") {
+            return (options) => cap.nativePromise(pluginName, prop.toString(), options);
+          } else {
+            return (options, callback) => cap.nativeCallback(pluginName, prop.toString(), options, callback);
+          }
+        } else if (impl) {
+          return (_a = impl[prop]) === null || _a === void 0 ? void 0 : _a.bind(impl);
+        }
+      } else if (impl) {
+        return (_b = impl[prop]) === null || _b === void 0 ? void 0 : _b.bind(impl);
+      } else {
+        throw new CapacitorException(`"${pluginName}" plugin is not implemented on ${platform}`, ExceptionCode.Unimplemented);
+      }
+    };
+    const createPluginMethodWrapper = (prop) => {
+      let remove2;
+      const wrapper = (...args) => {
+        const p = loadPluginImplementation().then((impl) => {
+          const fn = createPluginMethod(impl, prop);
+          if (fn) {
+            const p2 = fn(...args);
+            remove2 = p2 === null || p2 === void 0 ? void 0 : p2.remove;
+            return p2;
+          } else {
+            throw new CapacitorException(`"${pluginName}.${prop}()" is not implemented on ${platform}`, ExceptionCode.Unimplemented);
+          }
+        });
+        if (prop === "addListener") {
+          p.remove = async () => remove2();
+        }
+        return p;
+      };
+      wrapper.toString = () => `${prop.toString()}() { [capacitor code] }`;
+      Object.defineProperty(wrapper, "name", {
+        value: prop,
+        writable: false,
+        configurable: false
+      });
+      return wrapper;
+    };
+    const addListener = createPluginMethodWrapper("addListener");
+    const removeListener = createPluginMethodWrapper("removeListener");
+    const addListenerNative = (eventName, callback) => {
+      const call = addListener({ eventName }, callback);
+      const remove2 = async () => {
+        const callbackId = await call;
+        removeListener({
+          eventName,
+          callbackId
+        }, callback);
+      };
+      const p = new Promise((resolve) => call.then(() => resolve({ remove: remove2 })));
+      p.remove = async () => {
+        console.warn(`Using addListener() without 'await' is deprecated.`);
+        await remove2();
+      };
+      return p;
+    };
+    const proxy = new Proxy({}, {
+      get(_, prop) {
+        switch (prop) {
+          // https://github.com/facebook/react/issues/20030
+          case "$$typeof":
+            return void 0;
+          case "toJSON":
+            return () => ({});
+          case "addListener":
+            return pluginHeader ? addListenerNative : addListener;
+          case "removeListener":
+            return removeListener;
+          default:
+            return createPluginMethodWrapper(prop);
+        }
+      }
+    });
+    Plugins[pluginName] = proxy;
+    registeredPlugins.set(pluginName, {
+      name: pluginName,
+      proxy,
+      platforms: /* @__PURE__ */ new Set([...Object.keys(jsImplementations), ...pluginHeader ? [platform] : []])
+    });
+    return proxy;
+  };
+  if (!cap.convertFileSrc) {
+    cap.convertFileSrc = (filePath) => filePath;
+  }
+  cap.getPlatform = getPlatform;
+  cap.handleError = handleError;
+  cap.isNativePlatform = isNativePlatform;
+  cap.isPluginAvailable = isPluginAvailable;
+  cap.registerPlugin = registerPlugin2;
+  cap.Exception = CapacitorException;
+  cap.DEBUG = !!cap.DEBUG;
+  cap.isLoggingEnabled = !!cap.isLoggingEnabled;
+  return cap;
+};
+const initCapacitorGlobal = (win) => win.Capacitor = createCapacitor(win);
+const Capacitor = /* @__PURE__ */ initCapacitorGlobal(typeof globalThis !== "undefined" ? globalThis : typeof self !== "undefined" ? self : typeof window !== "undefined" ? window : typeof global !== "undefined" ? global : {});
+const registerPlugin = Capacitor.registerPlugin;
+class WebPlugin {
+  constructor() {
+    this.listeners = {};
+    this.retainedEventArguments = {};
+    this.windowListeners = {};
+  }
+  addListener(eventName, listenerFunc) {
+    let firstListener = false;
+    const listeners = this.listeners[eventName];
+    if (!listeners) {
+      this.listeners[eventName] = [];
+      firstListener = true;
+    }
+    this.listeners[eventName].push(listenerFunc);
+    const windowListener = this.windowListeners[eventName];
+    if (windowListener && !windowListener.registered) {
+      this.addWindowListener(windowListener);
+    }
+    if (firstListener) {
+      this.sendRetainedArgumentsForEvent(eventName);
+    }
+    const remove2 = async () => this.removeListener(eventName, listenerFunc);
+    const p = Promise.resolve({ remove: remove2 });
+    return p;
+  }
+  async removeAllListeners() {
+    this.listeners = {};
+    for (const listener in this.windowListeners) {
+      this.removeWindowListener(this.windowListeners[listener]);
+    }
+    this.windowListeners = {};
+  }
+  notifyListeners(eventName, data, retainUntilConsumed) {
+    const listeners = this.listeners[eventName];
+    if (!listeners) {
+      if (retainUntilConsumed) {
+        let args = this.retainedEventArguments[eventName];
+        if (!args) {
+          args = [];
+        }
+        args.push(data);
+        this.retainedEventArguments[eventName] = args;
+      }
+      return;
+    }
+    listeners.forEach((listener) => listener(data));
+  }
+  hasListeners(eventName) {
+    var _a;
+    return !!((_a = this.listeners[eventName]) === null || _a === void 0 ? void 0 : _a.length);
+  }
+  registerWindowListener(windowEventName, pluginEventName) {
+    this.windowListeners[pluginEventName] = {
+      registered: false,
+      windowEventName,
+      pluginEventName,
+      handler: (event) => {
+        this.notifyListeners(pluginEventName, event);
+      }
+    };
+  }
+  unimplemented(msg = "not implemented") {
+    return new Capacitor.Exception(msg, ExceptionCode.Unimplemented);
+  }
+  unavailable(msg = "not available") {
+    return new Capacitor.Exception(msg, ExceptionCode.Unavailable);
+  }
+  async removeListener(eventName, listenerFunc) {
+    const listeners = this.listeners[eventName];
+    if (!listeners) {
+      return;
+    }
+    const index = listeners.indexOf(listenerFunc);
+    this.listeners[eventName].splice(index, 1);
+    if (!this.listeners[eventName].length) {
+      this.removeWindowListener(this.windowListeners[eventName]);
+    }
+  }
+  addWindowListener(handle) {
+    window.addEventListener(handle.windowEventName, handle.handler);
+    handle.registered = true;
+  }
+  removeWindowListener(handle) {
+    if (!handle) {
+      return;
+    }
+    window.removeEventListener(handle.windowEventName, handle.handler);
+    handle.registered = false;
+  }
+  sendRetainedArgumentsForEvent(eventName) {
+    const args = this.retainedEventArguments[eventName];
+    if (!args) {
+      return;
+    }
+    delete this.retainedEventArguments[eventName];
+    args.forEach((arg) => {
+      this.notifyListeners(eventName, arg);
+    });
+  }
+}
+const encode = (str) => encodeURIComponent(str).replace(/%(2[346B]|5E|60|7C)/g, decodeURIComponent).replace(/[()]/g, escape);
+const decode = (str) => str.replace(/(%[\dA-F]{2})+/gi, decodeURIComponent);
+class CapacitorCookiesPluginWeb extends WebPlugin {
+  async getCookies() {
+    const cookies = document.cookie;
+    const cookieMap = {};
+    cookies.split(";").forEach((cookie) => {
+      if (cookie.length <= 0)
+        return;
+      let [key, value] = cookie.replace(/=/, "CAP_COOKIE").split("CAP_COOKIE");
+      key = decode(key).trim();
+      value = decode(value).trim();
+      cookieMap[key] = value;
+    });
+    return cookieMap;
+  }
+  async setCookie(options) {
+    try {
+      const encodedKey = encode(options.key);
+      const encodedValue = encode(options.value);
+      const expires = options.expires ? `; expires=${options.expires.replace("expires=", "")}` : "";
+      const path = (options.path || "/").replace("path=", "");
+      const domain = options.url != null && options.url.length > 0 ? `domain=${options.url}` : "";
+      document.cookie = `${encodedKey}=${encodedValue || ""}${expires}; path=${path}; ${domain};`;
+    } catch (error2) {
+      return Promise.reject(error2);
+    }
+  }
+  async deleteCookie(options) {
+    try {
+      document.cookie = `${options.key}=; Max-Age=0`;
+    } catch (error2) {
+      return Promise.reject(error2);
+    }
+  }
+  async clearCookies() {
+    try {
+      const cookies = document.cookie.split(";") || [];
+      for (const cookie of cookies) {
+        document.cookie = cookie.replace(/^ +/, "").replace(/=.*/, `=;expires=${(/* @__PURE__ */ new Date()).toUTCString()};path=/`);
+      }
+    } catch (error2) {
+      return Promise.reject(error2);
+    }
+  }
+  async clearAllCookies() {
+    try {
+      await this.clearCookies();
+    } catch (error2) {
+      return Promise.reject(error2);
+    }
+  }
+}
+registerPlugin("CapacitorCookies", {
+  web: () => new CapacitorCookiesPluginWeb()
+});
+const readBlobAsBase64 = async (blob) => new Promise((resolve, reject) => {
+  const reader = new FileReader();
+  reader.onload = () => {
+    const base64String = reader.result;
+    resolve(base64String.indexOf(",") >= 0 ? base64String.split(",")[1] : base64String);
+  };
+  reader.onerror = (error2) => reject(error2);
+  reader.readAsDataURL(blob);
+});
+const normalizeHttpHeaders = (headers = {}) => {
+  const originalKeys = Object.keys(headers);
+  const loweredKeys = Object.keys(headers).map((k) => k.toLocaleLowerCase());
+  const normalized = loweredKeys.reduce((acc, key, index) => {
+    acc[key] = headers[originalKeys[index]];
+    return acc;
+  }, {});
+  return normalized;
+};
+const buildUrlParams = (params, shouldEncode = true) => {
+  if (!params)
+    return null;
+  const output = Object.entries(params).reduce((accumulator, entry) => {
+    const [key, value] = entry;
+    let encodedValue;
+    let item;
+    if (Array.isArray(value)) {
+      item = "";
+      value.forEach((str) => {
+        encodedValue = shouldEncode ? encodeURIComponent(str) : str;
+        item += `${key}=${encodedValue}&`;
+      });
+      item.slice(0, -1);
+    } else {
+      encodedValue = shouldEncode ? encodeURIComponent(value) : value;
+      item = `${key}=${encodedValue}`;
+    }
+    return `${accumulator}&${item}`;
+  }, "");
+  return output.substr(1);
+};
+const buildRequestInit = (options, extra = {}) => {
+  const output = Object.assign({ method: options.method || "GET", headers: options.headers }, extra);
+  const headers = normalizeHttpHeaders(options.headers);
+  const type = headers["content-type"] || "";
+  if (typeof options.data === "string") {
+    output.body = options.data;
+  } else if (type.includes("application/x-www-form-urlencoded")) {
+    const params = new URLSearchParams();
+    for (const [key, value] of Object.entries(options.data || {})) {
+      params.set(key, value);
+    }
+    output.body = params.toString();
+  } else if (type.includes("multipart/form-data") || options.data instanceof FormData) {
+    const form = new FormData();
+    if (options.data instanceof FormData) {
+      options.data.forEach((value, key) => {
+        form.append(key, value);
+      });
+    } else {
+      for (const key of Object.keys(options.data)) {
+        form.append(key, options.data[key]);
+      }
+    }
+    output.body = form;
+    const headers2 = new Headers(output.headers);
+    headers2.delete("content-type");
+    output.headers = headers2;
+  } else if (type.includes("application/json") || typeof options.data === "object") {
+    output.body = JSON.stringify(options.data);
+  }
+  return output;
+};
+class CapacitorHttpPluginWeb extends WebPlugin {
+  /**
+   * Perform an Http request given a set of options
+   * @param options Options to build the HTTP request
+   */
+  async request(options) {
+    const requestInit = buildRequestInit(options, options.webFetchExtra);
+    const urlParams = buildUrlParams(options.params, options.shouldEncodeUrlParams);
+    const url = urlParams ? `${options.url}?${urlParams}` : options.url;
+    const response = await fetch(url, requestInit);
+    const contentType = response.headers.get("content-type") || "";
+    let { responseType = "text" } = response.ok ? options : {};
+    if (contentType.includes("application/json")) {
+      responseType = "json";
+    }
+    let data;
+    let blob;
+    switch (responseType) {
+      case "arraybuffer":
+      case "blob":
+        blob = await response.blob();
+        data = await readBlobAsBase64(blob);
+        break;
+      case "json":
+        data = await response.json();
+        break;
+      case "document":
+      case "text":
+      default:
+        data = await response.text();
+    }
+    const headers = {};
+    response.headers.forEach((value, key) => {
+      headers[key] = value;
+    });
+    return {
+      data,
+      headers,
+      status: response.status,
+      url: response.url
+    };
+  }
+  /**
+   * Perform an Http GET request given a set of options
+   * @param options Options to build the HTTP request
+   */
+  async get(options) {
+    return this.request(Object.assign(Object.assign({}, options), { method: "GET" }));
+  }
+  /**
+   * Perform an Http POST request given a set of options
+   * @param options Options to build the HTTP request
+   */
+  async post(options) {
+    return this.request(Object.assign(Object.assign({}, options), { method: "POST" }));
+  }
+  /**
+   * Perform an Http PUT request given a set of options
+   * @param options Options to build the HTTP request
+   */
+  async put(options) {
+    return this.request(Object.assign(Object.assign({}, options), { method: "PUT" }));
+  }
+  /**
+   * Perform an Http PATCH request given a set of options
+   * @param options Options to build the HTTP request
+   */
+  async patch(options) {
+    return this.request(Object.assign(Object.assign({}, options), { method: "PATCH" }));
+  }
+  /**
+   * Perform an Http DELETE request given a set of options
+   * @param options Options to build the HTTP request
+   */
+  async delete(options) {
+    return this.request(Object.assign(Object.assign({}, options), { method: "DELETE" }));
+  }
+}
+registerPlugin("CapacitorHttp", {
+  web: () => new CapacitorHttpPluginWeb()
+});
+var SystemBarsStyle;
+(function(SystemBarsStyle2) {
+  SystemBarsStyle2["Dark"] = "DARK";
+  SystemBarsStyle2["Light"] = "LIGHT";
+  SystemBarsStyle2["Default"] = "DEFAULT";
+})(SystemBarsStyle || (SystemBarsStyle = {}));
+var SystemBarType;
+(function(SystemBarType2) {
+  SystemBarType2["StatusBar"] = "StatusBar";
+  SystemBarType2["NavigationBar"] = "NavigationBar";
+})(SystemBarType || (SystemBarType = {}));
+class SystemBarsPluginWeb extends WebPlugin {
+  async setStyle() {
+    this.unavailable("not available for web");
+  }
+  async setAnimation() {
+    this.unavailable("not available for web");
+  }
+  async show() {
+    this.unavailable("not available for web");
+  }
+  async hide() {
+    this.unavailable("not available for web");
+  }
+}
+registerPlugin("SystemBars", {
+  web: () => new SystemBarsPluginWeb()
+});
+const ExternalPlayerNative = registerPlugin("ExternalPlayer");
+const PREFERRED_PLAYER_KEY = "movietube_preferred_player";
+const PLAYER_LABELS = {
+  builtin: "In-App Player",
+  exoplayer: "ExoPlayer",
+  vlc: "VLC",
+  mxplayer: "MX Player"
+};
+const PLAY_STORE_URLS = {
+  vlc: "https://play.google.com/store/apps/details?id=org.videolan.vlc",
+  mxplayer: "https://play.google.com/store/apps/details?id=com.mxtech.videoplayer.ad"
+};
+const getPreferredPlayer = () => {
+  try {
+    const saved = localStorage.getItem(PREFERRED_PLAYER_KEY);
+    if (saved === "builtin" || saved === "exoplayer" || saved === "vlc" || saved === "mxplayer") {
+      return saved;
+    }
+  } catch {
+  }
+  return "builtin";
+};
+const setPreferredPlayer = (player) => {
+  try {
+    localStorage.setItem(PREFERRED_PLAYER_KEY, player);
+  } catch {
+  }
+};
+const detectMimeType = (url) => {
+  const lower = (url || "").toLowerCase();
+  const clean = lower.split("?")[0].split("#")[0];
+  if (clean.endsWith(".m3u8")) return "application/x-mpegURL";
+  if (clean.endsWith(".mpd")) return "application/dash+xml";
+  if (clean.endsWith(".webm")) return "video/webm";
+  if (clean.endsWith(".mkv")) return "video/x-matroska";
+  if (clean.endsWith(".3gp")) return "video/3gpp";
+  if (clean.endsWith(".avi")) return "video/x-msvideo";
+  if (clean.endsWith(".mov")) return "video/quicktime";
+  if (clean.endsWith(".ogg") || clean.endsWith(".ogv")) return "video/ogg";
+  if (clean.endsWith(".mp4") || lower.includes(".workers.dev/v/") || lower.includes("nhcdn.") || lower.includes("videoplayback")) {
+    return "video/mp4";
+  }
+  return "video/*";
+};
+const isAndroidBrowser = () => {
+  if (typeof navigator === "undefined") return false;
+  return /Android/i.test(navigator.userAgent || "");
+};
+const isNativeAndroid = () => {
+  try {
+    return Capacitor.isNativePlatform() && Capacitor.getPlatform() === "android";
+  } catch {
+    return false;
+  }
+};
+const buildAndroidIntentUrl = (url, title, player) => {
+  const trimmed = url.trim();
+  let scheme = "https";
+  let withoutScheme = trimmed;
+  const schemeMatch = trimmed.match(/^(https?):\/\//i);
+  if (schemeMatch) {
+    scheme = schemeMatch[1].toLowerCase();
+    withoutScheme = trimmed.slice(schemeMatch[0].length);
+  }
+  const pkg = player === "vlc" ? "org.videolan.vlc" : "com.mxtech.videoplayer.ad";
+  const mimeType = detectMimeType(trimmed);
+  const encodedTitle = encodeURIComponent(title || "MovieTube");
+  const encodedFallback = encodeURIComponent(PLAY_STORE_URLS[player]);
+  return `intent://${withoutScheme}#Intent;scheme=${scheme};action=android.intent.action.VIEW;type=${mimeType};package=${pkg};S.title=${encodedTitle};S.browser_fallback_url=${encodedFallback};end`;
+};
+const launchStreamPlayer = async (player, url, title) => {
+  var _a;
+  const cleanUrl = (url || "").trim();
+  if (!cleanUrl || !/^https?:\/\//i.test(cleanUrl)) {
+    return {
+      ok: false,
+      message: "This player requires a direct http/https video link (MP4, M3U8, MKV, or CDN stream).",
+      severity: "error"
+    };
+  }
+  const safeTitle = (title || "MovieTube Stream").trim();
+  const mimeType = detectMimeType(cleanUrl);
+  if (isNativeAndroid()) {
+    try {
+      const result = await ExternalPlayerNative.openPlayer({
+        url: cleanUrl,
+        title: safeTitle,
+        player,
+        mimeType
+      });
+      if (result.status === "opened") {
+        return {
+          ok: true,
+          message: player === "exoplayer" ? `Opened in native ExoPlayer` : `Launched in ${PLAYER_LABELS[player]}`,
+          severity: "success"
+        };
+      }
+      if (result.status === "opened_chooser") {
+        return {
+          ok: true,
+          message: `${PLAYER_LABELS[player]} not found — opened Android video player chooser.`,
+          severity: "info"
+        };
+      }
+      if (result.status === "not_installed") {
+        return {
+          ok: false,
+          fallbackToInApp: player === "exoplayer",
+          message: result.message || `${PLAYER_LABELS[player]} is not installed. Please install it from the Play Store or use ExoPlayer.`,
+          severity: "error"
+        };
+      }
+      return {
+        ok: false,
+        fallbackToInApp: player === "exoplayer",
+        message: result.message || `Could not open ${PLAYER_LABELS[player]}.`,
+        severity: "error"
+      };
+    } catch (err) {
+      console.error("Native ExternalPlayer error:", err);
+      return {
+        ok: false,
+        fallbackToInApp: true,
+        message: player === "exoplayer" ? "Native ExoPlayer is unavailable — playing in built-in player." : `Could not launch ${PLAYER_LABELS[player]}. Make sure the APK is rebuilt with the latest update.`,
+        severity: "error"
+      };
+    }
+  }
+  if (isAndroidBrowser()) {
+    if (player === "exoplayer") {
+      return {
+        ok: true,
+        fallbackToInApp: true,
+        message: "Playing in In-App player (full native ExoPlayer runs inside the MovieTube Android APK).",
+        severity: "info"
+      };
+    }
+    try {
+      const intentUrl = buildAndroidIntentUrl(cleanUrl, safeTitle, player);
+      const anchor = document.createElement("a");
+      anchor.href = intentUrl;
+      anchor.style.display = "none";
+      document.body.appendChild(anchor);
+      anchor.click();
+      setTimeout(() => {
+        if (anchor.parentNode) {
+          anchor.parentNode.removeChild(anchor);
+        }
+      }, 500);
+      return {
+        ok: true,
+        message: `Opening stream in ${PLAYER_LABELS[player]}...`,
+        severity: "success"
+      };
+    } catch (err) {
+      console.error("Failed to trigger Android intent URL:", err);
+      return {
+        ok: false,
+        message: `Could not launch ${PLAYER_LABELS[player]}. Try copying the stream link and opening it manually.`,
+        severity: "error"
+      };
+    }
+  }
+  if (player === "exoplayer") {
+    return {
+      ok: true,
+      fallbackToInApp: true,
+      message: "Playing with built-in HTML5 player (native ExoPlayer runs inside the MovieTube Android APK).",
+      severity: "info"
+    };
+  }
+  try {
+    if ((_a = navigator.clipboard) == null ? void 0 : _a.writeText) {
+      await navigator.clipboard.writeText(cleanUrl);
+      return {
+        ok: false,
+        message: `${PLAYER_LABELS[player]} direct launch is supported on Android / APK. Stream link copied to clipboard!`,
+        severity: "info"
+      };
+    }
+  } catch {
+  }
+  return {
+    ok: false,
+    message: `${PLAYER_LABELS[player]} direct launch is supported on Android / APK. Use the Copy Link button to open it manually.`,
+    severity: "info"
+  };
+};
 const getSuperEmbedUrl = (tmdbOrImdbId, seasonNumber, episodeNumber, isVip = true) => {
   if (!tmdbOrImdbId) return "";
   const cleanId = String(tmdbOrImdbId).trim();
@@ -47063,6 +47776,7 @@ const ClientApp = ({ onSwitchToAdmin, isAdmin: propIsAdmin, adminUserIds = [] })
   const [showSubtitleMenu, setShowSubtitleMenu] = reactExports.useState(false);
   const [playingMedia, setPlayingMedia] = reactExports.useState(null);
   const [activeServer, setActiveServer] = reactExports.useState("superembed-vip");
+  const [preferredPlayer, setPreferredPlayerState] = reactExports.useState(() => getPreferredPlayer());
   const [showResumePrompt, setShowResumePrompt] = reactExports.useState(false);
   const [savedProgressTime, setSavedProgressTime] = reactExports.useState(0);
   const pendingSeekTimeRef = reactExports.useRef(null);
@@ -48344,7 +49058,62 @@ const ClientApp = ({ onSwitchToAdmin, isAdmin: propIsAdmin, adminUserIds = [] })
     };
     checkSavedProgress();
   }, [playingMedia, currentUser]);
-  const triggerPlayMediaLink = (title, url, preConfiguredSubs, mediaMeta) => {
+  const updatePreferredPlayer = (player) => {
+    setPreferredPlayerState(player);
+    setPreferredPlayer(player);
+    showToast(`Default player set to ${PLAYER_LABELS[player]}`, "success");
+  };
+  const getDirectPlayableUrl = (candidateUrl) => {
+    const trimmed = (candidateUrl || "").trim();
+    if (trimmed && !isEmbedUrl(trimmed)) return trimmed;
+    const current = (activeStreamUrl || "").trim();
+    if (current && !isEmbedUrl(current)) return current;
+    const orig = ((playingMedia == null ? void 0 : playingMedia.originalUrl) || "").trim();
+    if (orig && !isEmbedUrl(orig)) return orig;
+    return "";
+  };
+  const handleLaunchExternalPlayer = async (player, explicitUrl, explicitTitle) => {
+    const targetUrl = getDirectPlayableUrl(explicitUrl);
+    if (!targetUrl) {
+      showToast(
+        `${PLAYER_LABELS[player]} needs a direct video link (MP4, M3U8, MKV, or CDN/Workers stream). Embed pages only work in the In-App player.`,
+        "error"
+      );
+      return;
+    }
+    const result = await launchStreamPlayer(player, targetUrl, explicitTitle || activeStreamTitle || "MovieTube");
+    if (result.fallbackToInApp && !activeStreamUrl) {
+      triggerPlayMediaLink(explicitTitle || "MovieTube", targetUrl, void 0, void 0, true);
+    }
+    showToast(result.message, result.severity === "error" ? "error" : "success");
+  };
+  const handleCopyStreamLink = async (explicitUrl) => {
+    const targetUrl = (getDirectPlayableUrl() || activeStreamUrl || "").trim();
+    if (!targetUrl) {
+      showToast("No stream link available to copy.", "error");
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(targetUrl);
+      showToast("Stream link copied to clipboard!", "success");
+    } catch {
+      showToast("Could not copy link automatically.", "error");
+    }
+  };
+  const triggerPlayMediaLink = (title, url, preConfiguredSubs, mediaMeta, forceInApp = false) => {
+    if (!forceInApp && preferredPlayer !== "builtin" && url && !isEmbedUrl(url)) {
+      const activeId2 = (selectedMovie == null ? void 0 : selectedMovie.id) || (selectedSerial == null ? void 0 : selectedSerial.id);
+      if (activeId2) {
+        incrementItemView(activeId2);
+      }
+      launchStreamPlayer(preferredPlayer, url, title).then((result) => {
+        showToast(result.message, result.severity === "error" ? "error" : "success");
+        if (result.fallbackToInApp) {
+          triggerPlayMediaLink(title, url, preConfiguredSubs, mediaMeta, true);
+        }
+      });
+      return;
+    }
     setActiveStreamTitle(title);
     setActiveStreamUrl(url);
     if (url.includes("directstream.php")) {
@@ -50245,7 +51014,7 @@ const ClientApp = ({ onSwitchToAdmin, isAdmin: propIsAdmin, adminUserIds = [] })
           /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "space-y-3", children: (((_b = selectedSerial.seasons.find((s) => s.seasonNumber === selectedSeasonNum)) == null ? void 0 : _b.episodes) || []).length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-center text-xs text-neutral-500 py-6", children: "This season contains no episodes yet." }) : (((_c = selectedSerial.seasons.find((s) => s.seasonNumber === selectedSeasonNum)) == null ? void 0 : _c.episodes) || []).map((ep) => /* @__PURE__ */ jsxRuntimeExports.jsxs(
             "div",
             {
-              className: "p-3.5 rounded-2xl bg-black border border-neutral-850 flex items-center justify-between gap-3.5 group",
+              className: "p-3.5 rounded-2xl bg-black border border-neutral-850 flex flex-wrap items-center justify-between gap-x-3.5 gap-y-1 group",
               children: [
                 /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0 flex-1", children: [
                   /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "text-[10px] text-violet-500 font-black block uppercase tracking-wider", children: [
@@ -50317,6 +51086,36 @@ const ClientApp = ({ onSwitchToAdmin, isAdmin: propIsAdmin, adminUserIds = [] })
                       className: "w-8.5 h-8.5 bg-neutral-900 border border-neutral-800 text-neutral-400 rounded-full flex items-center justify-center hover:text-white cursor-pointer",
                       title: "Stream Episode",
                       children: /* @__PURE__ */ jsxRuntimeExports.jsx(Play, { className: "w-3.5 h-3.5 ml-0.5" })
+                    }
+                  )
+                ] }),
+                ep.streamUrl && !isEmbedUrl(ep.streamUrl) && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center gap-1.5 pt-2 border-t border-neutral-900 mt-2 w-full", children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-[9px] font-bold uppercase tracking-wider text-neutral-500 mr-1", children: "Open in:" }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(
+                    "button",
+                    {
+                      type: "button",
+                      onClick: () => handleLaunchExternalPlayer("exoplayer", ep.streamUrl, `${selectedSerial.title} S${selectedSeasonNum}E${ep.episodeNumber}`),
+                      className: "px-2 py-1 rounded-lg bg-amber-600/20 hover:bg-amber-600/35 text-amber-300 border border-amber-500/30 text-[10px] font-bold cursor-pointer transition",
+                      children: "ExoPlayer"
+                    }
+                  ),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(
+                    "button",
+                    {
+                      type: "button",
+                      onClick: () => handleLaunchExternalPlayer("vlc", ep.streamUrl, `${selectedSerial.title} S${selectedSeasonNum}E${ep.episodeNumber}`),
+                      className: "px-2 py-1 rounded-lg bg-orange-600/20 hover:bg-orange-600/35 text-orange-300 border border-orange-500/30 text-[10px] font-bold cursor-pointer transition",
+                      children: "VLC"
+                    }
+                  ),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(
+                    "button",
+                    {
+                      type: "button",
+                      onClick: () => handleLaunchExternalPlayer("mxplayer", ep.streamUrl, `${selectedSerial.title} S${selectedSeasonNum}E${ep.episodeNumber}`),
+                      className: "px-2 py-1 rounded-lg bg-blue-600/20 hover:bg-blue-600/35 text-blue-300 border border-blue-500/30 text-[10px] font-bold cursor-pointer transition",
+                      children: "MX Player"
                     }
                   )
                 ] })
@@ -50529,96 +51328,220 @@ const ClientApp = ({ onSwitchToAdmin, isAdmin: propIsAdmin, adminUserIds = [] })
               }
             ) })
           ] }),
-          (((_d = selectedMovie == null ? void 0 : selectedMovie.links) == null ? void 0 : _d.quality1080) || (selectedMovie == null ? void 0 : selectedMovie.streamUrl)) && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "p-3 rounded-2xl bg-black border border-neutral-850 flex items-center justify-between", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "inline-block px-1.5 py-0.5 rounded bg-red-600 text-[10px] text-white font-extrabold uppercase", children: "1080p" }),
-              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-xs text-white font-bold ml-2", children: "Full High Definition" })
-            ] }),
-            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex gap-2", children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx(
-                "button",
-                {
-                  onClick: () => {
-                    var _a2;
-                    return handleAddDownload(selectedMovie || selectedSerial, "1080p", ((_a2 = selectedMovie == null ? void 0 : selectedMovie.links) == null ? void 0 : _a2.quality1080) || (selectedMovie == null ? void 0 : selectedMovie.streamUrl));
-                  },
-                  className: "w-8.5 h-8.5 bg-neutral-800 hover:bg-red-600 hover:text-white text-neutral-400 rounded-full flex items-center justify-center hover:scale-105 active:scale-95 cursor-pointer transition",
-                  title: "Download 1080p Offline",
-                  children: /* @__PURE__ */ jsxRuntimeExports.jsx(Download, { className: "w-3.5 h-3.5" })
-                }
-              ),
-              /* @__PURE__ */ jsxRuntimeExports.jsx(
-                "button",
-                {
-                  onClick: () => {
-                    var _a2;
-                    return triggerPlayMediaLink(selectedMovie.title + " [1080p]", ((_a2 = selectedMovie.links) == null ? void 0 : _a2.quality1080) || selectedMovie.streamUrl, selectedMovie.subtitles, { id: selectedMovie.id || "unknown", type: "movie", title: selectedMovie.title, tmdbId: selectedMovie.tmdbId, originalUrl: selectedMovie.streamUrl });
-                  },
-                  className: "w-8.5 h-8.5 bg-red-600 text-white rounded-full flex items-center justify-center hover:scale-105 active:scale-95 cursor-pointer",
-                  title: "Stream 1080p",
-                  children: /* @__PURE__ */ jsxRuntimeExports.jsx(Play, { className: "w-3.5 h-3.5 ml-0.5" })
-                }
-              )
-            ] })
-          ] }),
-          ((_e = selectedMovie == null ? void 0 : selectedMovie.links) == null ? void 0 : _e.quality720) && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "p-3 rounded-2xl bg-black border border-neutral-850 flex items-center justify-between", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "inline-block px-1.5 py-0.5 rounded bg-orange-600 text-[10px] text-white font-extrabold uppercase", children: "720p" }),
-              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-xs text-white font-bold ml-2", children: "High Definition Standard" })
-            ] }),
-            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex gap-2", children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx(
-                "button",
-                {
-                  onClick: () => {
-                    var _a2;
-                    return handleAddDownload(selectedMovie || selectedSerial, "720p", (_a2 = selectedMovie == null ? void 0 : selectedMovie.links) == null ? void 0 : _a2.quality720);
-                  },
-                  className: "w-8.5 h-8.5 bg-neutral-800 hover:bg-orange-600 hover:text-white text-neutral-400 rounded-full flex items-center justify-center hover:scale-105 active:scale-95 cursor-pointer transition",
-                  title: "Download 720p Offline",
-                  children: /* @__PURE__ */ jsxRuntimeExports.jsx(Download, { className: "w-3.5 h-3.5" })
-                }
-              ),
-              /* @__PURE__ */ jsxRuntimeExports.jsx(
-                "button",
-                {
-                  onClick: () => triggerPlayMediaLink(selectedMovie.title + " [720p]", selectedMovie.links.quality720, selectedMovie.subtitles, { id: selectedMovie.id || "unknown", type: "movie", title: selectedMovie.title, tmdbId: selectedMovie.tmdbId, originalUrl: selectedMovie.streamUrl }),
-                  className: "w-8.5 h-8.5 bg-cyan-600 text-white rounded-full flex items-center justify-center hover:scale-105 active:scale-95 cursor-pointer",
-                  title: "Stream 720p",
-                  children: /* @__PURE__ */ jsxRuntimeExports.jsx(Play, { className: "w-3.5 h-3.5 ml-0.5" })
-                }
-              )
-            ] })
-          ] }),
-          ((_f = selectedMovie == null ? void 0 : selectedMovie.links) == null ? void 0 : _f.quality480) && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "p-3 rounded-2xl bg-black border border-neutral-850 flex items-center justify-between", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "inline-block px-1.5 py-0.5 rounded bg-yellow-600 text-[10px] text-white font-extrabold uppercase", children: "480p" }),
-              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-xs text-white font-bold ml-2", children: "Mobile Data Saver Quality" })
-            ] }),
-            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex gap-2", children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx(
-                "button",
-                {
-                  onClick: () => {
-                    var _a2;
-                    return handleAddDownload(selectedMovie || selectedSerial, "480p", (_a2 = selectedMovie == null ? void 0 : selectedMovie.links) == null ? void 0 : _a2.quality480);
-                  },
-                  className: "w-8.5 h-8.5 bg-neutral-800 hover:bg-yellow-600 hover:text-white text-neutral-400 rounded-full flex items-center justify-center hover:scale-105 active:scale-95 cursor-pointer transition",
-                  title: "Download 480p Offline",
-                  children: /* @__PURE__ */ jsxRuntimeExports.jsx(Download, { className: "w-3.5 h-3.5" })
-                }
-              ),
-              /* @__PURE__ */ jsxRuntimeExports.jsx(
-                "button",
-                {
-                  onClick: () => triggerPlayMediaLink(selectedMovie.title + " [480p]", selectedMovie.links.quality480, selectedMovie.subtitles, { id: selectedMovie.id || "unknown", type: "movie", title: selectedMovie.title, tmdbId: selectedMovie.tmdbId, originalUrl: selectedMovie.streamUrl }),
-                  className: "w-8.5 h-8.5 bg-teal-600 text-white rounded-full flex items-center justify-center hover:scale-105 active:scale-95 cursor-pointer",
-                  title: "Stream 480p",
-                  children: /* @__PURE__ */ jsxRuntimeExports.jsx(Play, { className: "w-3.5 h-3.5 ml-0.5" })
-                }
-              )
-            ] })
-          ] }),
+          (((_d = selectedMovie == null ? void 0 : selectedMovie.links) == null ? void 0 : _d.quality1080) || (selectedMovie == null ? void 0 : selectedMovie.streamUrl)) && (() => {
+            var _a2;
+            const q1080Url = ((_a2 = selectedMovie == null ? void 0 : selectedMovie.links) == null ? void 0 : _a2.quality1080) || (selectedMovie == null ? void 0 : selectedMovie.streamUrl);
+            const isDirect1080 = !isEmbedUrl(q1080Url);
+            return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "p-3 rounded-2xl bg-black border border-neutral-850 space-y-2.5", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between", children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "inline-block px-1.5 py-0.5 rounded bg-red-600 text-[10px] text-white font-extrabold uppercase", children: "1080p" }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-xs text-white font-bold ml-2", children: "Full High Definition" })
+                ] }),
+                /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex gap-2", children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(
+                    "button",
+                    {
+                      onClick: () => handleAddDownload(selectedMovie || selectedSerial, "1080p", q1080Url),
+                      className: "w-8.5 h-8.5 bg-neutral-800 hover:bg-red-600 hover:text-white text-neutral-400 rounded-full flex items-center justify-center hover:scale-105 active:scale-95 cursor-pointer transition",
+                      title: "Download 1080p Offline",
+                      children: /* @__PURE__ */ jsxRuntimeExports.jsx(Download, { className: "w-3.5 h-3.5" })
+                    }
+                  ),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(
+                    "button",
+                    {
+                      onClick: () => {
+                        triggerPlayMediaLink(selectedMovie.title + " [1080p]", q1080Url, selectedMovie.subtitles, { id: selectedMovie.id || "unknown", type: "movie", title: selectedMovie.title, tmdbId: selectedMovie.tmdbId, originalUrl: selectedMovie.streamUrl }, true);
+                        setShowDownloadModal(false);
+                      },
+                      className: "w-8.5 h-8.5 bg-red-600 text-white rounded-full flex items-center justify-center hover:scale-105 active:scale-95 cursor-pointer",
+                      title: "Stream 1080p in App",
+                      children: /* @__PURE__ */ jsxRuntimeExports.jsx(Play, { className: "w-3.5 h-3.5 ml-0.5" })
+                    }
+                  )
+                ] })
+              ] }),
+              isDirect1080 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center gap-1.5 pt-2 border-t border-neutral-900", children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-[10px] text-neutral-400 font-bold mr-0.5", children: "Play with:" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                  "button",
+                  {
+                    onClick: () => handleLaunchExternalPlayer("exoplayer", q1080Url, selectedMovie.title),
+                    className: "px-2.5 py-1 rounded-lg bg-amber-600/20 hover:bg-amber-600/35 text-amber-300 border border-amber-500/30 text-[10px] font-bold flex items-center gap-1 cursor-pointer transition",
+                    children: [
+                      /* @__PURE__ */ jsxRuntimeExports.jsx(MonitorPlay, { className: "w-3 h-3" }),
+                      " ExoPlayer"
+                    ]
+                  }
+                ),
+                /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                  "button",
+                  {
+                    onClick: () => handleLaunchExternalPlayer("vlc", q1080Url, selectedMovie.title),
+                    className: "px-2.5 py-1 rounded-lg bg-orange-600/20 hover:bg-orange-600/35 text-orange-300 border border-orange-500/30 text-[10px] font-bold flex items-center gap-1 cursor-pointer transition",
+                    children: [
+                      /* @__PURE__ */ jsxRuntimeExports.jsx(Smartphone, { className: "w-3 h-3" }),
+                      " VLC"
+                    ]
+                  }
+                ),
+                /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                  "button",
+                  {
+                    onClick: () => handleLaunchExternalPlayer("mxplayer", q1080Url, selectedMovie.title),
+                    className: "px-2.5 py-1 rounded-lg bg-blue-600/20 hover:bg-blue-600/35 text-blue-300 border border-blue-500/30 text-[10px] font-bold flex items-center gap-1 cursor-pointer transition",
+                    children: [
+                      /* @__PURE__ */ jsxRuntimeExports.jsx(CirclePlay, { className: "w-3 h-3" }),
+                      " MX Player"
+                    ]
+                  }
+                )
+              ] })
+            ] });
+          })(),
+          ((_e = selectedMovie == null ? void 0 : selectedMovie.links) == null ? void 0 : _e.quality720) && (() => {
+            const q720Url = selectedMovie.links.quality720;
+            const isDirect720 = !isEmbedUrl(q720Url);
+            return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "p-3 rounded-2xl bg-black border border-neutral-850 space-y-2.5", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between", children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "inline-block px-1.5 py-0.5 rounded bg-orange-600 text-[10px] text-white font-extrabold uppercase", children: "720p" }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-xs text-white font-bold ml-2", children: "High Definition Standard" })
+                ] }),
+                /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex gap-2", children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(
+                    "button",
+                    {
+                      onClick: () => handleAddDownload(selectedMovie || selectedSerial, "720p", q720Url),
+                      className: "w-8.5 h-8.5 bg-neutral-800 hover:bg-orange-600 hover:text-white text-neutral-400 rounded-full flex items-center justify-center hover:scale-105 active:scale-95 cursor-pointer transition",
+                      title: "Download 720p Offline",
+                      children: /* @__PURE__ */ jsxRuntimeExports.jsx(Download, { className: "w-3.5 h-3.5" })
+                    }
+                  ),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(
+                    "button",
+                    {
+                      onClick: () => {
+                        triggerPlayMediaLink(selectedMovie.title + " [720p]", q720Url, selectedMovie.subtitles, { id: selectedMovie.id || "unknown", type: "movie", title: selectedMovie.title, tmdbId: selectedMovie.tmdbId, originalUrl: selectedMovie.streamUrl }, true);
+                        setShowDownloadModal(false);
+                      },
+                      className: "w-8.5 h-8.5 bg-cyan-600 text-white rounded-full flex items-center justify-center hover:scale-105 active:scale-95 cursor-pointer",
+                      title: "Stream 720p in App",
+                      children: /* @__PURE__ */ jsxRuntimeExports.jsx(Play, { className: "w-3.5 h-3.5 ml-0.5" })
+                    }
+                  )
+                ] })
+              ] }),
+              isDirect720 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center gap-1.5 pt-2 border-t border-neutral-900", children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-[10px] text-neutral-400 font-bold mr-0.5", children: "Play with:" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                  "button",
+                  {
+                    onClick: () => handleLaunchExternalPlayer("exoplayer", q720Url, selectedMovie.title),
+                    className: "px-2.5 py-1 rounded-lg bg-amber-600/20 hover:bg-amber-600/35 text-amber-300 border border-amber-500/30 text-[10px] font-bold flex items-center gap-1 cursor-pointer transition",
+                    children: [
+                      /* @__PURE__ */ jsxRuntimeExports.jsx(MonitorPlay, { className: "w-3 h-3" }),
+                      " ExoPlayer"
+                    ]
+                  }
+                ),
+                /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                  "button",
+                  {
+                    onClick: () => handleLaunchExternalPlayer("vlc", q720Url, selectedMovie.title),
+                    className: "px-2.5 py-1 rounded-lg bg-orange-600/20 hover:bg-orange-600/35 text-orange-300 border border-orange-500/30 text-[10px] font-bold flex items-center gap-1 cursor-pointer transition",
+                    children: [
+                      /* @__PURE__ */ jsxRuntimeExports.jsx(Smartphone, { className: "w-3 h-3" }),
+                      " VLC"
+                    ]
+                  }
+                ),
+                /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                  "button",
+                  {
+                    onClick: () => handleLaunchExternalPlayer("mxplayer", q720Url, selectedMovie.title),
+                    className: "px-2.5 py-1 rounded-lg bg-blue-600/20 hover:bg-blue-600/35 text-blue-300 border border-blue-500/30 text-[10px] font-bold flex items-center gap-1 cursor-pointer transition",
+                    children: [
+                      /* @__PURE__ */ jsxRuntimeExports.jsx(CirclePlay, { className: "w-3 h-3" }),
+                      " MX Player"
+                    ]
+                  }
+                )
+              ] })
+            ] });
+          })(),
+          ((_f = selectedMovie == null ? void 0 : selectedMovie.links) == null ? void 0 : _f.quality480) && (() => {
+            const q480Url = selectedMovie.links.quality480;
+            const isDirect480 = !isEmbedUrl(q480Url);
+            return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "p-3 rounded-2xl bg-black border border-neutral-850 space-y-2.5", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between", children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "inline-block px-1.5 py-0.5 rounded bg-yellow-600 text-[10px] text-white font-extrabold uppercase", children: "480p" }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-xs text-white font-bold ml-2", children: "Mobile Data Saver Quality" })
+                ] }),
+                /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex gap-2", children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(
+                    "button",
+                    {
+                      onClick: () => handleAddDownload(selectedMovie || selectedSerial, "480p", q480Url),
+                      className: "w-8.5 h-8.5 bg-neutral-800 hover:bg-yellow-600 hover:text-white text-neutral-400 rounded-full flex items-center justify-center hover:scale-105 active:scale-95 cursor-pointer transition",
+                      title: "Download 480p Offline",
+                      children: /* @__PURE__ */ jsxRuntimeExports.jsx(Download, { className: "w-3.5 h-3.5" })
+                    }
+                  ),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(
+                    "button",
+                    {
+                      onClick: () => {
+                        triggerPlayMediaLink(selectedMovie.title + " [480p]", q480Url, selectedMovie.subtitles, { id: selectedMovie.id || "unknown", type: "movie", title: selectedMovie.title, tmdbId: selectedMovie.tmdbId, originalUrl: selectedMovie.streamUrl }, true);
+                        setShowDownloadModal(false);
+                      },
+                      className: "w-8.5 h-8.5 bg-teal-600 text-white rounded-full flex items-center justify-center hover:scale-105 active:scale-95 cursor-pointer",
+                      title: "Stream 480p in App",
+                      children: /* @__PURE__ */ jsxRuntimeExports.jsx(Play, { className: "w-3.5 h-3.5 ml-0.5" })
+                    }
+                  )
+                ] })
+              ] }),
+              isDirect480 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center gap-1.5 pt-2 border-t border-neutral-900", children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-[10px] text-neutral-400 font-bold mr-0.5", children: "Play with:" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                  "button",
+                  {
+                    onClick: () => handleLaunchExternalPlayer("exoplayer", q480Url, selectedMovie.title),
+                    className: "px-2.5 py-1 rounded-lg bg-amber-600/20 hover:bg-amber-600/35 text-amber-300 border border-amber-500/30 text-[10px] font-bold flex items-center gap-1 cursor-pointer transition",
+                    children: [
+                      /* @__PURE__ */ jsxRuntimeExports.jsx(MonitorPlay, { className: "w-3 h-3" }),
+                      " ExoPlayer"
+                    ]
+                  }
+                ),
+                /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                  "button",
+                  {
+                    onClick: () => handleLaunchExternalPlayer("vlc", q480Url, selectedMovie.title),
+                    className: "px-2.5 py-1 rounded-lg bg-orange-600/20 hover:bg-orange-600/35 text-orange-300 border border-orange-500/30 text-[10px] font-bold flex items-center gap-1 cursor-pointer transition",
+                    children: [
+                      /* @__PURE__ */ jsxRuntimeExports.jsx(Smartphone, { className: "w-3 h-3" }),
+                      " VLC"
+                    ]
+                  }
+                ),
+                /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                  "button",
+                  {
+                    onClick: () => handleLaunchExternalPlayer("mxplayer", q480Url, selectedMovie.title),
+                    className: "px-2.5 py-1 rounded-lg bg-blue-600/20 hover:bg-blue-600/35 text-blue-300 border border-blue-500/30 text-[10px] font-bold flex items-center gap-1 cursor-pointer transition",
+                    children: [
+                      /* @__PURE__ */ jsxRuntimeExports.jsx(CirclePlay, { className: "w-3 h-3" }),
+                      " MX Player"
+                    ]
+                  }
+                )
+              ] })
+            ] });
+          })(),
           !((_g = selectedMovie == null ? void 0 : selectedMovie.links) == null ? void 0 : _g.quality1080) && !((_h = selectedMovie == null ? void 0 : selectedMovie.links) == null ? void 0 : _h.quality720) && !((_i = selectedMovie == null ? void 0 : selectedMovie.links) == null ? void 0 : _i.quality480) && !(selectedMovie == null ? void 0 : selectedMovie.streamUrl) && !(selectedMovie == null ? void 0 : selectedMovie.tmdbId) && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "text-center text-xs text-neutral-500 py-10 space-y-1.5", children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx(CircleAlert, { className: "w-10 h-10 mx-auto text-neutral-600" }),
             /* @__PURE__ */ jsxRuntimeExports.jsx("div", { children: "No quality stream paths published." })
@@ -50759,6 +51682,77 @@ const ClientApp = ({ onSwitchToAdmin, isAdmin: propIsAdmin, adminUserIds = [] })
                   children: [
                     /* @__PURE__ */ jsxRuntimeExports.jsx(ExternalLink, { className: "w-3.5 h-3.5 text-indigo-300" }),
                     "VidSrc Mirror"
+                  ]
+                }
+              )
+            ] }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "px-3 py-2 bg-neutral-950/95 border-b border-neutral-850 flex items-center gap-2 overflow-x-auto no-scrollbar text-xs shrink-0", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "text-neutral-400 font-bold shrink-0 flex items-center gap-1 text-[11px] uppercase tracking-wider mr-0.5", children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx(MonitorPlay, { className: "w-3.5 h-3.5 text-amber-400" }),
+                " Player:"
+              ] }),
+              /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                "button",
+                {
+                  onClick: () => handleLaunchExternalPlayer("exoplayer"),
+                  className: "px-3 py-1.5 rounded-xl font-bold flex items-center gap-1.5 cursor-pointer transition shrink-0 bg-amber-600/20 hover:bg-amber-600 text-amber-300 hover:text-white border border-amber-500/35",
+                  title: "Open stream in native ExoPlayer",
+                  children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsx(MonitorPlay, { className: "w-3.5 h-3.5" }),
+                    "ExoPlayer"
+                  ]
+                }
+              ),
+              /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                "button",
+                {
+                  onClick: () => handleLaunchExternalPlayer("vlc"),
+                  className: "px-3 py-1.5 rounded-xl font-bold flex items-center gap-1.5 cursor-pointer transition shrink-0 bg-orange-600/20 hover:bg-orange-600 text-orange-300 hover:text-white border border-orange-500/35",
+                  title: "Open stream in VLC Player",
+                  children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsx(Smartphone, { className: "w-3.5 h-3.5" }),
+                    "VLC"
+                  ]
+                }
+              ),
+              /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                "button",
+                {
+                  onClick: () => handleLaunchExternalPlayer("mxplayer"),
+                  className: "px-3 py-1.5 rounded-xl font-bold flex items-center gap-1.5 cursor-pointer transition shrink-0 bg-blue-600/20 hover:bg-blue-600 text-blue-300 hover:text-white border border-blue-500/35",
+                  title: "Open stream in MX Player",
+                  children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsx(CirclePlay, { className: "w-3.5 h-3.5" }),
+                    "MX Player"
+                  ]
+                }
+              ),
+              /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                "button",
+                {
+                  onClick: () => handleCopyStreamLink(),
+                  className: "px-2.5 py-1.5 rounded-xl font-bold flex items-center gap-1.5 cursor-pointer transition shrink-0 bg-neutral-900 hover:bg-neutral-800 text-neutral-300 hover:text-white border border-neutral-800",
+                  title: "Copy direct stream URL",
+                  children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsx(Copy, { className: "w-3.5 h-3.5" }),
+                    "Copy Link"
+                  ]
+                }
+              ),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "h-4 w-px bg-neutral-800 shrink-0 mx-0.5" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-[10px] text-neutral-500 font-semibold shrink-0", children: "Default:" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                "select",
+                {
+                  value: preferredPlayer,
+                  onChange: (e) => updatePreferredPlayer(e.target.value),
+                  className: "h-7 px-2 rounded-lg bg-neutral-900 border border-neutral-800 text-[11px] font-bold text-neutral-200 focus:outline-none focus:border-red-500 shrink-0 cursor-pointer",
+                  title: "Default player for direct video links",
+                  children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("option", { value: "builtin", children: "In-App" }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("option", { value: "exoplayer", children: "ExoPlayer" }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("option", { value: "vlc", children: "VLC" }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("option", { value: "mxplayer", children: "MX Player" })
                   ]
                 }
               )

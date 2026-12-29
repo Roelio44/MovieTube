@@ -48,7 +48,10 @@ import {
   Tag,
   Key,
   ExternalLink,
-  Sparkles
+  Sparkles,
+  Copy,
+  MonitorPlay,
+  Smartphone
 } from 'lucide-react';
 import { db, moviesRef, serialsRef, categoriesRef, subscriptionsRef, paymentRequestsRef } from '../firebase';
 import { ref, onValue, push, set, get, update, onDisconnect, remove } from 'firebase/database';
@@ -59,6 +62,14 @@ import { motion } from 'motion/react';
 import { AdSenseAd } from './AdSenseAd';
 import { PWAInstallButton } from './PWAInstallButton';
 import { OfflineIndicator } from './OfflineIndicator';
+import {
+  launchStreamPlayer,
+  ExternalPlayerType,
+  PreferredPlayerType,
+  PLAYER_LABELS,
+  getPreferredPlayer,
+  setPreferredPlayer,
+} from '../utils/externalPlayers';
 
 // SuperEmbed.stream (MultiEmbed) helper according to https://www.superembed.stream/#install
 export const getSuperEmbedUrl = (
@@ -986,6 +997,7 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
     originalUrl?: string;
   } | null>(null);
   const [activeServer, setActiveServer] = useState<'superembed-vip' | 'superembed-std' | 'direct' | 'vidsrc'>('superembed-vip');
+  const [preferredPlayer, setPreferredPlayerState] = useState<PreferredPlayerType>(() => getPreferredPlayer());
   const [showResumePrompt, setShowResumePrompt] = useState(false);
   const [savedProgressTime, setSavedProgressTime] = useState<number>(0);
   const pendingSeekTimeRef = useRef<number | null>(null);
@@ -2547,6 +2559,60 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
     checkSavedProgress();
   }, [playingMedia, currentUser]);
 
+  const updatePreferredPlayer = (player: PreferredPlayerType) => {
+    setPreferredPlayerState(player);
+    setPreferredPlayer(player);
+    showToast(`Default player set to ${PLAYER_LABELS[player]}`, 'success');
+  };
+
+  const getDirectPlayableUrl = (candidateUrl?: string | null): string => {
+    const trimmed = (candidateUrl || '').trim();
+    if (trimmed && !isEmbedUrl(trimmed)) return trimmed;
+
+    const current = (activeStreamUrl || '').trim();
+    if (current && !isEmbedUrl(current)) return current;
+
+    const orig = (playingMedia?.originalUrl || '').trim();
+    if (orig && !isEmbedUrl(orig)) return orig;
+
+    return '';
+  };
+
+  const handleLaunchExternalPlayer = async (
+    player: ExternalPlayerType,
+    explicitUrl?: string | null,
+    explicitTitle?: string
+  ) => {
+    const targetUrl = getDirectPlayableUrl(explicitUrl);
+    if (!targetUrl) {
+      showToast(
+        `${PLAYER_LABELS[player]} needs a direct video link (MP4, M3U8, MKV, or CDN/Workers stream). Embed pages only work in the In-App player.`,
+        'error'
+      );
+      return;
+    }
+
+    const result = await launchStreamPlayer(player, targetUrl, explicitTitle || activeStreamTitle || 'MovieTube');
+    if (result.fallbackToInApp && !activeStreamUrl) {
+      triggerPlayMediaLink(explicitTitle || 'MovieTube', targetUrl, undefined, undefined, true);
+    }
+    showToast(result.message, result.severity === 'error' ? 'error' : 'success');
+  };
+
+  const handleCopyStreamLink = async (explicitUrl?: string | null) => {
+    const targetUrl = (explicitUrl || getDirectPlayableUrl() || activeStreamUrl || '').trim();
+    if (!targetUrl) {
+      showToast('No stream link available to copy.', 'error');
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(targetUrl);
+      showToast('Stream link copied to clipboard!', 'success');
+    } catch {
+      showToast('Could not copy link automatically.', 'error');
+    }
+  };
+
   const triggerPlayMediaLink = (
     title: string, 
     url: string, 
@@ -2562,8 +2628,24 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
       introEnd?: number;
       tmdbId?: string;
       originalUrl?: string;
-    }
+    },
+    forceInApp: boolean = false
   ) => {
+    // Auto-launch preferred external player for direct video streams (ExoPlayer / VLC / MX Player)
+    if (!forceInApp && preferredPlayer !== 'builtin' && url && !isEmbedUrl(url)) {
+      const activeId = selectedMovie?.id || selectedSerial?.id;
+      if (activeId) {
+        incrementItemView(activeId);
+      }
+      launchStreamPlayer(preferredPlayer, url, title).then((result) => {
+        showToast(result.message, result.severity === 'error' ? 'error' : 'success');
+        if (result.fallbackToInApp) {
+          triggerPlayMediaLink(title, url, preConfiguredSubs, mediaMeta, true);
+        }
+      });
+      return;
+    }
+
     setActiveStreamTitle(title);
     setActiveStreamUrl(url);
 
@@ -4760,7 +4842,7 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
                     ((selectedSerial.seasons.find(s => s.seasonNumber === selectedSeasonNum))?.episodes || []).map((ep) => (
                       <div
                         key={ep.episodeNumber}
-                        className="p-3.5 rounded-2xl bg-black border border-neutral-850 flex items-center justify-between gap-3.5 group"
+                        className="p-3.5 rounded-2xl bg-black border border-neutral-850 flex flex-wrap items-center justify-between gap-x-3.5 gap-y-1 group"
                       >
                         <div className="min-w-0 flex-1">
                           <span className="text-[10px] text-violet-500 font-black block uppercase tracking-wider">Episode {ep.episodeNumber}</span>
@@ -4833,7 +4915,33 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
                               <Play className="w-3.5 h-3.5 ml-0.5" />
                             </button>
                           )}
-                        </div>
+                          </div>
+                        {ep.streamUrl && !isEmbedUrl(ep.streamUrl) && (
+                          <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-neutral-900 mt-2 w-full">
+                            <span className="text-[9px] font-bold uppercase tracking-wider text-neutral-500 mr-1">Open in:</span>
+                            <button
+                              type="button"
+                              onClick={() => handleLaunchExternalPlayer('exoplayer', ep.streamUrl, `${selectedSerial.title} S${selectedSeasonNum}E${ep.episodeNumber}`)}
+                              className="px-2 py-1 rounded-lg bg-amber-600/20 hover:bg-amber-600/35 text-amber-300 border border-amber-500/30 text-[10px] font-bold cursor-pointer transition"
+                            >
+                              ExoPlayer
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleLaunchExternalPlayer('vlc', ep.streamUrl, `${selectedSerial.title} S${selectedSeasonNum}E${ep.episodeNumber}`)}
+                              className="px-2 py-1 rounded-lg bg-orange-600/20 hover:bg-orange-600/35 text-orange-300 border border-orange-500/30 text-[10px] font-bold cursor-pointer transition"
+                            >
+                              VLC
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleLaunchExternalPlayer('mxplayer', ep.streamUrl, `${selectedSerial.title} S${selectedSeasonNum}E${ep.episodeNumber}`)}
+                              className="px-2 py-1 rounded-lg bg-blue-600/20 hover:bg-blue-600/35 text-blue-300 border border-blue-500/30 text-[10px] font-bold cursor-pointer transition"
+                            >
+                              MX Player
+                            </button>
+                          </div>
+                        )}
                       </div>
                     ))
                   )}
@@ -5091,82 +5199,178 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
                 )}
 
                 {/* 1080p */}
-                {(selectedMovie?.links?.quality1080 || selectedMovie?.streamUrl) && (
-                  <div className="p-3 rounded-2xl bg-black border border-neutral-850 flex items-center justify-between">
-                    <div>
-                      <span className="inline-block px-1.5 py-0.5 rounded bg-red-600 text-[10px] text-white font-extrabold uppercase">1080p</span>
-                      <span className="text-xs text-white font-bold ml-2">Full High Definition</span>
+                {(selectedMovie?.links?.quality1080 || selectedMovie?.streamUrl) && (() => {
+                  const q1080Url = selectedMovie?.links?.quality1080 || selectedMovie?.streamUrl!;
+                  const isDirect1080 = !isEmbedUrl(q1080Url);
+                  return (
+                    <div className="p-3 rounded-2xl bg-black border border-neutral-850 space-y-2.5">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <span className="inline-block px-1.5 py-0.5 rounded bg-red-600 text-[10px] text-white font-extrabold uppercase">1080p</span>
+                          <span className="text-xs text-white font-bold ml-2">Full High Definition</span>
+                        </div>
+                        <div className="flex gap-2">
+                          <button
+                            onClick={() => handleAddDownload(selectedMovie || selectedSerial!, '1080p', q1080Url)}
+                            className="w-8.5 h-8.5 bg-neutral-800 hover:bg-red-600 hover:text-white text-neutral-400 rounded-full flex items-center justify-center hover:scale-105 active:scale-95 cursor-pointer transition"
+                            title="Download 1080p Offline"
+                          >
+                            <Download className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            onClick={() => {
+                              triggerPlayMediaLink(selectedMovie!.title + ' [1080p]', q1080Url, selectedMovie!.subtitles, { id: selectedMovie!.id || 'unknown', type: 'movie', title: selectedMovie!.title, tmdbId: selectedMovie!.tmdbId, originalUrl: selectedMovie!.streamUrl }, true);
+                              setShowDownloadModal(false);
+                            }}
+                            className="w-8.5 h-8.5 bg-red-600 text-white rounded-full flex items-center justify-center hover:scale-105 active:scale-95 cursor-pointer"
+                            title="Stream 1080p in App"
+                          >
+                            <Play className="w-3.5 h-3.5 ml-0.5" />
+                          </button>
+                        </div>
+                      </div>
+                      {isDirect1080 && (
+                        <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-neutral-900">
+                          <span className="text-[10px] text-neutral-400 font-bold mr-0.5">Play with:</span>
+                          <button
+                            onClick={() => handleLaunchExternalPlayer('exoplayer', q1080Url, selectedMovie!.title)}
+                            className="px-2.5 py-1 rounded-lg bg-amber-600/20 hover:bg-amber-600/35 text-amber-300 border border-amber-500/30 text-[10px] font-bold flex items-center gap-1 cursor-pointer transition"
+                          >
+                            <MonitorPlay className="w-3 h-3" /> ExoPlayer
+                          </button>
+                          <button
+                            onClick={() => handleLaunchExternalPlayer('vlc', q1080Url, selectedMovie!.title)}
+                            className="px-2.5 py-1 rounded-lg bg-orange-600/20 hover:bg-orange-600/35 text-orange-300 border border-orange-500/30 text-[10px] font-bold flex items-center gap-1 cursor-pointer transition"
+                          >
+                            <Smartphone className="w-3 h-3" /> VLC
+                          </button>
+                          <button
+                            onClick={() => handleLaunchExternalPlayer('mxplayer', q1080Url, selectedMovie!.title)}
+                            className="px-2.5 py-1 rounded-lg bg-blue-600/20 hover:bg-blue-600/35 text-blue-300 border border-blue-500/30 text-[10px] font-bold flex items-center gap-1 cursor-pointer transition"
+                          >
+                            <PlayCircle className="w-3 h-3" /> MX Player
+                          </button>
+                        </div>
+                      )}
                     </div>
-                    <div className="flex gap-2">
-                      <button
-                        onClick={() => handleAddDownload(selectedMovie || selectedSerial!, '1080p', selectedMovie?.links?.quality1080 || selectedMovie?.streamUrl!)}
-                        className="w-8.5 h-8.5 bg-neutral-800 hover:bg-red-600 hover:text-white text-neutral-400 rounded-full flex items-center justify-center hover:scale-105 active:scale-95 cursor-pointer transition"
-                        title="Download 1080p Offline"
-                      >
-                        <Download className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        onClick={() => triggerPlayMediaLink(selectedMovie!.title + ' [1080p]', selectedMovie!.links?.quality1080 || selectedMovie!.streamUrl!, selectedMovie!.subtitles, { id: selectedMovie!.id || 'unknown', type: 'movie', title: selectedMovie!.title, tmdbId: selectedMovie!.tmdbId, originalUrl: selectedMovie!.streamUrl })}
-                        className="w-8.5 h-8.5 bg-red-600 text-white rounded-full flex items-center justify-center hover:scale-105 active:scale-95 cursor-pointer"
-                        title="Stream 1080p"
-                      >
-                        <Play className="w-3.5 h-3.5 ml-0.5" />
-                      </button>
-                    </div>
-                  </div>
-                )}
+                  );
+                })()}
 
                 {/* 720p */}
-                {selectedMovie?.links?.quality720 && (
-                  <div className="p-3 rounded-2xl bg-black border border-neutral-850 flex items-center justify-between">
-                    <div>
-                      <span className="inline-block px-1.5 py-0.5 rounded bg-orange-600 text-[10px] text-white font-extrabold uppercase">720p</span>
-                      <span className="text-xs text-white font-bold ml-2">High Definition Standard</span>
+                {selectedMovie?.links?.quality720 && (() => {
+                  const q720Url = selectedMovie.links!.quality720!;
+                  const isDirect720 = !isEmbedUrl(q720Url);
+                  return (
+                    <div className="p-3 rounded-2xl bg-black border border-neutral-850 space-y-2.5">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <span className="inline-block px-1.5 py-0.5 rounded bg-orange-600 text-[10px] text-white font-extrabold uppercase">720p</span>
+                          <span className="text-xs text-white font-bold ml-2">High Definition Standard</span>
+                        </div>
+                        <div className="flex gap-2">
+                          <button
+                            onClick={() => handleAddDownload(selectedMovie || selectedSerial!, '720p', q720Url)}
+                            className="w-8.5 h-8.5 bg-neutral-800 hover:bg-orange-600 hover:text-white text-neutral-400 rounded-full flex items-center justify-center hover:scale-105 active:scale-95 cursor-pointer transition"
+                            title="Download 720p Offline"
+                          >
+                            <Download className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            onClick={() => {
+                              triggerPlayMediaLink(selectedMovie!.title + ' [720p]', q720Url, selectedMovie!.subtitles, { id: selectedMovie!.id || 'unknown', type: 'movie', title: selectedMovie!.title, tmdbId: selectedMovie!.tmdbId, originalUrl: selectedMovie!.streamUrl }, true);
+                              setShowDownloadModal(false);
+                            }}
+                            className="w-8.5 h-8.5 bg-cyan-600 text-white rounded-full flex items-center justify-center hover:scale-105 active:scale-95 cursor-pointer"
+                            title="Stream 720p in App"
+                          >
+                            <Play className="w-3.5 h-3.5 ml-0.5" />
+                          </button>
+                        </div>
+                      </div>
+                      {isDirect720 && (
+                        <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-neutral-900">
+                          <span className="text-[10px] text-neutral-400 font-bold mr-0.5">Play with:</span>
+                          <button
+                            onClick={() => handleLaunchExternalPlayer('exoplayer', q720Url, selectedMovie!.title)}
+                            className="px-2.5 py-1 rounded-lg bg-amber-600/20 hover:bg-amber-600/35 text-amber-300 border border-amber-500/30 text-[10px] font-bold flex items-center gap-1 cursor-pointer transition"
+                          >
+                            <MonitorPlay className="w-3 h-3" /> ExoPlayer
+                          </button>
+                          <button
+                            onClick={() => handleLaunchExternalPlayer('vlc', q720Url, selectedMovie!.title)}
+                            className="px-2.5 py-1 rounded-lg bg-orange-600/20 hover:bg-orange-600/35 text-orange-300 border border-orange-500/30 text-[10px] font-bold flex items-center gap-1 cursor-pointer transition"
+                          >
+                            <Smartphone className="w-3 h-3" /> VLC
+                          </button>
+                          <button
+                            onClick={() => handleLaunchExternalPlayer('mxplayer', q720Url, selectedMovie!.title)}
+                            className="px-2.5 py-1 rounded-lg bg-blue-600/20 hover:bg-blue-600/35 text-blue-300 border border-blue-500/30 text-[10px] font-bold flex items-center gap-1 cursor-pointer transition"
+                          >
+                            <PlayCircle className="w-3 h-3" /> MX Player
+                          </button>
+                        </div>
+                      )}
                     </div>
-                    <div className="flex gap-2">
-                      <button
-                        onClick={() => handleAddDownload(selectedMovie || selectedSerial!, '720p', selectedMovie?.links?.quality720!)}
-                        className="w-8.5 h-8.5 bg-neutral-800 hover:bg-orange-600 hover:text-white text-neutral-400 rounded-full flex items-center justify-center hover:scale-105 active:scale-95 cursor-pointer transition"
-                        title="Download 720p Offline"
-                      >
-                        <Download className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        onClick={() => triggerPlayMediaLink(selectedMovie!.title + ' [720p]', selectedMovie!.links!.quality720!, selectedMovie!.subtitles, { id: selectedMovie!.id || 'unknown', type: 'movie', title: selectedMovie!.title, tmdbId: selectedMovie!.tmdbId, originalUrl: selectedMovie!.streamUrl })}
-                        className="w-8.5 h-8.5 bg-cyan-600 text-white rounded-full flex items-center justify-center hover:scale-105 active:scale-95 cursor-pointer"
-                        title="Stream 720p"
-                      >
-                        <Play className="w-3.5 h-3.5 ml-0.5" />
-                      </button>
-                    </div>
-                  </div>
-                )}
+                  );
+                })()}
 
                 {/* 480p */}
-                {selectedMovie?.links?.quality480 && (
-                  <div className="p-3 rounded-2xl bg-black border border-neutral-850 flex items-center justify-between">
-                    <div>
-                      <span className="inline-block px-1.5 py-0.5 rounded bg-yellow-600 text-[10px] text-white font-extrabold uppercase">480p</span>
-                      <span className="text-xs text-white font-bold ml-2">Mobile Data Saver Quality</span>
+                {selectedMovie?.links?.quality480 && (() => {
+                  const q480Url = selectedMovie.links!.quality480!;
+                  const isDirect480 = !isEmbedUrl(q480Url);
+                  return (
+                    <div className="p-3 rounded-2xl bg-black border border-neutral-850 space-y-2.5">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <span className="inline-block px-1.5 py-0.5 rounded bg-yellow-600 text-[10px] text-white font-extrabold uppercase">480p</span>
+                          <span className="text-xs text-white font-bold ml-2">Mobile Data Saver Quality</span>
+                        </div>
+                        <div className="flex gap-2">
+                          <button
+                            onClick={() => handleAddDownload(selectedMovie || selectedSerial!, '480p', q480Url)}
+                            className="w-8.5 h-8.5 bg-neutral-800 hover:bg-yellow-600 hover:text-white text-neutral-400 rounded-full flex items-center justify-center hover:scale-105 active:scale-95 cursor-pointer transition"
+                            title="Download 480p Offline"
+                          >
+                            <Download className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            onClick={() => {
+                              triggerPlayMediaLink(selectedMovie!.title + ' [480p]', q480Url, selectedMovie!.subtitles, { id: selectedMovie!.id || 'unknown', type: 'movie', title: selectedMovie!.title, tmdbId: selectedMovie!.tmdbId, originalUrl: selectedMovie!.streamUrl }, true);
+                              setShowDownloadModal(false);
+                            }}
+                            className="w-8.5 h-8.5 bg-teal-600 text-white rounded-full flex items-center justify-center hover:scale-105 active:scale-95 cursor-pointer"
+                            title="Stream 480p in App"
+                          >
+                            <Play className="w-3.5 h-3.5 ml-0.5" />
+                          </button>
+                        </div>
+                      </div>
+                      {isDirect480 && (
+                        <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-neutral-900">
+                          <span className="text-[10px] text-neutral-400 font-bold mr-0.5">Play with:</span>
+                          <button
+                            onClick={() => handleLaunchExternalPlayer('exoplayer', q480Url, selectedMovie!.title)}
+                            className="px-2.5 py-1 rounded-lg bg-amber-600/20 hover:bg-amber-600/35 text-amber-300 border border-amber-500/30 text-[10px] font-bold flex items-center gap-1 cursor-pointer transition"
+                          >
+                            <MonitorPlay className="w-3 h-3" /> ExoPlayer
+                          </button>
+                          <button
+                            onClick={() => handleLaunchExternalPlayer('vlc', q480Url, selectedMovie!.title)}
+                            className="px-2.5 py-1 rounded-lg bg-orange-600/20 hover:bg-orange-600/35 text-orange-300 border border-orange-500/30 text-[10px] font-bold flex items-center gap-1 cursor-pointer transition"
+                          >
+                            <Smartphone className="w-3 h-3" /> VLC
+                          </button>
+                          <button
+                            onClick={() => handleLaunchExternalPlayer('mxplayer', q480Url, selectedMovie!.title)}
+                            className="px-2.5 py-1 rounded-lg bg-blue-600/20 hover:bg-blue-600/35 text-blue-300 border border-blue-500/30 text-[10px] font-bold flex items-center gap-1 cursor-pointer transition"
+                          >
+                            <PlayCircle className="w-3 h-3" /> MX Player
+                          </button>
+                        </div>
+                      )}
                     </div>
-                    <div className="flex gap-2">
-                      <button
-                        onClick={() => handleAddDownload(selectedMovie || selectedSerial!, '480p', selectedMovie?.links?.quality480!)}
-                        className="w-8.5 h-8.5 bg-neutral-800 hover:bg-yellow-600 hover:text-white text-neutral-400 rounded-full flex items-center justify-center hover:scale-105 active:scale-95 cursor-pointer transition"
-                        title="Download 480p Offline"
-                      >
-                        <Download className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        onClick={() => triggerPlayMediaLink(selectedMovie!.title + ' [480p]', selectedMovie!.links!.quality480!, selectedMovie!.subtitles, { id: selectedMovie!.id || 'unknown', type: 'movie', title: selectedMovie!.title, tmdbId: selectedMovie!.tmdbId, originalUrl: selectedMovie!.streamUrl })}
-                        className="w-8.5 h-8.5 bg-teal-600 text-white rounded-full flex items-center justify-center hover:scale-105 active:scale-95 cursor-pointer"
-                        title="Stream 480p"
-                      >
-                        <Play className="w-3.5 h-3.5 ml-0.5" />
-                      </button>
-                    </div>
-                  </div>
-                )}
+                  );
+                })()}
 
                 {!selectedMovie?.links?.quality1080 && !selectedMovie?.links?.quality720 && !selectedMovie?.links?.quality480 && !selectedMovie?.streamUrl && !selectedMovie?.tmdbId && (
                   <div className="text-center text-xs text-neutral-500 py-10 space-y-1.5">
@@ -5335,6 +5539,58 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
                   </button>
                 </div>
               )}
+
+              {/* External Video Players Bar (ExoPlayer, VLC, MX Player) — always visible */}
+              <div className="px-3 py-2 bg-neutral-950/95 border-b border-neutral-850 flex items-center gap-2 overflow-x-auto no-scrollbar text-xs shrink-0">
+                <span className="text-neutral-400 font-bold shrink-0 flex items-center gap-1 text-[11px] uppercase tracking-wider mr-0.5">
+                  <MonitorPlay className="w-3.5 h-3.5 text-amber-400" /> Player:
+                </span>
+                <button
+                  onClick={() => handleLaunchExternalPlayer('exoplayer')}
+                  className="px-3 py-1.5 rounded-xl font-bold flex items-center gap-1.5 cursor-pointer transition shrink-0 bg-amber-600/20 hover:bg-amber-600 text-amber-300 hover:text-white border border-amber-500/35"
+                  title="Open stream in native ExoPlayer"
+                >
+                  <MonitorPlay className="w-3.5 h-3.5" />
+                  ExoPlayer
+                </button>
+                <button
+                  onClick={() => handleLaunchExternalPlayer('vlc')}
+                  className="px-3 py-1.5 rounded-xl font-bold flex items-center gap-1.5 cursor-pointer transition shrink-0 bg-orange-600/20 hover:bg-orange-600 text-orange-300 hover:text-white border border-orange-500/35"
+                  title="Open stream in VLC Player"
+                >
+                  <Smartphone className="w-3.5 h-3.5" />
+                  VLC
+                </button>
+                <button
+                  onClick={() => handleLaunchExternalPlayer('mxplayer')}
+                  className="px-3 py-1.5 rounded-xl font-bold flex items-center gap-1.5 cursor-pointer transition shrink-0 bg-blue-600/20 hover:bg-blue-600 text-blue-300 hover:text-white border border-blue-500/35"
+                  title="Open stream in MX Player"
+                >
+                  <PlayCircle className="w-3.5 h-3.5" />
+                  MX Player
+                </button>
+                <button
+                  onClick={() => handleCopyStreamLink()}
+                  className="px-2.5 py-1.5 rounded-xl font-bold flex items-center gap-1.5 cursor-pointer transition shrink-0 bg-neutral-900 hover:bg-neutral-800 text-neutral-300 hover:text-white border border-neutral-800"
+                  title="Copy direct stream URL"
+                >
+                  <Copy className="w-3.5 h-3.5" />
+                  Copy Link
+                </button>
+                <div className="h-4 w-px bg-neutral-800 shrink-0 mx-0.5" />
+                <span className="text-[10px] text-neutral-500 font-semibold shrink-0">Default:</span>
+                <select
+                  value={preferredPlayer}
+                  onChange={(e) => updatePreferredPlayer(e.target.value as PreferredPlayerType)}
+                  className="h-7 px-2 rounded-lg bg-neutral-900 border border-neutral-800 text-[11px] font-bold text-neutral-200 focus:outline-none focus:border-red-500 shrink-0 cursor-pointer"
+                  title="Default player for direct video links"
+                >
+                  <option value="builtin">In-App</option>
+                  <option value="exoplayer">ExoPlayer</option>
+                  <option value="vlc">VLC</option>
+                  <option value="mxplayer">MX Player</option>
+                </select>
+              </div>
               <div className={`bg-black relative ${isFullscreen ? 'flex-1 h-0 w-full' : 'aspect-video'}`}>
                 <MediaPlayer 
                   streamUrl={activeStreamUrl}

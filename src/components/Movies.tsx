@@ -604,7 +604,7 @@ export const Movies: React.FC<MoviesProps> = ({
                     </button>
                   </div>
                   <p className="text-[10px] text-neutral-500 leading-normal">
-                    Supports SuperEmbed streams, direct MP4/HLS/CDN links (including Cloudflare Workers <code>.workers.dev/v/...</code>), embedded iFrames, or magnet torrent links.
+                    Supports direct MP4/HLS/CDN links (including Cloudflare Workers <code>.workers.dev/v/...</code> for In-App, ExoPlayer, VLC &amp; MX Player), SuperEmbed streams, embedded iFrames, or magnet torrent links.
                   </p>
                 </div>
 

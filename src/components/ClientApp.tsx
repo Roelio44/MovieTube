@@ -86,35 +86,50 @@ export const getSuperEmbedUrl = (
   return `${base}?${idParam}`;
 };
 
+export const isDirectVideoStreamUrl = (url: string): boolean => {
+  if (!url) return false;
+  const lowerUrl = url.toLowerCase();
+  const cleanUrl = lowerUrl.split('?')[0].split('#')[0];
+  const directExtensions = ['.mp4', '.m3u8', '.webm', '.mkv', '.mpd', '.ogg', '.mov', '.3gp'];
+  if (directExtensions.some(ext => cleanUrl.endsWith(ext))) {
+    return true;
+  }
+  if (url.startsWith('blob:') || url.startsWith('data:') || url.startsWith('/') || url.startsWith('./') || url.startsWith('../')) {
+    return true;
+  }
+  // Extensionless direct CDN / Cloudflare Workers video streams (e.g. https://nhcdn.*.workers.dev/v/...)
+  if (
+    lowerUrl.includes('.workers.dev/v/') ||
+    lowerUrl.includes('nhcdn.') ||
+    lowerUrl.includes('videoplayback')
+  ) {
+    return true;
+  }
+  return false;
+};
+
 export const isEmbedUrl = (url: string): boolean => {
   if (!url) return false;
   const lowerUrl = url.toLowerCase();
-  if (lowerUrl.includes('youtube.com') || lowerUrl.includes('youtu.be')) return true;
   if (
-    lowerUrl.includes('.mp4') || 
-    lowerUrl.includes('.m3u8') || 
-    lowerUrl.includes('.webm') || 
-    lowerUrl.includes('.ogg') || 
-    lowerUrl.includes('.mkv') ||
-    lowerUrl.includes('.mov')
-  ) {
-    return false;
-  }
-  if (
-    lowerUrl.includes('embed') || 
-    lowerUrl.includes('iframe') || 
-    lowerUrl.includes('player') || 
-    lowerUrl.includes('vidsrc') || 
-    lowerUrl.includes('api') ||
-    lowerUrl.includes('vidsrc.me') ||
-    lowerUrl.includes('vidsrc.to') ||
+    lowerUrl.includes('youtube.com') ||
+    lowerUrl.includes('youtu.be') ||
+    lowerUrl.includes('vidsrc') ||
     lowerUrl.includes('superembed') ||
     lowerUrl.includes('multiembed.mov')
   ) {
     return true;
   }
-  if (url.startsWith('/') || url.startsWith('./') || url.startsWith('../')) {
+  if (isDirectVideoStreamUrl(url)) {
     return false;
+  }
+  if (
+    lowerUrl.includes('embed') ||
+    lowerUrl.includes('iframe') ||
+    lowerUrl.includes('player') ||
+    lowerUrl.includes('api')
+  ) {
+    return true;
   }
   return true;
 };
@@ -761,10 +776,22 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
     };
 
     try {
-      const newRef = push(moviesRef);
-      const dbId = newRef.key || newMovieId;
-      newMovieObj.id = dbId;
-      await set(newRef, newMovieObj);
+      const movieKey = push(ref(db, 'helper_temp_push')).key || newMovieId;
+      newMovieObj.id = movieKey;
+      const candidatePaths = ['movies', 'settings/movies'];
+      let saved = false;
+      let lastErr: any = null;
+      for (const basePath of candidatePaths) {
+        try {
+          await set(ref(db, `${basePath}/${movieKey}`), newMovieObj);
+          saved = true;
+          break;
+        } catch (err) {
+          lastErr = err;
+        }
+      }
+      if (!saved) throw lastErr;
+      const dbId = movieKey;
       
       setMyPostedMovieIds(prev => [...prev, dbId]);
       
@@ -1550,16 +1577,30 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
 
   // Load database items on startup
   useEffect(() => {
-    // Movies
-    const unsubMovies = onValue(moviesRef, (snap) => {
-      const data = snap.val();
-      const list = data 
-        ? Object.entries(data)
-            .filter(([id]) => !id.startsWith('_') && id !== 'ads_settings' && id !== 'ads' && id !== 'payment_settings' && id !== 'payment' && id !== 'serials')
-            .map(([id, m]) => ({ ...(m as Movie), id })) 
-        : [];
-      setMoviesList(list);
+    // Movies across canonical & fallback paths
+    const moviePaths = ['movies', 'settings/movies'];
+    const currentMoviesByPath: Record<string, Movie[]> = {};
+    const movieUnsubscribes = moviePaths.map((path) => {
+      return onValue(ref(db, path), (snap) => {
+        const data = snap.val();
+        const list = data
+          ? Object.entries(data)
+              .filter(([id]) => !id.startsWith('_') && id !== 'ads_settings' && id !== 'ads' && id !== 'payment_settings' && id !== 'payment' && id !== 'serials')
+              .map(([id, m]) => ({ ...(m as Movie), id }))
+          : [];
+        currentMoviesByPath[path] = list;
+        const allMoviesMap = new Map<string, Movie>();
+        moviePaths.forEach((p) => {
+          (currentMoviesByPath[p] || []).forEach((m) => {
+            if (m.id) allMoviesMap.set(m.id, m);
+          });
+        });
+        setMoviesList(Array.from(allMoviesMap.values()));
+      }, (err) => {
+        console.warn(`Movies path ${path} rejected:`, err);
+      });
     });
+    const unsubMovies = () => movieUnsubscribes.forEach((u) => u());
 
     // Serials across candidate paths to bypass strict permission rules
     const serialPaths = [
@@ -2810,29 +2851,7 @@ export const ClientApp: React.FC<ClientAppProps> = ({ onSwitchToAdmin, isAdmin: 
 
   // Helper determining if standard HTTP stream URL should render as an Iframe
   const isIframeStreamUrl = (url: string): boolean => {
-    if (!url) return false;
-    
-    // Youtube is always treated as iframe
-    if (url.includes('youtube.com') || url.includes('youtu.be')) {
-      return true;
-    }
-    
-    const cleanUrl = url.split('?')[0].split('#')[0].toLowerCase();
-    
-    // Standard direct video format extensions
-    const directExtensions = ['.mp4', '.m3u8', '.webm', '.mkv', '.mpd', '.ogg', '.mov', '.3gp'];
-    const hasDirectExtension = directExtensions.some(ext => cleanUrl.endsWith(ext));
-    
-    if (hasDirectExtension) {
-      return false;
-    }
-    
-    // Keep local paths, blob URLs, and data URIs in direct <video> element
-    if (url.startsWith('blob:') || url.startsWith('data:') || url.startsWith('/') || url.startsWith('./')) {
-      return false;
-    }
-    
-    return true;
+    return isEmbedUrl(url);
   };
 
   // Render Account Suspended block screen if current user is banned

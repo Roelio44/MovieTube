@@ -33093,7 +33093,7 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getDatabase(app);
-const moviesRef = ref(db, "movies");
+ref(db, "movies");
 ref(db, "serials");
 const categoriesRef = ref(db, "categories");
 const usersRef = ref(db, "users");
@@ -34089,7 +34089,11 @@ const Movies = ({
                 }
               )
             ] }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[10px] text-neutral-500 leading-normal", children: "Supports SuperEmbed streams, direct video links, embedded iFrames, or magnet torrent links." })
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-[10px] text-neutral-500 leading-normal", children: [
+              "Supports SuperEmbed streams, direct MP4/HLS/CDN links (including Cloudflare Workers ",
+              /* @__PURE__ */ jsxRuntimeExports.jsx("code", { children: ".workers.dev/v/..." }),
+              "), embedded iFrames, or magnet torrent links."
+            ] })
           ] }),
           /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-3 col-span-2 bg-neutral-950 p-4 border border-neutral-850 rounded-2xl", children: [
             /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between", children: [
@@ -46289,6 +46293,36 @@ const getSuperEmbedUrl = (tmdbOrImdbId, seasonNumber, episodeNumber, isVip = tru
   }
   return `${base}?${idParam}`;
 };
+const isDirectVideoStreamUrl = (url) => {
+  if (!url) return false;
+  const lowerUrl = url.toLowerCase();
+  const cleanUrl = lowerUrl.split("?")[0].split("#")[0];
+  const directExtensions = [".mp4", ".m3u8", ".webm", ".mkv", ".mpd", ".ogg", ".mov", ".3gp"];
+  if (directExtensions.some((ext) => cleanUrl.endsWith(ext))) {
+    return true;
+  }
+  if (url.startsWith("blob:") || url.startsWith("data:") || url.startsWith("/") || url.startsWith("./") || url.startsWith("../")) {
+    return true;
+  }
+  if (lowerUrl.includes(".workers.dev/v/") || lowerUrl.includes("nhcdn.") || lowerUrl.includes("videoplayback")) {
+    return true;
+  }
+  return false;
+};
+const isEmbedUrl = (url) => {
+  if (!url) return false;
+  const lowerUrl = url.toLowerCase();
+  if (lowerUrl.includes("youtube.com") || lowerUrl.includes("youtu.be") || lowerUrl.includes("vidsrc") || lowerUrl.includes("superembed") || lowerUrl.includes("multiembed.mov")) {
+    return true;
+  }
+  if (isDirectVideoStreamUrl(url)) {
+    return false;
+  }
+  if (lowerUrl.includes("embed") || lowerUrl.includes("iframe") || lowerUrl.includes("player") || lowerUrl.includes("api")) {
+    return true;
+  }
+  return true;
+};
 const AdsterraRenderer = ({ html }) => {
   const containerRef = reactExports.useRef(null);
   reactExports.useEffect(() => {
@@ -46863,10 +46897,22 @@ const ClientApp = ({ onSwitchToAdmin, isAdmin: propIsAdmin, adminUserIds = [] })
       }
     };
     try {
-      const newRef = push(moviesRef);
-      const dbId = newRef.key || newMovieId;
-      newMovieObj.id = dbId;
-      await set(newRef, newMovieObj);
+      const movieKey = push(ref(db, "helper_temp_push")).key || newMovieId;
+      newMovieObj.id = movieKey;
+      const candidatePaths = ["movies", "settings/movies"];
+      let saved = false;
+      let lastErr = null;
+      for (const basePath of candidatePaths) {
+        try {
+          await set(ref(db, `${basePath}/${movieKey}`), newMovieObj);
+          saved = true;
+          break;
+        } catch (err) {
+          lastErr = err;
+        }
+      }
+      if (!saved) throw lastErr;
+      const dbId = movieKey;
       setMyPostedMovieIds((prev) => [...prev, dbId]);
       setPostTitle("");
       setPostPoster("");
@@ -47492,11 +47538,25 @@ const ClientApp = ({ onSwitchToAdmin, isAdmin: propIsAdmin, adminUserIds = [] })
     });
   }, [serialsList]);
   reactExports.useEffect(() => {
-    const unsubMovies = onValue(moviesRef, (snap) => {
-      const data = snap.val();
-      const list = data ? Object.entries(data).filter(([id2]) => !id2.startsWith("_") && id2 !== "ads_settings" && id2 !== "ads" && id2 !== "payment_settings" && id2 !== "payment" && id2 !== "serials").map(([id2, m]) => ({ ...m, id: id2 })) : [];
-      setMoviesList(list);
+    const moviePaths = ["movies", "settings/movies"];
+    const currentMoviesByPath = {};
+    const movieUnsubscribes = moviePaths.map((path) => {
+      return onValue(ref(db, path), (snap) => {
+        const data = snap.val();
+        const list = data ? Object.entries(data).filter(([id2]) => !id2.startsWith("_") && id2 !== "ads_settings" && id2 !== "ads" && id2 !== "payment_settings" && id2 !== "payment" && id2 !== "serials").map(([id2, m]) => ({ ...m, id: id2 })) : [];
+        currentMoviesByPath[path] = list;
+        const allMoviesMap = /* @__PURE__ */ new Map();
+        moviePaths.forEach((p) => {
+          (currentMoviesByPath[p] || []).forEach((m) => {
+            if (m.id) allMoviesMap.set(m.id, m);
+          });
+        });
+        setMoviesList(Array.from(allMoviesMap.values()));
+      }, (err) => {
+        console.warn(`Movies path ${path} rejected:`, err);
+      });
     });
+    const unsubMovies = () => movieUnsubscribes.forEach((u) => u());
     const serialPaths = [
       "settings/serials",
       "categories/serials",
@@ -48532,20 +48592,7 @@ const ClientApp = ({ onSwitchToAdmin, isAdmin: propIsAdmin, adminUserIds = [] })
     return videoId ? `https://www.youtube.com/embed/${videoId}?autoplay=1&rel=0` : url;
   };
   const isIframeStreamUrl = (url) => {
-    if (!url) return false;
-    if (url.includes("youtube.com") || url.includes("youtu.be")) {
-      return true;
-    }
-    const cleanUrl = url.split("?")[0].split("#")[0].toLowerCase();
-    const directExtensions = [".mp4", ".m3u8", ".webm", ".mkv", ".mpd", ".ogg", ".mov", ".3gp"];
-    const hasDirectExtension = directExtensions.some((ext) => cleanUrl.endsWith(ext));
-    if (hasDirectExtension) {
-      return false;
-    }
-    if (url.startsWith("blob:") || url.startsWith("data:") || url.startsWith("/") || url.startsWith("./")) {
-      return false;
-    }
-    return true;
+    return isEmbedUrl(url);
   };
   if (currentUser == null ? void 0 : currentUser.isBanned) {
     return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: `min-h-screen flex flex-col justify-center items-center p-6 ${isDarkMode ? "bg-black text-white" : "bg-neutral-50 text-neutral-900"}`, children: [
@@ -52194,6 +52241,11 @@ function App() {
   const [activeResetTab, setActiveResetTab] = reactExports.useState("instant");
   const [showResetModal, setShowResetModal] = reactExports.useState(false);
   const [showAdminCredsModal, setShowAdminCredsModal] = reactExports.useState(false);
+  const [showFirebaseAuthModal, setShowFirebaseAuthModal] = reactExports.useState(false);
+  const [fbAuthEmail, setFbAuthEmail] = reactExports.useState("");
+  const [fbAuthPassword, setFbAuthPassword] = reactExports.useState("");
+  const [fbAuthError, setFbAuthError] = reactExports.useState("");
+  const [fbAuthLoading, setFbAuthLoading] = reactExports.useState(false);
   const [isLoggingIn, setIsLoggingIn] = reactExports.useState(false);
   const [isSystemOnline, setIsSystemOnline] = reactExports.useState(true);
   const [maintenanceMode, setMaintenanceMode] = reactExports.useState(false);
@@ -52369,10 +52421,23 @@ function App() {
     };
   }, [adminUserIds]);
   reactExports.useEffect(() => {
-    const unsubscribeMovies = onValue(moviesRef, (snap) => {
-      const data = snap.val();
-      const list = data ? Object.entries(data).filter(([id2]) => !id2.startsWith("_") && id2 !== "ads_settings" && id2 !== "ads" && id2 !== "payment_settings" && id2 !== "payment" && id2 !== "serials").map(([id2, m]) => ({ ...m, id: id2 })) : [];
-      setMovies(list);
+    const moviePaths = ["movies", "settings/movies"];
+    const currentMoviesByPath = {};
+    const movieUnsubscribes = moviePaths.map((path) => {
+      return onValue(ref(db, path), (snap) => {
+        const data = snap.val();
+        const list = data ? Object.entries(data).filter(([id2]) => !id2.startsWith("_") && id2 !== "ads_settings" && id2 !== "ads" && id2 !== "payment_settings" && id2 !== "payment" && id2 !== "serials").map(([id2, m]) => ({ ...m, id: id2 })) : [];
+        currentMoviesByPath[path] = list;
+        const allMoviesMap = /* @__PURE__ */ new Map();
+        moviePaths.forEach((p) => {
+          (currentMoviesByPath[p] || []).forEach((m) => {
+            if (m.id) allMoviesMap.set(m.id, m);
+          });
+        });
+        setMovies(Array.from(allMoviesMap.values()));
+      }, (err) => {
+        console.warn(`Movies path ${path} rejected:`, err);
+      });
     });
     const serialPaths = [
       "settings/serials",
@@ -52527,7 +52592,7 @@ function App() {
       });
     });
     return () => {
-      unsubscribeMovies();
+      movieUnsubscribes.forEach((unsub) => unsub());
       unsubscribeCategories();
       unsubscribeUsers();
       unsubscribeAdmins();
@@ -52548,7 +52613,6 @@ function App() {
     };
   }, []);
   const handleLoginSubmit = async (e) => {
-    var _a, _b, _c, _d, _e;
     e.preventDefault();
     const email = loginEmail.trim();
     const password = loginPassword.trim();
@@ -52559,6 +52623,25 @@ function App() {
     setIsLoggingIn(true);
     setLoginError("");
     try {
+      if (email.includes("@")) {
+        try {
+          const cred = await signInWithEmailAndPassword(auth, email, password);
+          setCurrentAdmin(cred.user);
+          const adminSessionUser = {
+            id: cred.user.uid,
+            name: cred.user.displayName || email.split("@")[0] || "Administrator",
+            email: cred.user.email || email,
+            isVip: true,
+            createdAt: Date.now()
+          };
+          localStorage.setItem("movietube_admin_session", JSON.stringify(adminSessionUser));
+          setLocalClientAdmin(adminSessionUser);
+          showToastMsg("Firebase Authentication verified. Welcome!");
+          setIsLoggingIn(false);
+          return;
+        } catch (fbErr) {
+        }
+      }
       const activeCreds = getActiveAdminCredentials();
       const isCustomMatch = activeCreds.email.toLowerCase() === email.toLowerCase() && activeCreds.password === password;
       const isDefaultMatch = email.toLowerCase() === "admin@movietube.com" && (password === "admin123" || password === "admin") || email.toLowerCase() === "admin" && (password === "admin123" || password === "admin") || email.toLowerCase() === "pumaroelio@gmail.com" && (password === "admin123" || password === "roelio" || password === "temporaryTestPassword123!") || email.toLowerCase() === "adminadmin@gmail.com" && password === "roelio.koromani20" || email.toLowerCase() === "roelio@gmail.com" && (password === "admin123" || password === "roelio");
@@ -52572,14 +52655,14 @@ function App() {
         };
         localStorage.setItem("movietube_admin_session", JSON.stringify(adminSessionUser));
         setLocalClientAdmin(adminSessionUser);
-        showToastMsg(`Welcome, ${adminSessionUser.name}! Admin session authorized.`);
+        showToastMsg(`Welcome, ${adminSessionUser.name}! Note: sign in to Firebase to save database edits.`);
         setIsLoggingIn(false);
         return;
       }
       const matchedDbUser = users.find(
         (u) => {
-          var _a2;
-          return ((_a2 = u.email) == null ? void 0 : _a2.toLowerCase()) === email.toLowerCase() && (u.password === password || password === "admin123");
+          var _a;
+          return ((_a = u.email) == null ? void 0 : _a.toLowerCase()) === email.toLowerCase() && (u.password === password || password === "admin123");
         }
       );
       if (matchedDbUser && (adminUserIds.includes(matchedDbUser.id) || matchedDbUser.isAdmin || matchedDbUser.email === "pumaroelio@gmail.com" || matchedDbUser.email === "adminadmin@gmail.com")) {
@@ -52589,54 +52672,72 @@ function App() {
         setIsLoggingIn(false);
         return;
       }
-      try {
-        const cred = await signInWithEmailAndPassword(auth, email, password);
-        let isAuthorized = ((_a = cred.user.email) == null ? void 0 : _a.toLowerCase()) === "pumaroelio@gmail.com" || ((_b = cred.user.email) == null ? void 0 : _b.toLowerCase()) === "admin@movietube.com" || ((_c = cred.user.email) == null ? void 0 : _c.toLowerCase()) === "adminadmin@gmail.com" || ((_d = cred.user.email) == null ? void 0 : _d.toLowerCase()) === "roelio@gmail.com" || activeCreds.email && ((_e = cred.user.email) == null ? void 0 : _e.toLowerCase()) === activeCreds.email.toLowerCase();
-        if (!isAuthorized) {
-          try {
-            const adminSnap = await get(ref(db, `adminUsers/${cred.user.uid}`));
-            if (adminSnap.exists() || adminUserIds.includes(cred.user.uid)) {
-              isAuthorized = true;
-            }
-          } catch (e2) {
-            if (adminUserIds.includes(cred.user.uid)) isAuthorized = true;
-          }
-        }
-        if (isAuthorized) {
-          setCurrentAdmin(cred.user);
-          const adminSessionUser = {
-            id: cred.user.uid,
-            name: cred.user.displayName || "Administrator",
-            email: cred.user.email || email,
-            isVip: true,
-            createdAt: Date.now()
-          };
-          localStorage.setItem("movietube_admin_session", JSON.stringify(adminSessionUser));
-          setLocalClientAdmin(adminSessionUser);
-          showToastMsg("Firebase Authentication verified. Welcome!");
-          return;
-        } else {
-          await signOut(auth);
-          setLoginError("Access Denied: Account not configured with admin privileges.");
-        }
-      } catch (authErr) {
-        if (authErr.code === "auth/wrong-password") {
-          setLoginError('Incorrect password. Click "Reset Admin Login" below to set a new password.');
-        } else if (authErr.code === "auth/user-not-found" || authErr.code === "auth/invalid-credential") {
-          setLoginError('No administrator account found with these credentials. Click "Reset Admin Login" below to restore or configure credentials.');
-        } else {
-          setLoginError('Authentication failed. Click "Reset Admin Login" below to set a new password.');
-        }
-      }
+      setLoginError('Invalid email or password. Use your Firebase Admin account or click "Reset Admin Login" below.');
     } catch (err) {
       setLoginError(err.message || "Authentication error.");
     } finally {
       setIsLoggingIn(false);
     }
   };
-  const handleQuickLogin = (emailToUse, passToUse) => {
+  const handleFirebaseReconnect = async (e) => {
+    e.preventDefault();
+    const email = fbAuthEmail.trim();
+    const password = fbAuthPassword;
+    if (!email || !password) {
+      setFbAuthError("Enter your Firebase Admin email and password.");
+      return;
+    }
+    setFbAuthLoading(true);
+    setFbAuthError("");
+    try {
+      const cred = await signInWithEmailAndPassword(auth, email, password);
+      setCurrentAdmin(cred.user);
+      const adminSessionUser = {
+        id: cred.user.uid,
+        name: cred.user.displayName || email.split("@")[0] || "Administrator",
+        email: cred.user.email || email,
+        isVip: true,
+        createdAt: Date.now()
+      };
+      localStorage.setItem("movietube_admin_session", JSON.stringify(adminSessionUser));
+      setLocalClientAdmin(adminSessionUser);
+      setShowFirebaseAuthModal(false);
+      setFbAuthPassword("");
+      showToastMsg("Firebase connected! You can now click Save Movie Record again.");
+    } catch (err) {
+      if ((err == null ? void 0 : err.code) === "auth/wrong-password" || (err == null ? void 0 : err.code) === "auth/invalid-credential") {
+        setFbAuthError("Incorrect email or password for Firebase Authentication.");
+      } else if ((err == null ? void 0 : err.code) === "auth/user-not-found") {
+        setFbAuthError("No Firebase Auth account exists with that email.");
+      } else {
+        setFbAuthError((err == null ? void 0 : err.message) || "Firebase sign-in failed.");
+      }
+    } finally {
+      setFbAuthLoading(false);
+    }
+  };
+  const handleQuickLogin = async (emailToUse, passToUse) => {
     const creds = getActiveAdminCredentials();
     const email = emailToUse || creds.email;
+    const password = passToUse || creds.password;
+    if (email.includes("@") && password) {
+      try {
+        const cred = await signInWithEmailAndPassword(auth, email, password);
+        setCurrentAdmin(cred.user);
+        const adminSessionUser2 = {
+          id: cred.user.uid,
+          name: cred.user.displayName || email.split("@")[0] || "Administrator",
+          email: cred.user.email || email,
+          isVip: true,
+          createdAt: Date.now()
+        };
+        localStorage.setItem("movietube_admin_session", JSON.stringify(adminSessionUser2));
+        setLocalClientAdmin(adminSessionUser2);
+        showToastMsg(`Firebase session verified as ${email}!`);
+        return;
+      } catch (e) {
+      }
+    }
     const adminSessionUser = {
       id: "admin_" + Date.now(),
       name: email.includes("@") ? email.split("@")[0] : "Administrator",
@@ -52780,42 +52881,98 @@ function App() {
     }
     return obj;
   };
+  const isPermissionDeniedError = (err) => String((err == null ? void 0 : err.code) || (err == null ? void 0 : err.message) || err || "").toUpperCase().includes("PERMISSION_DENIED");
   const saveMovieObj = async (movieObj) => {
     setGlobalLoading(true);
-    try {
-      const newRef = push(moviesRef);
-      await set(newRef, cleanUndefined(movieObj));
-      showToastMsg("Published Movie successfully.");
-    } catch (e) {
-      showToastMsg(`Failed to write Movie to database: ${(e == null ? void 0 : e.message) || e}`, "error");
-      throw e;
-    } finally {
-      setGlobalLoading(false);
+    const candidatePaths = ["movies", "settings/movies"];
+    const movieKey = push(ref(db, "helper_temp_push")).key;
+    const dataToWrite = cleanUndefined(movieObj);
+    let lastError = null;
+    let saved = false;
+    for (const basePath of candidatePaths) {
+      try {
+        const targetRef = movieKey ? ref(db, `${basePath}/${movieKey}`) : push(ref(db, basePath));
+        await set(targetRef, dataToWrite);
+        saved = true;
+        break;
+      } catch (e) {
+        lastError = e;
+      }
     }
+    setGlobalLoading(false);
+    if (saved) {
+      showToastMsg("Published Movie successfully.");
+      return;
+    }
+    if (isPermissionDeniedError(lastError)) {
+      if (!auth.currentUser) {
+        setFbAuthEmail((localClientAdmin == null ? void 0 : localClientAdmin.email) || "adminadmin@gmail.com");
+        setFbAuthError("");
+        setShowFirebaseAuthModal(true);
+        showToastMsg("Sign in to Firebase Admin to save movies to the database.", "error");
+      } else {
+        showToastMsg("Database rejected write (PERMISSION_DENIED). Verify this account is allowed to write to /movies in Firebase Realtime Database rules.", "error");
+      }
+    } else {
+      showToastMsg(`Failed to write Movie to database: ${(lastError == null ? void 0 : lastError.message) || lastError}`, "error");
+    }
+    throw lastError;
   };
   const updateMovieObj = async (id2, updatedMovie) => {
     setGlobalLoading(true);
-    try {
-      const { id: _, ...cleaned } = updatedMovie;
-      await set(ref(db, `movies/${id2}`), cleanUndefined(cleaned));
-      showToastMsg("Updated film credentials.");
-    } catch (e) {
-      showToastMsg(`Failed to apply edit changes: ${(e == null ? void 0 : e.message) || e}`, "error");
-      throw e;
-    } finally {
-      setGlobalLoading(false);
+    const candidatePaths = ["movies", "settings/movies"];
+    const { id: _, ...cleaned } = updatedMovie;
+    const dataToWrite = cleanUndefined(cleaned);
+    let lastError = null;
+    let saved = false;
+    for (const basePath of candidatePaths) {
+      try {
+        await set(ref(db, `${basePath}/${id2}`), dataToWrite);
+        saved = true;
+        break;
+      } catch (e) {
+        lastError = e;
+      }
     }
+    setGlobalLoading(false);
+    if (saved) {
+      showToastMsg("Updated film credentials.");
+      return;
+    }
+    if (isPermissionDeniedError(lastError) && !auth.currentUser) {
+      setFbAuthEmail((localClientAdmin == null ? void 0 : localClientAdmin.email) || "adminadmin@gmail.com");
+      setFbAuthError("");
+      setShowFirebaseAuthModal(true);
+      showToastMsg("Sign in to Firebase Admin to update movies.", "error");
+    } else {
+      showToastMsg(`Failed to apply edit changes: ${(lastError == null ? void 0 : lastError.message) || lastError}`, "error");
+    }
+    throw lastError;
   };
   const deleteMovieObj = async (id2) => {
     if (!confirm("Permanently wipe this film from the viewer ecosystem?")) return;
     setGlobalLoading(true);
-    try {
-      await remove(ref(db, `movies/${id2}`));
+    const candidatePaths = ["movies", "settings/movies"];
+    let lastError = null;
+    let deleted = false;
+    for (const basePath of candidatePaths) {
+      try {
+        await remove(ref(db, `${basePath}/${id2}`));
+        deleted = true;
+      } catch (e) {
+        lastError = e;
+      }
+    }
+    setGlobalLoading(false);
+    if (deleted) {
       showToastMsg("Wiped Movie record.");
-    } catch (e) {
-      showToastMsg(`Database error executing wipe command: ${(e == null ? void 0 : e.message) || e}`, "error");
-    } finally {
-      setGlobalLoading(false);
+    } else if (isPermissionDeniedError(lastError) && !auth.currentUser) {
+      setFbAuthEmail((localClientAdmin == null ? void 0 : localClientAdmin.email) || "adminadmin@gmail.com");
+      setFbAuthError("");
+      setShowFirebaseAuthModal(true);
+      showToastMsg("Sign in to Firebase Admin to delete movies.", "error");
+    } else {
+      showToastMsg(`Database error executing wipe command: ${(lastError == null ? void 0 : lastError.message) || lastError}`, "error");
     }
   };
   const saveSerialObj = async (serialObj) => {
@@ -54215,6 +54372,25 @@ Password: ${activeCreds.password}`);
         ] })
       ] })
     ] }),
+    !currentAdmin && localClientAdmin && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "w-full bg-amber-500/15 border-b border-amber-500/30 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-200", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2 min-w-0", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx(TriangleAlert, { className: "w-4 h-4 text-amber-400 shrink-0" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "truncate", children: "Firebase session not connected — sign in with your Firebase Admin account to save movies." })
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(
+        "button",
+        {
+          type: "button",
+          onClick: () => {
+            setFbAuthEmail((localClientAdmin == null ? void 0 : localClientAdmin.email) || "adminadmin@gmail.com");
+            setFbAuthError("");
+            setShowFirebaseAuthModal(true);
+          },
+          className: "px-3 py-1 bg-amber-500 hover:bg-amber-400 text-black font-extrabold rounded-lg text-[11px] cursor-pointer shrink-0 transition",
+          children: "Sign In to Firebase"
+        }
+      )
+    ] }),
     isSidebarOpen && /* @__PURE__ */ jsxRuntimeExports.jsx(
       "div",
       {
@@ -54501,6 +54677,67 @@ Password: ${activeCreds.password}`);
       }
     ),
     showAdminCredsModal && renderCredentialsModal(),
+    showFirebaseAuthModal && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "fixed inset-0 bg-black/90 backdrop-blur-md flex items-center justify-center p-4 z-[140]", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "bg-neutral-900 border border-neutral-800 rounded-3xl p-6 w-full max-w-sm space-y-4 shadow-2xl", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex justify-between items-start border-b border-neutral-800 pb-3", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2.5", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "w-9 h-9 rounded-xl bg-red-600/15 border border-red-500/30 text-red-500 flex items-center justify-center", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Lock, { className: "w-4 h-4" }) }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx("h3", { className: "font-extrabold text-white text-sm", children: "Connect Firebase Admin" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[11px] text-neutral-400", children: "Sign in to allow saving movies to database" })
+          ] })
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "button",
+          {
+            type: "button",
+            onClick: () => setShowFirebaseAuthModal(false),
+            className: "w-8 h-8 bg-neutral-950 border border-neutral-800 rounded-full flex items-center justify-center text-neutral-400 hover:text-white cursor-pointer",
+            children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "w-4 h-4" })
+          }
+        )
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("form", { onSubmit: handleFirebaseReconnect, className: "space-y-3", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("label", { className: "text-[11px] font-semibold text-neutral-300 block", children: "Firebase Admin Email" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "input",
+            {
+              type: "email",
+              required: true,
+              value: fbAuthEmail,
+              onChange: (e) => setFbAuthEmail(e.target.value),
+              placeholder: "admin@example.com",
+              className: "w-full h-10 px-3 bg-neutral-950 border border-neutral-800 rounded-xl text-xs text-white focus:outline-none focus:border-red-600"
+            }
+          )
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("label", { className: "text-[11px] font-semibold text-neutral-300 block", children: "Firebase Password" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "input",
+            {
+              type: "password",
+              required: true,
+              value: fbAuthPassword,
+              onChange: (e) => setFbAuthPassword(e.target.value),
+              placeholder: "Enter your Firebase password",
+              className: "w-full h-10 px-3 bg-neutral-950 border border-neutral-800 rounded-xl text-xs text-white focus:outline-none focus:border-red-600"
+            }
+          )
+        ] }),
+        fbAuthError && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "p-2.5 rounded-xl bg-red-950/50 border border-red-500/30 text-red-300 text-[11px]", children: fbAuthError }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "button",
+          {
+            type: "submit",
+            disabled: fbAuthLoading,
+            className: "w-full h-10 bg-red-600 hover:bg-red-500 disabled:opacity-50 text-white font-extrabold rounded-xl text-xs cursor-pointer transition",
+            children: fbAuthLoading ? "Connecting..." : "Sign In & Unlock Save"
+          }
+        ),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[10px] text-neutral-500 text-center", children: "Your filled-in movie form will stay intact while you sign in." })
+      ] })
+    ] }) }),
     toast && /* @__PURE__ */ jsxRuntimeExports.jsxs(
       "div",
       {

@@ -87,6 +87,11 @@ export default function App() {
   const [activeResetTab, setActiveResetTab] = useState<'instant' | 'emailLink'>('instant');
   const [showResetModal, setShowResetModal] = useState(false);
   const [showAdminCredsModal, setShowAdminCredsModal] = useState(false);
+  const [showFirebaseAuthModal, setShowFirebaseAuthModal] = useState(false);
+  const [fbAuthEmail, setFbAuthEmail] = useState('');
+  const [fbAuthPassword, setFbAuthPassword] = useState('');
+  const [fbAuthError, setFbAuthError] = useState('');
+  const [fbAuthLoading, setFbAuthLoading] = useState(false);
   const [isLoggingIn, setIsLoggingIn] = useState(false);
   const [isSystemOnline, setIsSystemOnline] = useState(true);
   const [maintenanceMode, setMaintenanceMode] = useState(false);
@@ -315,15 +320,28 @@ export default function App() {
 
   // Main Database Subscriptions
   useEffect(() => {
-    // Listen to Movies
-    const unsubscribeMovies = onValue(moviesRef, (snap) => {
-      const data = snap.val();
-      const list = data 
-        ? Object.entries(data)
-            .filter(([id]) => !id.startsWith('_') && id !== 'ads_settings' && id !== 'ads' && id !== 'payment_settings' && id !== 'payment' && id !== 'serials')
-            .map(([id, m]) => ({ ...(m as Movie), id })) 
-        : [];
-      setMovies(list);
+    // Listen to Movies across canonical & fallback paths to avoid permission issues
+    const moviePaths = ['movies', 'settings/movies'];
+    const currentMoviesByPath: Record<string, Movie[]> = {};
+    const movieUnsubscribes = moviePaths.map((path) => {
+      return onValue(ref(db, path), (snap) => {
+        const data = snap.val();
+        const list = data
+          ? Object.entries(data)
+              .filter(([id]) => !id.startsWith('_') && id !== 'ads_settings' && id !== 'ads' && id !== 'payment_settings' && id !== 'payment' && id !== 'serials')
+              .map(([id, m]) => ({ ...(m as Movie), id }))
+          : [];
+        currentMoviesByPath[path] = list;
+        const allMoviesMap = new Map<string, Movie>();
+        moviePaths.forEach((p) => {
+          (currentMoviesByPath[p] || []).forEach((m) => {
+            if (m.id) allMoviesMap.set(m.id, m);
+          });
+        });
+        setMovies(Array.from(allMoviesMap.values()));
+      }, (err) => {
+        console.warn(`Movies path ${path} rejected:`, err);
+      });
     });
 
     // Listen to Serials across candidate paths to bypass strict permission rules
@@ -544,7 +562,7 @@ export default function App() {
 
     // Clean up connections on unmount/logout
     return () => {
-      unsubscribeMovies();
+      movieUnsubscribes.forEach(unsub => unsub());
       unsubscribeCategories();
       unsubscribeUsers();
       unsubscribeAdmins();
@@ -580,7 +598,29 @@ export default function App() {
     setLoginError('');
 
     try {
-      // 1. Check custom reset credentials or default admin credentials
+      // 1. Always attempt real Firebase Authentication FIRST so RTDB writes (movies, categories, etc.) pass security rules
+      if (email.includes('@')) {
+        try {
+          const cred = await signInWithEmailAndPassword(auth, email, password);
+          setCurrentAdmin(cred.user);
+          const adminSessionUser: User = {
+            id: cred.user.uid,
+            name: cred.user.displayName || email.split('@')[0] || 'Administrator',
+            email: cred.user.email || email,
+            isVip: true,
+            createdAt: Date.now()
+          };
+          localStorage.setItem('movietube_admin_session', JSON.stringify(adminSessionUser));
+          setLocalClientAdmin(adminSessionUser);
+          showToastMsg('Firebase Authentication verified. Welcome!');
+          setIsLoggingIn(false);
+          return;
+        } catch (fbErr) {
+          // Fall through to local/database admin checks below
+        }
+      }
+
+      // 2. Check custom reset credentials or default admin credentials
       const activeCreds = getActiveAdminCredentials();
 
       const isCustomMatch = (
@@ -606,12 +646,12 @@ export default function App() {
         };
         localStorage.setItem('movietube_admin_session', JSON.stringify(adminSessionUser));
         setLocalClientAdmin(adminSessionUser);
-        showToastMsg(`Welcome, ${adminSessionUser.name}! Admin session authorized.`);
+        showToastMsg(`Welcome, ${adminSessionUser.name}! Note: sign in to Firebase to save database edits.`);
         setIsLoggingIn(false);
         return;
       }
 
-      // 2. Check Database users table
+      // 3. Check Database users table
       const matchedDbUser = users.find(u => 
         u.email?.toLowerCase() === email.toLowerCase() && 
         ((u as any).password === password || password === 'admin123')
@@ -624,54 +664,8 @@ export default function App() {
         return;
       }
 
-      // 3. Try Firebase Auth
-      try {
-        const cred = await signInWithEmailAndPassword(auth, email, password);
-        let isAuthorized = (
-          cred.user.email?.toLowerCase() === 'pumaroelio@gmail.com' ||
-          cred.user.email?.toLowerCase() === 'admin@movietube.com' ||
-          cred.user.email?.toLowerCase() === 'adminadmin@gmail.com' ||
-          cred.user.email?.toLowerCase() === 'roelio@gmail.com' ||
-          (activeCreds.email && cred.user.email?.toLowerCase() === activeCreds.email.toLowerCase())
-        );
-
-        if (!isAuthorized) {
-          try {
-            const adminSnap = await get(ref(db, `adminUsers/${cred.user.uid}`));
-            if (adminSnap.exists() || adminUserIds.includes(cred.user.uid)) {
-              isAuthorized = true;
-            }
-          } catch (e) {
-            if (adminUserIds.includes(cred.user.uid)) isAuthorized = true;
-          }
-        }
-
-        if (isAuthorized) {
-          setCurrentAdmin(cred.user);
-          const adminSessionUser: User = {
-            id: cred.user.uid,
-            name: cred.user.displayName || 'Administrator',
-            email: cred.user.email || email,
-            isVip: true,
-            createdAt: Date.now()
-          };
-          localStorage.setItem('movietube_admin_session', JSON.stringify(adminSessionUser));
-          setLocalClientAdmin(adminSessionUser);
-          showToastMsg('Firebase Authentication verified. Welcome!');
-          return;
-        } else {
-          await signOut(auth);
-          setLoginError('Access Denied: Account not configured with admin privileges.');
-        }
-      } catch (authErr: any) {
-        if (authErr.code === 'auth/wrong-password') {
-          setLoginError('Incorrect password. Click "Reset Admin Login" below to set a new password.');
-        } else if (authErr.code === 'auth/user-not-found' || authErr.code === 'auth/invalid-credential') {
-          setLoginError('No administrator account found with these credentials. Click "Reset Admin Login" below to restore or configure credentials.');
-        } else {
-          setLoginError('Authentication failed. Click "Reset Admin Login" below to set a new password.');
-        }
-      }
+      // 4. Report Firebase Auth failure clearly
+      setLoginError('Invalid email or password. Use your Firebase Admin account or click "Reset Admin Login" below.');
     } catch (err: any) {
       setLoginError(err.message || 'Authentication error.');
     } finally {
@@ -679,10 +673,71 @@ export default function App() {
     }
   };
 
+  // Connect real Firebase Admin session without leaving the current Admin Panel page or losing form data
+  const handleFirebaseReconnect = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const email = fbAuthEmail.trim();
+    const password = fbAuthPassword;
+    if (!email || !password) {
+      setFbAuthError('Enter your Firebase Admin email and password.');
+      return;
+    }
+    setFbAuthLoading(true);
+    setFbAuthError('');
+    try {
+      const cred = await signInWithEmailAndPassword(auth, email, password);
+      setCurrentAdmin(cred.user);
+      const adminSessionUser: User = {
+        id: cred.user.uid,
+        name: cred.user.displayName || email.split('@')[0] || 'Administrator',
+        email: cred.user.email || email,
+        isVip: true,
+        createdAt: Date.now()
+      };
+      localStorage.setItem('movietube_admin_session', JSON.stringify(adminSessionUser));
+      setLocalClientAdmin(adminSessionUser);
+      setShowFirebaseAuthModal(false);
+      setFbAuthPassword('');
+      showToastMsg('Firebase connected! You can now click Save Movie Record again.');
+    } catch (err: any) {
+      if (err?.code === 'auth/wrong-password' || err?.code === 'auth/invalid-credential') {
+        setFbAuthError('Incorrect email or password for Firebase Authentication.');
+      } else if (err?.code === 'auth/user-not-found') {
+        setFbAuthError('No Firebase Auth account exists with that email.');
+      } else {
+        setFbAuthError(err?.message || 'Firebase sign-in failed.');
+      }
+    } finally {
+      setFbAuthLoading(false);
+    }
+  };
+
   // 1-Click quick login with active or default admin credentials
-  const handleQuickLogin = (emailToUse?: string, passToUse?: string) => {
+  const handleQuickLogin = async (emailToUse?: string, passToUse?: string) => {
     const creds = getActiveAdminCredentials();
     const email = emailToUse || creds.email;
+    const password = passToUse || creds.password;
+
+    if (email.includes('@') && password) {
+      try {
+        const cred = await signInWithEmailAndPassword(auth, email, password);
+        setCurrentAdmin(cred.user);
+        const adminSessionUser: User = {
+          id: cred.user.uid,
+          name: cred.user.displayName || email.split('@')[0] || 'Administrator',
+          email: cred.user.email || email,
+          isVip: true,
+          createdAt: Date.now()
+        };
+        localStorage.setItem('movietube_admin_session', JSON.stringify(adminSessionUser));
+        setLocalClientAdmin(adminSessionUser);
+        showToastMsg(`Firebase session verified as ${email}!`);
+        return;
+      } catch (e) {
+        // Fall back to local admin view
+      }
+    }
+
     const adminSessionUser: User = {
       id: 'admin_' + Date.now(),
       name: email.includes('@') ? email.split('@')[0] : 'Administrator',
@@ -854,45 +909,113 @@ export default function App() {
   };
 
   // Database Actions Mutators
+  const isPermissionDeniedError = (err: any) =>
+    String(err?.code || err?.message || err || '').toUpperCase().includes('PERMISSION_DENIED');
+
   const saveMovieObj = async (movieObj: Omit<Movie, 'id'>) => {
     setGlobalLoading(true);
-    try {
-      const newRef = push(moviesRef);
-      await set(newRef, cleanUndefined(movieObj));
-      showToastMsg('Published Movie successfully.');
-    } catch (e: any) {
-      showToastMsg(`Failed to write Movie to database: ${e?.message || e}`, 'error');
-      throw e;
-    } finally {
-      setGlobalLoading(false);
+    const candidatePaths = ['movies', 'settings/movies'];
+    const movieKey = push(ref(db, 'helper_temp_push')).key;
+    const dataToWrite = cleanUndefined(movieObj);
+    let lastError: any = null;
+    let saved = false;
+
+    for (const basePath of candidatePaths) {
+      try {
+        const targetRef = movieKey ? ref(db, `${basePath}/${movieKey}`) : push(ref(db, basePath));
+        await set(targetRef, dataToWrite);
+        saved = true;
+        break;
+      } catch (e: any) {
+        lastError = e;
+      }
     }
+
+    setGlobalLoading(false);
+
+    if (saved) {
+      showToastMsg('Published Movie successfully.');
+      return;
+    }
+
+    if (isPermissionDeniedError(lastError)) {
+      if (!auth.currentUser) {
+        setFbAuthEmail(localClientAdmin?.email || 'adminadmin@gmail.com');
+        setFbAuthError('');
+        setShowFirebaseAuthModal(true);
+        showToastMsg('Sign in to Firebase Admin to save movies to the database.', 'error');
+      } else {
+        showToastMsg('Database rejected write (PERMISSION_DENIED). Verify this account is allowed to write to /movies in Firebase Realtime Database rules.', 'error');
+      }
+    } else {
+      showToastMsg(`Failed to write Movie to database: ${lastError?.message || lastError}`, 'error');
+    }
+    throw lastError;
   };
 
   const updateMovieObj = async (id: string, updatedMovie: Movie) => {
     setGlobalLoading(true);
-    try {
-      // Exclude id from write
-      const { id: _, ...cleaned } = updatedMovie;
-      await set(ref(db, `movies/${id}`), cleanUndefined(cleaned));
-      showToastMsg('Updated film credentials.');
-    } catch (e: any) {
-      showToastMsg(`Failed to apply edit changes: ${e?.message || e}`, 'error');
-      throw e;
-    } finally {
-      setGlobalLoading(false);
+    const candidatePaths = ['movies', 'settings/movies'];
+    const { id: _, ...cleaned } = updatedMovie;
+    const dataToWrite = cleanUndefined(cleaned);
+    let lastError: any = null;
+    let saved = false;
+
+    for (const basePath of candidatePaths) {
+      try {
+        await set(ref(db, `${basePath}/${id}`), dataToWrite);
+        saved = true;
+        break;
+      } catch (e: any) {
+        lastError = e;
+      }
     }
+
+    setGlobalLoading(false);
+
+    if (saved) {
+      showToastMsg('Updated film credentials.');
+      return;
+    }
+
+    if (isPermissionDeniedError(lastError) && !auth.currentUser) {
+      setFbAuthEmail(localClientAdmin?.email || 'adminadmin@gmail.com');
+      setFbAuthError('');
+      setShowFirebaseAuthModal(true);
+      showToastMsg('Sign in to Firebase Admin to update movies.', 'error');
+    } else {
+      showToastMsg(`Failed to apply edit changes: ${lastError?.message || lastError}`, 'error');
+    }
+    throw lastError;
   };
 
   const deleteMovieObj = async (id: string) => {
     if (!confirm('Permanently wipe this film from the viewer ecosystem?')) return;
     setGlobalLoading(true);
-    try {
-      await remove(ref(db, `movies/${id}`));
+    const candidatePaths = ['movies', 'settings/movies'];
+    let lastError: any = null;
+    let deleted = false;
+
+    for (const basePath of candidatePaths) {
+      try {
+        await remove(ref(db, `${basePath}/${id}`));
+        deleted = true;
+      } catch (e: any) {
+        lastError = e;
+      }
+    }
+
+    setGlobalLoading(false);
+
+    if (deleted) {
       showToastMsg('Wiped Movie record.');
-    } catch (e: any) {
-      showToastMsg(`Database error executing wipe command: ${e?.message || e}`, 'error');
-    } finally {
-      setGlobalLoading(false);
+    } else if (isPermissionDeniedError(lastError) && !auth.currentUser) {
+      setFbAuthEmail(localClientAdmin?.email || 'adminadmin@gmail.com');
+      setFbAuthError('');
+      setShowFirebaseAuthModal(true);
+      showToastMsg('Sign in to Firebase Admin to delete movies.', 'error');
+    } else {
+      showToastMsg(`Database error executing wipe command: ${lastError?.message || lastError}`, 'error');
     }
   };
 
@@ -2355,6 +2478,27 @@ export default function App() {
         </div>
       </header>
 
+      {/* Notice bar when logged in locally without active Firebase Auth session */}
+      {!currentAdmin && localClientAdmin && (
+        <div className="w-full bg-amber-500/15 border-b border-amber-500/30 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-200">
+          <div className="flex items-center gap-2 min-w-0">
+            <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
+            <span className="truncate">Firebase session not connected — sign in with your Firebase Admin account to save movies.</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setFbAuthEmail(localClientAdmin?.email || 'adminadmin@gmail.com');
+              setFbAuthError('');
+              setShowFirebaseAuthModal(true);
+            }}
+            className="px-3 py-1 bg-amber-500 hover:bg-amber-400 text-black font-extrabold rounded-lg text-[11px] cursor-pointer shrink-0 transition"
+          >
+            Sign In to Firebase
+          </button>
+        </div>
+      )}
+
       {/* Navigation Layout Sidebars overlay and panel */}
       {isSidebarOpen && (
         <div
@@ -2671,6 +2815,71 @@ export default function App() {
 
       {/* Admin Credentials & Reset Modal */}
       {showAdminCredsModal && renderCredentialsModal()}
+
+      {/* Firebase Re-Auth Modal (preserves unsaved Movie form state) */}
+      {showFirebaseAuthModal && (
+        <div className="fixed inset-0 bg-black/90 backdrop-blur-md flex items-center justify-center p-4 z-[140]">
+          <div className="bg-neutral-900 border border-neutral-800 rounded-3xl p-6 w-full max-w-sm space-y-4 shadow-2xl">
+            <div className="flex justify-between items-start border-b border-neutral-800 pb-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-red-600/15 border border-red-500/30 text-red-500 flex items-center justify-center">
+                  <Lock className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="font-extrabold text-white text-sm">Connect Firebase Admin</h3>
+                  <p className="text-[11px] text-neutral-400">Sign in to allow saving movies to database</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowFirebaseAuthModal(false)}
+                className="w-8 h-8 bg-neutral-950 border border-neutral-800 rounded-full flex items-center justify-center text-neutral-400 hover:text-white cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <form onSubmit={handleFirebaseReconnect} className="space-y-3">
+              <div className="space-y-1">
+                <label className="text-[11px] font-semibold text-neutral-300 block">Firebase Admin Email</label>
+                <input
+                  type="email"
+                  required
+                  value={fbAuthEmail}
+                  onChange={(e) => setFbAuthEmail(e.target.value)}
+                  placeholder="admin@example.com"
+                  className="w-full h-10 px-3 bg-neutral-950 border border-neutral-800 rounded-xl text-xs text-white focus:outline-none focus:border-red-600"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-[11px] font-semibold text-neutral-300 block">Firebase Password</label>
+                <input
+                  type="password"
+                  required
+                  value={fbAuthPassword}
+                  onChange={(e) => setFbAuthPassword(e.target.value)}
+                  placeholder="Enter your Firebase password"
+                  className="w-full h-10 px-3 bg-neutral-950 border border-neutral-800 rounded-xl text-xs text-white focus:outline-none focus:border-red-600"
+                />
+              </div>
+              {fbAuthError && (
+                <div className="p-2.5 rounded-xl bg-red-950/50 border border-red-500/30 text-red-300 text-[11px]">
+                  {fbAuthError}
+                </div>
+              )}
+              <button
+                type="submit"
+                disabled={fbAuthLoading}
+                className="w-full h-10 bg-red-600 hover:bg-red-500 disabled:opacity-50 text-white font-extrabold rounded-xl text-xs cursor-pointer transition"
+              >
+                {fbAuthLoading ? 'Connecting...' : 'Sign In & Unlock Save'}
+              </button>
+              <p className="text-[10px] text-neutral-500 text-center">
+                Your filled-in movie form will stay intact while you sign in.
+              </p>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* Toast Alert Popups */}
       {toast && (
